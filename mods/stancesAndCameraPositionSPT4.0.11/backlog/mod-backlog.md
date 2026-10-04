@@ -28,6 +28,7 @@
 | 021 | Toggle para tombamento de mira lateral | Expõe no F12 um checkbox (default DESATIVADO) para preservar o tombamento nativo (`_scopeRotation`) de miras em trilho lateral/canted, hoje sempre descartado pelos patches de rotação de postura. | [021-toggle-tombamento-mira-lateral/](./021-toggle-tombamento-mira-lateral/) | 🟢 |
 | 022 | Exposição de collider durante a transição de saída do prone | Investigar se dá pra mitigar a janela de hitbox "em pé" que `Prone2StandStateClass` aplica sempre ao sair do prone, independente da pose final — descoberto no item 018, não urgente. | [022-collider-transicao-prone/](./022-collider-transicao-prone/) | ⚪ |
 | 023 | Atraso na checagem de carregador (Magazine Check Delay) | Atrasa a exibição do HUD de munição ao checar o carregador OU a câmara pra sincronizar com a animação de inspeção. Auditado retroativamente (spec → spec técnica → reviews → code-review); 3 achados de doc/logging aplicados. Falta validação in-game formal (5 testes listados na spec técnica §8). | [023-atraso-checagem-carregador/](./023-atraso-checagem-carregador/) | 🟡 |
+| 024 | Custo fixo de `StanceManager.Update` | O método custa 0,50 ms por frame na 2.25.3 (0,002 ms na 2.17.1, medido). Causa provável: busca de componente pelo nome a cada frame (`GetComponent("PlayerLadderController")`). Evidência e correção proposta. | [024-custo-fixo-stancemanager-update/](./024-custo-fixo-stancemanager-update/) | ⚪ |
 
 ## Legenda
 

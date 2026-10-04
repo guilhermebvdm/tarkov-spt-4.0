@@ -15,3 +15,4 @@
 | `007` | Impulso de Tiro Menos Dependente do Peso do Item | 🟢 Entregue | 2026-09-21 | [`backlog/007-piso-impulso-tiro-itens/`](backlog/007-piso-impulso-tiro-itens/) |
 | `008` | Acordar/Empurrar Corpos e Itens por Contato Físico (Atropelar) | 🟢 Entregue | 2026-09-21 | [`backlog/008-atropelar-acorda-corpos-itens/`](backlog/008-atropelar-acorda-corpos-itens/) |
 | `009` | Arma em Mãos Absorve Tiro e Perde Durabilidade (Como Placa Balística) | ⚪ Backlog | 2026-09-21 | [`backlog/009-arma-absorve-tiro-durabilidade/`](backlog/009-arma-absorve-tiro-durabilidade/) |
+| `010` | Tiro em Cenário Inicia a Sondagem de Corpo e Produz Frames Lentos a Cada 0,2 s (Evidência + Correção Proposta) | ⚪ Backlog | 2026-10-03 | [`backlog/010-tiro-cenario-inicia-sondagem/`](backlog/010-tiro-cenario-inicia-sondagem/) |
