@@ -33,7 +33,12 @@ A linha procura um componente **pelo nome**, em texto, a cada frame. Entrou no c
 
 ## Correção proposta
 
-Guardar a referência do componente (ou o resultado da busca) e reconferir só quando o jogador muda, ou a intervalos de alguns décimos de segundo, em vez de procurar pelo nome a cada frame.
+O componente `PlayerLadderController` é adicionado quando o jogador começa a subir a escada e destruído quando sai (lido na DLL do mod de escadas, `tarkin.ladders.bep`: `Patch_InteractionContextHelper_GetAvailableActions.cs:67`, `PlayerLadderController.cs:131`). Por isso **não dá para guardar o resultado da busca**. Dois caminhos:
+
+- Guardar o **tipo** uma vez e buscar por tipo (`GetComponent(Type)`), como o TRL-ImmersiveCombatMedicine já faz (`TraumaPose.cs:664`).
+- Usar o evento estático do mod de escadas, `OnPlayerLadderControllerInit`, e a destruição do componente, para manter um indicador "está na escada".
+
+Há uma segunda busca por nome, uma por humano observado, em [ObservedStanceAnimator.cs:53](../../modded-testchannel/Networking/ObservedStanceAnimator.cs#L53) (`GetComponent("ObservedPlayerLadderController")`). Ela não aparece em captura solo. Corrigir as duas.
 
 ## Critério de aceite
 

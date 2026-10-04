@@ -24,6 +24,12 @@ for cap in ["2026-10-03_214722", "2026-10-03_215021"]:
                       ("EnemyPartDataClass", "Update"), ("Player", "FixedUpdate"), ("BotOwner", "FixedUpdate"), ("GameWorldUnityTickListener", "FixedUpdate"),
                       ("DismemberedLimbScaler", "LateUpdate")]:
         print("   %-28s.%-12s chamadas/frame %8.2f   self ms/frame %.4f" % (typ, meth, per_frame(m, typ, meth), per_frame(m, typ, meth, "SelfPerFrameMs")))
+    bots = per_frame(m, "BotStandBy", "Update")
+    m1 = per_frame(m, "GameWorldUnityTickListener", "Update", "InclusivePerFrameMs")
+    m2 = per_frame(m, "BotStateManager", "Update", "InclusivePerFrameMs")
+    m6 = per_frame(m, "RaycastResult", "Update", "SelfPerFrameMs")
+    print("   metodos que crescem com bots, com tudo o que chamam: M1 %.3f + M2 %.3f + raios do SAIN %.3f = %.2f ms/frame | por bot ativo: %.3f ms" % (m1, m2, m6, m1 + m2 + m6, (m1 + m2 + m6) / bots))
+    print("   pares bot x inimigo do SAIN: %.0f = %.3f x N^2 (N = %d bots ativos)" % (per_frame(m, "EnemyPartsClass", "Update"), per_frame(m, "EnemyPartsClass", "Update") / bots ** 2, bots))
     tot = sum(float(r["SelfPerFrameMs"]) for r in m)
     print("   total self medido na thread principal: %.2f ms/frame" % tot)
     # physics step on/off per 250 ms bucket (SyncTransformsClass.Update self > 0.5 ms per call on average)

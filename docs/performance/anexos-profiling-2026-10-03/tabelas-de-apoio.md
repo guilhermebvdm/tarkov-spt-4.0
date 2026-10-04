@@ -7,13 +7,15 @@ authors: Claude (investigação de performance 2026-10-03; achados de três agen
 
 # Tabelas de apoio
 
-Detalhe das seções 3 a 8 do [relatório](../relatorio-quedas-fps-perto-de-ai-2026-10-03.md). Os achados vieram de três agentes independentes, cada um com uma premissa, e foram conferidos por mim nos pontos marcados "conferido".
+Detalhe das seções 3 a 8 do [relatório](../relatorio-quedas-fps-perto-de-ai-2026-10-03.md). Cinco agentes independentes trabalharam neste relatório, cada um com uma premissa. Reescrevi os achados deles e conferi no código e nos dados os pontos marcados "conferido".
 
 | Agente | Premissa recebida | Resultado |
 |---|---|---|
 | 1 | Nenhuma hipótese. "Liste toda causa possível de um custo de 0,2 s e o teste que separa cada uma." | Apontou `SleepCorpseWhenAtRest` do VisceralCombat 3.13.1 e descobriu que a DLL instalada difere do fonte do repositório |
 | 2 | "O custo é trabalho nativo de física (PhysX)." | Refutou a própria premissa por medida e chegou à mesma rotina |
 | 3 | "O FPS cai porque o custo por bot cresce." | Refutou a premissa para as quedas a 30–40 FPS; considerou-a plausível, sem prova, para o custo fixo |
+| 4 | "Toda ação proposta quebra algo no jogo ou no coop, e ao menos uma afirmação do relatório está errada." | Leu no código do Fika que o cliente e o headless também rodam as cadeias; achou risco não listado em 9 das 11 ações; apontou 10 falhas do protocolo. Incorporado à seção 5, à matriz e ao protocolo |
+| 5 | Leitor gerente de produto, não desenvolvedor | Apontou 38 problemas de clareza, 15 lacunas do roteiro e 21 inconsistências; a Parte 1 e a seção 9 foram reescritas |
 
 ## A. Candidatas ao ritmo de 0,2 s
 
@@ -72,12 +74,40 @@ Medido: `SyncTransformsClass.Update` fica em ~0,001 ms com a simulação desliga
 | `impacts_calc.py` | Janelas com impacto de bala ao lado do início de cada cadeia |
 | `whatif_calc.py` | Estatísticas sem as cadeias e decomposição do frame por faixa |
 | `verify_calc.py` | Bots ativos, pares do SAIN, custo de `StanceManager.Update` em agosto e hoje, frame com física ligada × desligada |
+| `check_chain.py` | Responde se uma captura tem cadeia (`CADEIA: SIM` ou `CADEIA: NAO`); sem argumento lê a captura mais nova; `--all` lista todas |
 | `rhythm-series.json` | Série de frames das duas capturas, usada nos gráficos da página |
 
 Todos aceitam a pasta de capturas como argumento; o padrão é `D:/SPT/BepInEx/profiling`.
+
+## E. Como a análise prévia foi corrigida
+
+Os 18 itens da revisão do plano inicial, e o que foi feito com cada um:
+
+| # | Item | O que foi feito |
+|---|---|---|
+| 1 | "21 vivos" contava corpos | Corrigido: 21 objetos `Player`; 17 e 12 bots ativos |
+| 2 | "10 capturas de agosto" | Corrigido: 4 distintas, por MD5 |
+| 3 | Métodos descritos pelo nome | Corrigido: lidos no código (seção 4.1 do relatório) |
+| 4 | Sintoma "perto de AI" × hipótese "andando" | Resolvido: o gatilho é impacto de bala |
+| 5 | Nenhuma fase media a parte não medida | Seções 4.3 e 9 (sessões 2, 3, 4 e 6) |
+| 6 | Descartes largos demais | Refeitos com leitura de código e do `Player.log` |
+| 7 | Ordem das fases | Custo por bot marcado como estimado; medição na sessão 2 |
+| 8 | Resposta induzida | Rebaixada (hipótese D2) |
+| 9 | Agente recebia a conclusão e rodava tarde | Rodou antes das capturas e sem a hipótese; achou outra rotina |
+| 10 | Troca de modo junto com os testes | Sessão 1 fica em `UpdateOnly`; `Focused` vai para a sessão 3 |
+| 11 | "Sem Visceral" removia o mod inteiro | Trocado pelo interruptor `Visceral Combat Enabled` no F12, sem remover arquivo |
+| 12 | Uma captura por condição | Três alvos em T1, três capturas por condição na sessão 2, e ficha de captura |
+| 13 | Sem critério nem meta | Tabela resultado → conclusão e meta em duas etapas |
+| 14 | Medida de host generalizada | Seção 5 e sessão 4 |
+| 15 | Busca de temporizadores incompleta | 121 DLLs decompiladas, 100 arquivos de configuração |
+| 16 | Roteiro sem pré-requisitos nem desfazer | Seções 9.1 e 9.6 |
+| 17 | Matriz sem separar medido de estimado | Coluna "Base do ganho" e sessão de validação |
+| 18 | `.diagramas.md` com outro conteúdo | Seção nova acrescentada, sem alterar o que existia |
 
 ## Histórico
 
 | Data | Autor | Descrição |
 |---|---|---|
-| 2026-10-03 | Guilherme | docs(harness): document --tag, --force and release URLs of add-mod.sh in the command |
+| 2026-10-03 | Guilherme | Criado: candidatas ao ritmo de 0,2 s, física do EFT, configurações por bot, scripts. |
+| 2026-10-03 | Guilherme | Acrescentadas a seção E e o script `check_chain.py`. |
+| 2026-10-03 | Guilherme | docs(performance): FPS drops near AI report for the 2026-10-03 profiler captures |

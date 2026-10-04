@@ -33,23 +33,24 @@ A DLL instalada em `D:\SPT\BepInEx\plugins\VisceralCombat\VisceralCombat.dll` é
 
 | # | Onde | Mudança | Efeito |
 |---|---|---|---|
-| 1 | `RagdollHelperClass.WakeCorpse` | Retornar `null` quando o colisor não pertence a um corpo: nem `Player` morto acima dele, nem `Corpse` (para corpos colocados no mapa, que podem não ter `Player`; caso não verificado). Usar o transform do corpo como raiz, não `transform.root`. | Tiro em cenário deixa de iniciar a corrotina e de ligar a física de objetos de cenário. |
+| 1 | `RagdollHelperClass.WakeCorpse` | Retornar `null` quando o colisor não pertence a um corpo: nem `Player` morto acima dele, nem `Corpse` (corpos colocados no mapa são criados sem `Player`), **nem ragdoll ativo de um corpo**. Atenção: `PuppetMaster.SetUpTo` cria um objeto "`<nome> Root`" e coloca o `Player` e o ragdoll do PuppetMaster como irmãos (`PuppetMaster.cs:3125`, `:3142`, `:3147`); os colisores do PuppetMaster não têm `Player` nem `Corpse` acima. Uma guarda que só olha para cima faria o corpo em ragdoll ativo deixar de reagir a tiro. Pelo mesmo motivo, trocar `transform.root` pelo transform do corpo tira os `Rigidbody` do PuppetMaster do conjunto acordado. | Tiro em cenário deixa de iniciar a corrotina e de ligar a física de objetos de cenário. |
 | 2 | `BodiesImpulsePatch.ProcessImpulse` | Retornar cedo quando a camada do colisor não é de corpo. | Evita até a chamada a `WakeCorpse`. |
-| 3 | `SleepCorpseWhenAtRest` e `IsPelvisCloseToGround` | Resolver a pélvis uma vez, antes do laço, e passar o `Transform`. Sem pélvis, retornar verdadeiro sem percorrer a hierarquia. | Cada conferência passa a custar um raio. |
-| 4 | Fim de `SleepCorpseWhenAtRest` | Reaproveitar o resultado da última conferência; não gravar `isKinematic = false` em raiz que não é corpo; no ramo "longe do chão", limitar o prazo e chamar `UnsupportRigidbody`. | Não deixa a simulação de física do jogo ligada sem prazo. |
+| 3 | `SleepCorpseWhenAtRest` e `IsPelvisCloseToGround` | Resolver a pélvis uma vez, antes do laço, e passar o `Transform`, conferindo a cada uso se o objeto foi destruído. Sem pélvis, retornar verdadeiro sem percorrer a hierarquia. **Só depois da correção 1**: sem ela, "sem pélvis = perto do chão" faria o código gravar `isKinematic = true` nos `Rigidbody` do cenário atingido. | Tira a busca da pélvis de cada conferência. Parte do custo pode estar em `IsCorpseAtRest`, que lê cada `Rigidbody` da raiz (o último frame mede 1,65 vez, não as 2,0 que duas buscas dariam). |
+| 4 | Fim de `SleepCorpseWhenAtRest` | Reaproveitar o resultado da última conferência; não gravar `isKinematic = false` em raiz que não é corpo; no ramo "longe do chão", limitar o prazo, chamar `UnsupportRigidbody` e gravar `isKinematic = true` junto (sem isso o corpo volta a se mover quando outro corpo ligar a simulação, que é global). | Não deixa a simulação de física do jogo ligada sem prazo. Efeito não observado nas capturas de 2026-10-03: o passo de física ficou desligado depois do fim das cadeias. |
 
 ## O que muda no jogo
 
 - Corpo continua acordando com tiro e com granada.
 - Tiro e granada em cenário deixam de alterar `Rigidbody` de cenário.
-- Coop: as mudanças ficam na DLL do cliente. Todos os jogadores precisam receber a mesma DLL. Não foi verificado se o cliente Fika executa esse caminho para balas de outros jogadores e de bots.
+- Coop: o cliente Fika e o headless executam o mesmo caminho para balas de bots e de outros jogadores (lido: `ObservedFirearmController.cs:551` e `:611` chamam `InitiateShot`, que chama `BallisticsCalculator.Shoot`, alvo do patch; nenhum ponto confere host, cliente ou headless). A correção só vale no processo que recebe a DLL nova: todos os jogadores e o headless.
+- Outro efeito lido em `WakeCorpse`: todo `Rigidbody` com um objeto de escala (0,1; 0,1; 0,1) acima dele é tratado como parte desmembrada e recebe `isKinematic = true` e `detectCollisions = false` (`RagdollHelperClass.cs:498-516`, `:867-872`). Com a correção 1, isso deixa de alcançar objetos de cenário.
 
 ## Mitigação enquanto a correção não sai
 
-`Visceral Combat Enabled = false` no F12. `ProcessImpulse` (`:67`) e `GrenadeDeadBodiesPatch.Postfix` (`:23`) retornam antes de `WakeCorpse`. Desliga também o desmembramento e os demais efeitos do mod.
+`Visceral Combat Enabled = false` no F12 de cada jogador e no arquivo de configuração do headless. `ProcessImpulse` (`:67`) e `GrenadeDeadBodiesPatch.Postfix` (`:23`) leem o valor a cada bala e a cada explosão e retornam antes de `WakeCorpse`. Uma corrotina já iniciada segue até o fim (até 10 s). Desliga também o desmembramento, o sangue e o ragdoll do mod; a queda de arma e de capacete continua.
 
 ## Critério de aceite
 
 1. Um tiro numa parede, parado, com captura de 30 s do profiler: nenhuma cadeia de frames lentos.
-2. Um tiro num corpo: o corpo acorda e volta a dormir como hoje.
+2. Um tiro num corpo deitado e um tiro num corpo em ragdoll ativo (logo depois da morte): os dois reagem e voltam a dormir como hoje.
 3. Uma granada perto de cenário, longe de corpos: nenhuma cadeia.
