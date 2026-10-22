@@ -15,24 +15,7 @@ Página com os gráficos frame a frame: <https://claude.ai/artifact/HbXhgMqjyzFy
 
 **Relato que motivou o trabalho:** o jogo fica em ~120 FPS em momentos normais e cai para 30–40 FPS perto de AI. **Medido nas capturas:** 52,4 e 69,9 FPS médios. Nenhuma captura mostra os 120.
 
-## Termos
-
-Todo termo usado neste relatório está definido aqui. A página com os gráficos traz o mesmo glossário.
-
-### Medida de desempenho
-
-| Termo | Significado |
-|---|---|
-| **Frame** | Uma imagem desenhada pelo jogo. Quanto menos tempo cada uma leva, mais fluido. |
-| **FPS** (frames por segundo) | Quantos frames o jogo desenha por segundo. 120 FPS = 8,3 ms por frame; 60 FPS = 16,7 ms; 30 FPS = 33,3 ms. |
-| **ms** (milissegundo) | Milésimo de segundo; unidade de duração de um frame. |
-| **Frame mediano** | A duração do frame do meio, quando todos os frames de uma captura são ordenados do mais rápido ao mais lento. Representa o frame típico. |
-| **Frame normal** | Frame abaixo de 33,3 ms. |
-| **Frame lento** | Frame de 33,3 ms ou mais (30 FPS ou menos). O jogador percebe como travada. |
-| **Pior 1% dos frames** (p99) | A duração que só 1 em cada 100 frames ultrapassa. |
-| **p95** | A duração que só 5 em cada 100 frames ultrapassam. |
-
-### Termos desta investigação
+## Termos criados nesta investigação
 
 | Termo | Significado |
 |---|---|
@@ -49,46 +32,7 @@ Todo termo usado neste relatório está definido aqui. A página com os gráfico
 | **A1 a A11** | As ações da matriz (seção 8). |
 | **T1 a T4** | Os testes em jogo da sessão 1 do protocolo (seção 9.3). |
 | **R1 a R10, V1 a V6, B1 a B8, M1 a M8, H1 a H5, D1 a D7, U1 a U6** | Identificadores das linhas das tabelas técnicas: medidas do ritmo (R), leitura do VisceralCombat (V), afirmações sobre custo fixo (B), métodos medidos (M), host × cliente (H), hipóteses descartadas (D), trabalho não medido (U). |
-
-### Jogo, servidor e ferramentas
-
-| Termo | Significado |
-|---|---|
-| **Raid** | Uma partida num mapa do Tarkov. Customs é o mapa das duas capturas. |
-| **Bot ativo** | Bot vivo para o qual o jogo calcula decisões em todo frame. Contei pelo número de chamadas por frame de `BotStandBy.Update`, a rotina do jogo que confere se cada bot vivo entra em espera por distância. |
-| **Objeto `Player`** | Todo personagem na raid, vivo ou morto. Um corpo continua sendo um objeto `Player`. |
-| **Host** | O processo que hospeda a raid: executa a inteligência dos bots, calcula as balas de todos e envia o estado aos outros. |
-| **Cliente** | Jogador que entra na raid de outro. Recebe a posição dos bots pela rede. |
-| **Headless** | Processo do jogo sem tela que hospeda a raid no lugar de um jogador. |
-| **Ragdoll** | O corpo mole que cai e reage a impacto depois da morte. **Ragdoll ativo** é a versão do VisceralCombat (`PuppetMaster`), em que o corpo ainda tenta se equilibrar. |
-| **Corpo rígido** (`Rigidbody`) | Peça que a física do jogo move. Um corpo morto tem um por osso. `isKinematic = true` congela a peça; `false` a deixa livre. |
-| **Física do jogo ligada** (passo de física) | O cálculo que move os corpos rígidos. O jogo só o executa quando há algum corpo rígido em movimento à vista. |
-| **SPT Runtime Profiler** | Mod de diagnóstico que mede quanto tempo cada rotina gasta em cada frame. Modos: `UpdateOnly` (usado nas capturas; só rotinas chamadas a cada frame), `Focused` (só as rotinas de um filtro), `ModAttribution` (todas as rotinas de mods). |
-| **Rotina** (método) | Trecho de código com nome próprio que o jogo ou um mod executa. **Tempo próprio** é o tempo gasto na rotina sem contar as que ela chama. |
-| **DLL / decompilar** | A DLL é o arquivo do mod instalado. Decompilar é recuperar o código legível a partir dela. |
-| **F8, F11, F12** | F8 inicia uma captura de 30 s; F11 exporta; F12 abre a configuração dos mods no jogo. |
-
-### Grau de certeza
-
-| Marca | Significado |
-|---|---|
-| **Medido** | Há número nas capturas. |
-| **Lido** | Está escrito no código do mod ou do jogo. |
-| **Inferência** | Conclusão tirada das medidas e do código, sem medida direta. |
-| **Estimado** | Conta sobre poucos pontos de medida. |
-| **Calculado** | Conta sobre os dados medidos, por exemplo trocando cada frame de cadeia pelo frame mediano. |
-
----|---|
-| **Captura A** | `2026-10-03_214722`, iniciada às 21:44:40. 17 bots ativos. Impacto de bala em 45 das 120 janelas de 250 ms (tiroteio contínuo). |
-| **Captura B** | `2026-10-03_215021`, iniciada às 21:47:46, na mesma raid. 12 bots ativos. Impacto de bala em 5 das 120 janelas (dois tiroteios curtos). |
-| **Frame lento** | Frame de 33,3 ms ou mais (30 FPS ou menos). |
-| **Frame normal** | Frame abaixo de 33,3 ms. |
-| **Frame de cadeia** | Frame pelo menos 12 ms mais longo que o frame mediano da captura e que cai 0,2 s depois de outro igual. |
-| **Cadeia** | Sequência de frames de cadeia. |
-| **Sondagem** | A rotina `SleepCorpseWhenAtRest` do mod VisceralCombat, que espera um corpo parar para desligar a física dele. **Conferência** é cada passo de 0,2 s dela. |
-| **Bot ativo** | Bot vivo para o qual o jogo calcula decisões em todo frame. Contei pelo número de chamadas por frame de `BotStandBy.Update`, a rotina do jogo que confere se cada bot vivo entra em espera por distância. |
-| **Headless** | Processo do jogo sem tela que hospeda a raid no lugar de um jogador. |
-| **Medido / Lido / Inferência / Estimado** | Medido: há número nas capturas. Lido: está no código. Inferência: conclusão sem medida direta. Estimado: conta sobre poucos pontos. |
+| **Medido / lido / inferência / estimado / calculado** | Grau de certeza de cada afirmação: há número nas capturas / está no código / conclusão sem medida direta / conta sobre poucos pontos / conta sobre os dados medidos. |
 
 ---
 
@@ -494,3 +438,4 @@ Voltar, com o jogo fechado: `No AI = false`; `MaxDeepFrames = 100`; `[Logging.Di
 | 2026-10-03 | Guilherme | docs(performance): FPS drops near AI report for the 2026-10-03 profiler captures |
 | 2026-10-22 | Guilherme | docs(performance): apply the two final reviews to the FPS report and protocol |
 | 2026-10-22 | Guilherme | docs(performance): handoff, starter prompt and capture data for the FPS-drop investigation |
+| 2026-10-22 | Guilherme | docs(performance): keep only the investigation terms in the glossary |
