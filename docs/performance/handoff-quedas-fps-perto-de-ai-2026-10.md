@@ -103,7 +103,23 @@ O que ele grava em cada pasta: `frames.csv` (uma linha por frame, com a duraçã
 
 **Limite importante:** em `UpdateOnly` o profiler mediu só 25% a 28% do tempo de cada frame. O resto (desenho da imagem, animação, física nativa, rotinas por temporizador) não aparece.
 
-### 2.3 Os mods envolvidos
+### 2.3 Termos criados nesta investigação
+
+| Termo | O que é |
+|---|---|
+| **Cadeia** | Sequência de travadas a cada 0,2 s, por cerca de 7,7 s, que começa ~2,5 s depois de uma bala acertar certos objetos de cenário. |
+| **Frame de cadeia** | Frame pelo menos 12 ms mais longo que o frame mediano e que cai 0,2 s depois de outro igual. Cada cadeia completa tem 38. |
+| **Frame mediano** | A duração do frame do meio, com todos os frames da captura ordenados. Representa o frame típico. |
+| **Sondagem** | A rotina `SleepCorpseWhenAtRest` do VisceralCombat, que espera um corpo parar para desligar a física dele. |
+| **Conferência** | Cada passo de 0,2 s da sondagem. |
+| **Pélvis** | O osso da bacia do personagem; a sondagem o procura para saber se o corpo está deitado. |
+| **Raiz do objeto atingido** | O objeto que contém todas as peças daquilo que a bala acertou. Numa parede, o prédio inteiro. |
+| **Captura A / Captura B** | As gravações de 03/10: A às 21:44, 17 bots ativos, tiroteio contínuo; B às 21:47, 12 bots ativos, dois tiroteios curtos. |
+| **Janela de 250 ms** | Fatia de tempo em que o profiler soma o custo de cada rotina. |
+| **P1 a P4, A1 a A11, T1 a T4** | Parcelas do custo, ações da matriz e testes em jogo, definidos no relatório. |
+| **Medido / lido / inferência / estimado / calculado** | Grau de certeza de cada afirmação: há número nas capturas / está no código / conclusão sem medida direta / conta sobre poucos pontos / conta sobre os dados medidos. |
+
+### 2.4 Os mods envolvidos
 
 | Mod | O que faz no jogo | Papel nesta investigação |
 |---|---|---|
@@ -223,7 +239,7 @@ Depois de cada correção instalada: repetir T1 e uma gravação em combate pert
 | O quê | Onde |
 |---|---|
 | Relatório completo | [relatorio-quedas-fps-perto-de-ai-2026-10-03.md](./relatorio-quedas-fps-perto-de-ai-2026-10-03.md) |
-| Página com os gráficos frame a frame | [pagina-relatorio.html](./anexos-profiling-2026-10-03/pagina-relatorio.html), abrir no navegador. Também publicada em https://claude.ai/artifact/HbXhgMqjyzFyA9ThcZnJxC (privada; o Guilherme compartilha) |
+| Página com os gráficos frame a frame | [pagina-relatorio.html](./anexos-profiling-2026-10-03/pagina-relatorio.html), abrir no navegador. Também publicada em https://claude.ai/artifact/HbXhgMqjyzFyA9ThcZnJxC (aberta a quem tem o link) |
 | Dados das gravações de 03/10 e das 4 de agosto | [anexos-profiling-2026-10-03/capturas/](./anexos-profiling-2026-10-03/capturas/). Os `capture.json` completos (~100 MB) ficaram só em `D:\SPT\BepInEx\profiling`; a cópia guarda os primeiros 4 KB, com o diagnóstico |
 | Scripts | [anexos-profiling-2026-10-03/](./anexos-profiling-2026-10-03/), descritos na seção D das tabelas de apoio |
 | Itens de backlog | `mods/VisceralCombat/backlog/010-*` e `mods/stancesAndCameraPositionSPT4.0.11/backlog/024-*` |
@@ -256,4 +272,6 @@ O `rhythm_calc.py` regrava `rhythm-series.json` ao lado dele; descartar a altera
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-10-22 | Guilherme | Criado: resumo executivo, glossário, cronologia da sessão de 03/10, roteiro de continuação e mapa de arquivos. |
+| 2026-10-22 | Guilherme | Glossário com os termos criados na investigação (seção 2.3); página com glossário destacado. |
 | 2026-10-22 | Guilherme | docs(performance): apply the two final reviews to the FPS report and protocol |
+| 2026-10-22 | Guilherme | docs(performance): handoff, starter prompt and capture data for the FPS-drop investigation |
