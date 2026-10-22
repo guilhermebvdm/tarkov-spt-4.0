@@ -3,7 +3,7 @@
 > **Data:** 2026-10-03
 > **Tipo:** evidência + correção proposta (não aplicada). O VisceralCombat está em revisão por outra pessoa; este documento é a entrega para o autor.
 > **Relatório completo:** [docs/performance/relatorio-quedas-fps-perto-de-ai-2026-10-03.md](../../../../docs/performance/relatorio-quedas-fps-perto-de-ai-2026-10-03.md)
-> **Diagrama:** [.diagramas.md](../../../../.diagramas.md), seção "Tiro em cenário inicia sondagem de 0,2 s"
+> **Diagrama:** seção 3.2 do relatório completo ("Diagrama de sequência — tiro em cenário inicia a sondagem")
 
 ## Pré-condição
 

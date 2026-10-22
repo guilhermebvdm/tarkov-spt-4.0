@@ -9,6 +9,8 @@ authors: Claude (investigação de performance 2026-10-03, com cinco revisões i
 
 Análise de duas capturas de 30 s feitas em 2026-10-03 com o **SPT Runtime Profiler 0.1.1** em `D:\SPT`, numa raid em Customs hospedada nesta máquina (servidor `100.106.152.7`).
 
+Para continuar a investigação, começar pelo [handoff](./handoff-quedas-fps-perto-de-ai-2026-10.md). Dados das gravações e scripts: [anexos-profiling-2026-10-03/](./anexos-profiling-2026-10-03/); a página também está em [pagina-relatorio.html](./anexos-profiling-2026-10-03/pagina-relatorio.html).
+
 Página com os gráficos frame a frame: <https://claude.ai/artifact/HbXhgMqjyzFyA9ThcZnJxC> (privada; o dono compartilha pelo menu da página).
 
 **Relato que motivou o trabalho:** o jogo fica em ~120 FPS em momentos normais e cai para 30–40 FPS perto de AI. **Medido nas capturas:** 52,4 e 69,9 FPS médios. Nenhuma captura mostra os 120.
@@ -163,7 +165,62 @@ A DLL instalada é **VisceralCombat 3.13.1**, de 2026-09-28. O fonte no reposit�
 
 A conta do laço de V4 em precisão simples dá **38 conferências** com espera de 2,5 s (bala) e **36** com 3,0 s (granada).
 
-O diagrama de sequência está em [.diagramas.md](../../.diagramas.md), seção "Tiro em cenário inicia sondagem de 0,2 s".
+#### Diagrama de sequência — tiro em cenário inicia a sondagem
+
+Quem participa:
+
+- **Bala**: o cálculo de balística do jogo, quando uma bala termina num colisor.
+- **ProcessImpulse**: `BodiesImpulsePatch.ProcessImpulse`, do VisceralCombat, que aplica o empurrão da bala em corpos.
+- **WakeCorpse**: `RagdollHelperClass.WakeCorpse`, que liga a física do alvo.
+- **Sondagem**: a corrotina `RagdollHelperClass.SleepCorpseWhenAtRest`, que espera o alvo parar para desligar a física dele.
+- **Pélvis**: `RagdollHelperClass.IsPelvisCloseToGround`, que confere se a pélvis do alvo está perto do chão.
+- **Raiz**: o objeto no topo da hierarquia do que a bala atingiu. Para um corpo, é o personagem. Para parede, chão ou objeto, é uma raiz de cenário.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Bala
+    participant P as ProcessImpulse
+    participant W as WakeCorpse
+    participant S as Sondagem
+    participant G as Pélvis
+    participant C as Raiz
+
+    B->>P: colisor atingido
+    alt jogador vivo, item largado ou mod desligado no F12
+        P-->>B: retorna sem fazer nada
+    else parede, chão, objeto ou corpo
+        P->>W: liga a física do alvo, espera inicial de 2,5 s
+        W->>C: lê todos os Rigidbody abaixo da raiz
+        alt raiz sem Rigidbody
+            W-->>P: retorna, sem corrotina
+        else raiz com Rigidbody
+            W->>C: grava isKinematic = false nos cinemáticos
+            W->>S: inicia a corrotina, uma por raiz
+        end
+    end
+    rect rgba(154, 160, 166, 0.10)
+        Note over S: aguarda 2,5 s (3,0 s quando o gatilho é granada)
+    end
+    rect rgba(242, 139, 130, 0.12)
+        loop a cada 0,2 s até 10 s, 38 vezes (36 com granada)
+            S->>G: a pélvis está perto do chão?
+            alt o alvo é corpo de personagem
+                G-->>S: lê a pélvis do personagem, sem percorrer nada
+            else o alvo é cenário
+                G->>C: lê o nome de cada objeto abaixo da raiz, procurando pelvis
+                C-->>G: nenhum encontrado
+                G-->>S: longe do chão, depois de 22 a 61 ms
+            end
+        end
+    end
+    rect rgba(253, 214, 99, 0.12)
+        S->>G: confere mais uma vez, por isso o último frame custa cerca de 1,65 vez
+        S->>C: se longe do chão, grava isKinematic = false em todos os Rigidbody
+    end
+```
+
+> O tempo de 22 a 61 ms por conferência não foi medido dentro da função. Foram medidos o intervalo de 0,2 s, as 38 conferências, o início ~2,5 s depois do impacto e o último frame maior.
 
 ### 3.3 O que casa e o que falta
 
@@ -375,3 +432,4 @@ Voltar, com o jogo fechado: `No AI = false`; `MaxDeepFrames = 100`; `[Logging.Di
 | 2026-10-03 | Guilherme | Parte 1 e protocolo reescritos depois da revisão de clareza: termos definidos, decisão em destaque, roteiro com arquivo e linha, script `check_chain.py`. |
 | 2026-10-03 | Guilherme | Revisão de riscos incorporada: cliente e headless também rodam as cadeias (lido), riscos de cada ação na matriz, falsos positivos do protocolo. |
 | 2026-10-03 | Guilherme | docs(performance): FPS drops near AI report for the 2026-10-03 profiler captures |
+| 2026-10-22 | Guilherme | docs(performance): apply the two final reviews to the FPS report and protocol |
