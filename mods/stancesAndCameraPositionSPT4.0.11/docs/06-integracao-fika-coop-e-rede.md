@@ -13,7 +13,7 @@ Este documento descreve a infraestrutura de rede para o **FIKA Multiplayer**, re
 
 ## 1. Arquitetura de Sincronização em Rede (Canal 3 Isolado)
 
-Implementado em [`Networking/FikaSyncManager.cs`](../modded-testchannel/Networking/FikaSyncManager.cs):
+Implementado em [`Networking/FikaSyncManager.cs`](../modded/Networking/FikaSyncManager.cs):
 
 ```mermaid
 graph TD
@@ -28,7 +28,7 @@ graph TD
 
 ## 2. Estrutura do Pacote de Rede (`StanceSyncPacket`)
 
-Definido em [`Networking/StanceSyncPacket.cs`](../modded-testchannel/Networking/StanceSyncPacket.cs):
+Definido em [`Networking/StanceSyncPacket.cs`](../modded/Networking/StanceSyncPacket.cs):
 
 - **Magic Header:** `0x534C5254` (`TRLS`) para validação de pacote.
 - **Player NetId:** Identificador de rede do jogador que alterou a postura.
@@ -40,5 +40,5 @@ Definido em [`Networking/StanceSyncPacket.cs`](../modded-testchannel/Networking/
 
 ## 3. Replicação Visual em Jogadores Observados (`ObservedPlayer`)
 
-- **Janela Pré-IK:** O patch [`ObservedStanceShiftPatch.cs`](../modded-testchannel/Patches/ObservedStanceShiftPatch.cs) atua em um `Postfix` de `PlayerBones.ShiftWeaponRoot`.
+- **Janela Pré-IK:** O patch [`ObservedStanceShiftPatch.cs`](../modded/Patches/ObservedStanceShiftPatch.cs) atua em um `Postfix` de `PlayerBones.ShiftWeaponRoot`.
 - **Sincronia Anatômica:** Ao aplicar os offsets antes do passo de cinemática inversa (IK), **os braços e as mãos do personagem acompanham a arma**, evitando que a arma se mova no ar enquanto as mãos ficam estáticas.

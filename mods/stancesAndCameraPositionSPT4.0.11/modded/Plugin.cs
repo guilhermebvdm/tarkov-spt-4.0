@@ -20,7 +20,7 @@ public enum ScrollMode
     Linear,
 }
 
-[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.17.0")]
+[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.29.0")]
 public class Plugin : BaseUnityPlugin
 {
     public static Plugin Instance { get; private set; }
@@ -97,6 +97,30 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<int> _AdsSpeedCompression;  // item 017 (F3) — % de compressão
     public static ConfigEntry<float> _AdsSpeedPivot;      // item 017 (F3) — centro da compressão
     public static ConfigEntry<float> _StanceOvershootDamping;
+    // Item 021 — preserva (default) ou descarta (legado) o tombamento nativo de miras em trilho lateral.
+    public static ConfigEntry<bool> _FlattenCantedSightTilt;
+
+    // Item 018 — correr agachado / rastejar rápido (crouch-run + prone-run).
+    // Sem tempo de rampa em nenhuma das duas posturas (removido — sem ganho perceptível pro mod).
+    public static ConfigEntry<bool> _EnableCrouchRun;
+    public static ConfigEntry<float> _CrouchRunSpeedMultiplier;
+    // Opcional (default 0 = desligada): o dreno nativo de sprint já se aplica sozinho (o Prefix do
+    // crouch-run chama movementContext.EnableSprint(), que aciona o dreno vanilla) — essa sobretaxa é
+    // só pra quem quer um custo extra por cima. Removida em 2026-09-09, re-adicionada a pedido do
+    // usuário no mesmo dia.
+    public static ConfigEntry<float> _CrouchRunStaminaSurcharge;
+    // Pedido do usuário (2026-09-10): com a postura já perto de em pé (ex.: 0.8~0.9), o jogador espera
+    // o sprint vanilla normal (levanta e corre em pé), não o boost agachado — mesmo sem estar
+    // exatamente em PoseLevel==1. Abaixo do limiar → crouch-run; no limiar ou acima → sprint vanilla.
+    public static ConfigEntry<float> _CrouchRunPoseThreshold;
+    public static ConfigEntry<bool> _EnableProneRun;
+    public static ConfigEntry<float> _ProneRunSpeedMultiplier;
+    // Mantida: o prone-run NÃO aciona o dreno nativo de sprint (ProneMoveStateClass.EnableSprint
+    // nunca chama Physical.Sprint()) — sem esta sobretaxa, o prone-run seria de graça.
+    public static ConfigEntry<float> _ProneRunStaminaSurcharge;
+    // Bug 2026-09-09: piso do multiplicador de Animator.speed quando o scroll wheel nativo reduz a
+    // velocidade em prone. Sem piso, o Animator INTEIRO (não só a locomoção) toca em câmera lenta.
+    public static ConfigEntry<float> _ProneRunMinSpeedFloor;
 
     // Hold Breath
     public static ConfigEntry<float> _HoldBreathOxygenDrain;
@@ -203,6 +227,7 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> _DebugStaminaState;   // item 012 — toggle do overlay/log de estado de stamina
     public static ConfigEntry<bool> _DebugAdsSpeed;       // item 017 F3 — overlay nativo→comprimido do ADS speed
     public static ConfigEntry<bool> _DebugSpeedLimits;    // P-11.1 — overlay das causas de teto de velocidade
+    public static ConfigEntry<bool> _DebugProneRun;       // item 018 (spy) — overlay do estado real do prone-run
     public static ConfigEntry<bool> _ShowMountIcon;
 
     // Animation Settings (Item 005)
@@ -217,13 +242,28 @@ public class Plugin : BaseUnityPlugin
     // Action Stance Settings (Item 008)
     public static ConfigEntry<bool> _EnableActionStanceSwap;
 
-    // Manual Chambering (Item 010)
+    // Manual Chambering & Bolt Action (Item 010)
     public static ConfigEntry<bool> _EnableManualChambering;
     public static ConfigEntry<bool> _ManualChamberingOnRaidStart;
     public static ConfigEntry<bool> _ManualChamberingOnReload;
+    public static ConfigEntry<bool> _EnableManualBoltAction;
+    public static ConfigEntry<bool> _EnableManualPumpAction;
+    public static ConfigEntry<float> _ManualPumpHoldOffset;
+    public static ConfigEntry<float> _DryRackHammerArmPoint;
+    public static ConfigEntry<float> _DryRackSlideLockPoint;
+    public static ConfigEntry<bool> _EnableManualRevolverHammer;
+    public static ConfigEntry<float> _ManualRevolverHoldPoint;
+    public static ConfigEntry<bool> _KeepSlideOpenOnReload;
+    public static ConfigEntry<float> _KeepSlideOpenCutOffset;
+    public static ConfigEntry<float> _KeepSlideOpenCutPoint;
+    public static ConfigEntry<float> _KeepSlideOpenReleaseBlend;
+    public static ConfigEntry<KeyCode> _DebugForceMalfKey;
+    public static ConfigEntry<EFT.InventoryLogic.Weapon.EMalfunctionState> _DebugForceMalfType;
 
-    // Weapon Inspection (Item 019)
+    // Weapon Inspection (Item 019 & Mag Check Delay)
     public static ConfigEntry<bool> _ShowChamberAmmoOnCheck;
+    public static ConfigEntry<bool> _EnableMagCheckDelay;
+    public static ConfigEntry<float> _MagCheckDelaySeconds;
 
     public void Awake()
     {
@@ -267,20 +307,20 @@ public class Plugin : BaseUnityPlugin
     private void BindAllConfig()
     {
         // ========================================
-        // MANUAL CHAMBERING
+        // MANUAL CHAMBERING & BOLT ACTION
         // ========================================
         _EnableManualChambering = Config.Bind(
             "Manual Chambering",
             "Enable Manual Chambering",
-            true,
-            new ConfigDescription("Master toggle for Manual Chambering. Off = vanilla behavior in ALL scenarios (safe kill-switch). Rack the bolt with the native 'Chamber/Unload' key when the chamber is empty and there is ammo in the magazine.\n\nInterruptor mestre do Manual Chambering. Desligado = comportamento vanilla em TODOS os cenários (kill-switch seguro). Puxe o ferrolho com a tecla nativa 'Chamber/Unload' quando a câmara estiver vazia e houver munição no carregador.",
+            false,
+            new ConfigDescription("Master toggle for Manual Chambering. Off = vanilla behavior in ALL scenarios (safe kill-switch). Rack the bolt with the native 'Chamber/Unload' key (Shift + T) when the chamber is empty and there is ammo in the magazine.\n\nInterruptor mestre do Manual Chambering. Desligado = comportamento vanilla em TODOS os cenários (kill-switch seguro). Puxe o ferrolho com a tecla nativa 'Chamber/Unload' (Shift + T) quando a câmara estiver vazia e houver munição no carregador.",
             null,
             new ConfigurationManagerAttributes { Order = 70 }));
 
         _ManualChamberingOnRaidStart = Config.Bind(
             "Manual Chambering",
             "Manual Chambering On Raid Start",
-            true,
+            false,
             new ConfigDescription(
                 "When enabled, a weapon that starts the raid with an empty chamber does NOT auto-load the first round on spawn — rack the bolt manually. Off = vanilla at raid start. Takes effect NEXT RAID.\n\nQuando ativado, a arma que inicia a raid com a câmara vazia NÃO carrega a primeira bala automaticamente no spawn — puxe o ferrolho manualmente. Desligado = vanilla no início da raid. Efetivo na PRÓXIMA RAID.",
                 null,
@@ -289,11 +329,128 @@ public class Plugin : BaseUnityPlugin
         _ManualChamberingOnReload = Config.Bind(
             "Manual Chambering",
             "Manual Chambering On Reload",
-            true,
+            false,
             new ConfigDescription(
                 "When enabled, reloading with an empty chamber does NOT auto-load the first round after inserting the magazine — rack the bolt manually. Off = vanilla on reload. Real time.\n\nQuando ativado, recarregar com a câmara vazia NÃO carrega automaticamente a primeira bala após inserir o carregador — puxe o ferrolho manualmente. Desligado = vanilla no reload. Tempo real.",
                 null,
                 new ConfigurationManagerAttributes { Order = 68 }));
+
+        _EnableManualBoltAction = Config.Bind(
+            "Manual Chambering",
+            "Enable Manual Bolt Action",
+            false,
+            new ConfigDescription(
+                "When enabled, firing bolt-action rifles (Mosin, SV-98, DVL-10, M700, T-5000, etc.) will NOT cycle the bolt automatically upon releasing the trigger. Cycle the bolt manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar rifles de ferrolho (Mosin, SV-98, DVL-10, M700, T-5000, etc.) NÃO ciclará o ferrolho automaticamente ao soltar o gatilho. Cicle o ferrolho manualmente usando o comando de Chamber (Shift + T).",
+                null,
+                new ConfigurationManagerAttributes { Order = 67 }));
+
+        _EnableManualPumpAction = Config.Bind(
+            "Manual Chambering",
+            "Enable Manual Pump Action",
+            false,
+            new ConfigDescription(
+                "When enabled, firing pump-action shotguns (Remington 870, MP-133, KS-23M, Mossberg 590A1 and the Benelli M3 in pump mode) will NOT pump the action automatically after firing. Pump the action manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar escopetas de bomba (Remington 870, MP-133, KS-23M) NÃO ciclará a bomba automaticamente após o disparo. Bombeie manualmente usando o comando de Chamber (Shift + T).",
+                null,
+                new ConfigurationManagerAttributes { Order = 66 }));
+
+        _EnableManualRevolverHammer = Config.Bind(
+            "Manual Chambering",
+            "Enable Manual Revolver Hammer",
+            false,
+            new ConfigDescription(
+                "When enabled, revolvers fired in single action (hammer mode) will NOT re-cock the hammer automatically after the shot: the hammer stays down until you cock it with the Chamber key (Shift + T). Pulling the trigger with the hammer down does nothing. Switching to double action fires normally. Only revolvers that have the cocking animation (Chiappa Rhino family).\n\nQuando ativado, revólveres disparados em ação simples NÃO engatilham o cão automaticamente depois do tiro: o cão fica baixo até você engatilhar com o comando de Chamber (Shift + T). Puxar o gatilho com o cão baixo não faz nada. Trocar para ação dupla dispara normalmente. Só vale para revólveres que têm a animação de engatilhar (família Chiappa Rhino).",
+                null,
+                new ConfigurationManagerAttributes { Order = 65 }));
+
+        _ManualRevolverHoldPoint = Config.Bind(
+            "Manual Chambering",
+            "Manual Revolver Cut Point",
+            0.80f,
+            new ConfigDescription(
+                "Where (normalized time of the fire animation) the revolver shot animation is cut back to idle, before the automatic cocking starts. The revolver fire animation advances about 0.1 per frame, so a point too close to 1.0 can be skipped and the cocking starts by itself; the hammer-fall event is at 0.7. Lower cuts the recoil short, higher risks missing the cut.\n\nOnde (tempo normalizado da animação de tiro) a animação do revólver é cortada para o idle, antes de o engatilhar automático começar. A animação de tiro do revólver avança uns 0,1 por quadro, então um ponto perto de 1,0 pode ser pulado e o engatilhar começa sozinho; a queda do cão acontece em 0,7. Menor corta o recuo, maior corre o risco de perder o corte.",
+                new AcceptableValueRange<float>(0.5f, 0.99f),
+                new ConfigurationManagerAttributes { Order = 59 }));
+
+        _DryRackSlideLockPoint = Config.Bind(
+            "Manual Chambering",
+            "Dry Rack: Slide Lock Point",
+            0.45f,
+            new ConfigDescription(
+                "When you rack a pistol/rifle whose magazine is in but empty (chamber empty), the slide locks back like in real life. This is the point of the rack animation (0 to 1) at which the slide stop engages. Lower = locks earlier in the pull; higher = the slide starts to go forward before it locks.\n\nAo ciclar uma arma com o carregador encaixado mas vazio (câmara vazia), o ferrolho trava para trás como na vida real. Este é o ponto da animação (0 a 1) em que a trava engata. Menor = trava mais cedo no puxão; maior = o ferrolho começa a voltar antes de travar.",
+                new AcceptableValueRange<float>(0.05f, 0.95f),
+                new ConfigurationManagerAttributes { Order = 57 }));
+
+        _DryRackHammerArmPoint = Config.Bind(
+            "Manual Chambering",
+            "Manual Cycle: Hammer Arm Point",
+            0.42f,
+            new ConfigDescription(
+                "When you cycle a weapon by hand (Shift + T, with an empty chamber or after a shot), the point of the rack animation (0 to 1) at which the hammer visibly cocks. Too low and the hammer moves before the operator pulls the bolt; too high and it cocks only at the very end of the animation.\n\nAo ciclar uma arma à mão (Shift + T, com a câmara vazia ou depois de um tiro), o ponto da animação (0 a 1) em que o cão arma visivelmente. Muito baixo e o cão se move antes de o operador puxar o ferrolho; muito alto e ele só arma no final da animação.",
+                new AcceptableValueRange<float>(0.05f, 0.95f),
+                new ConfigurationManagerAttributes { Order = 58 }));
+
+        _ManualPumpHoldOffset = Config.Bind(
+            "Manual Chambering",
+            "Manual Pump Hold Point Offset",
+            -0.1f,
+            new ConfigDescription(
+                "Fine-tunes WHERE the shot animation stops before the pump stroke when Manual Pump Action is on (normalized time of the fire animation, added to a per-shotgun default). Negative = stops earlier, positive = later. If the pump visibly starts moving before the hands freeze, lower it; if the recoil looks cut short, raise it.\n\nAjusta ONDE a animação de tiro para antes do bombeamento quando o Manual Pump Action está ligado (tempo normalizado da animação, somado a um padrão por escopeta). Negativo = para antes, positivo = para depois. Se a bomba começar a se mover antes de a mão parar, diminua; se o recuo parecer cortado, aumente.",
+                new AcceptableValueRange<float>(-0.15f, 0.15f),
+                new ConfigurationManagerAttributes { Order = 64 }));
+
+        _KeepSlideOpenOnReload = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open On Reload",
+            true,
+            new ConfigDescription(
+                "When a weapon with a bolt catch is locked open after the last shot, reloading does NOT close the slide: it stays back until you release it with the Chamber key (Shift + T). Experimental - needs Manual Chambering On Reload. Turn off to restore the old behaviour (the slide closes on reload).\n\nQuando uma arma com trava de ferrolho está travada aberta após o último tiro, recarregar NÃO fecha a capa: ela fica para trás até você soltá-la com o comando de Chamber (Shift + T). Experimental - precisa do Manual Chambering On Reload. Desligue para voltar ao comportamento antigo (a capa fecha na recarga).",
+                null,
+                new ConfigurationManagerAttributes { Order = 63 }));
+
+        _KeepSlideOpenReleaseBlend = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open: Release Blend (s)",
+            0.12f,
+            new ConfigDescription(
+                "When the slide is released with the Chamber key (Shift + T) after a reload, how long (seconds) the hands blend from the idle pose into the 'press the slide stop' animation. 0 = hard cut (the hands snap); higher = smoother but the gesture starts later.\n\nQuando a trava é solta com o comando de Chamber (Shift + T) após uma recarga, quanto tempo (segundos) as mãos levam para se misturar da pose de idle para a animação de 'apertar a trava'. 0 = corte seco (as mãos pulam); maior = mais suave, mas o gesto demora a começar.",
+                new AcceptableValueRange<float>(0f, 0.4f),
+                new ConfigurationManagerAttributes { Order = 60 }));
+
+        _KeepSlideOpenCutPoint = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open: Reload Cut Point",
+            0.72f,
+            new ConfigDescription(
+                "When the slide is kept open on reload: the point of the 'RELOAD IN' animation (0 to 1) at which the reload is cut back to idle, AFTER the magazine has seated (about 0.71) and BEFORE the 'press the slide stop' gesture starts (about 0.81 to 0.93, which also cocks the hammer). Lower = cuts earlier; higher = the gesture may start to show. If the cut happens too late, the 'Cut Offset' fallback below cuts as soon as the gesture state begins.\n\nQuando o ferrolho é mantido aberto na recarga: o ponto da animação 'RELOAD IN' (0 a 1) em que a recarga é cortada para o idle, DEPOIS de o carregador assentar (cerca de 0,71) e ANTES de o gesto de 'apertar a trava' começar (cerca de 0,81 a 0,93, que também arma o cão). Menor = corta mais cedo; maior = o gesto pode começar a aparecer. Se o corte vier tarde demais, o 'Cut Offset' abaixo corta assim que o estado do gesto começa.",
+                new AcceptableValueRange<float>(0.3f, 0.99f),
+                new ConfigurationManagerAttributes { Order = 61 }));
+
+        _KeepSlideOpenCutOffset = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open: Cut Offset (s)",
+            0f,
+            new ConfigDescription(
+                "Fine-tune: seconds AFTER the reload animation enters the 'press the slide stop' state (RELOAD CATCH END) before it is cut back to idle. 0 = cut exactly before the gesture starts. Raise it only if the cut looks too early.\n\nAjuste fino: segundos DEPOIS de a animação de recarga entrar no estado de 'apertar a trava' (RELOAD CATCH END) até ser cortada para o idle. 0 = corta exatamente antes de o gesto começar. Aumente só se o corte parecer cedo demais.",
+                new AcceptableValueRange<float>(0f, 0.8f),
+                new ConfigurationManagerAttributes { Order = 62 }));
+
+        _DebugForceMalfKey = Config.Bind(
+            "Manual Chambering",
+            "Debug: Force Malfunction Key",
+            KeyCode.Insert,
+            new ConfigDescription(
+                "TEST ONLY. Press in raid to toggle 'force a malfunction on every shot' (type set below), so you can test the deferred malfunction without waiting for RNG. Turns itself off at raid end.\n\nSOMENTE TESTE. Aperte em raid para ligar/desligar 'forçar pane em todo tiro' (tipo definido abaixo), para testar a pane adiada sem esperar o RNG. Desliga sozinho no fim da raid.",
+                null,
+                new ConfigurationManagerAttributes { Order = 3 }));
+
+        _DebugForceMalfType = Config.Bind(
+            "Manual Chambering",
+            "Debug: Forced Malfunction Type",
+            EFT.InventoryLogic.Weapon.EMalfunctionState.Jam,
+            new ConfigDescription(
+                "TEST ONLY. Which malfunction the debug key forces: Jam (stuck casing), SoftSlide, HardSlide, Feed (failure to feed) or Misfire. Not every type makes sense for every weapon.\n\nSOMENTE TESTE. Qual pane a tecla de debug força: Jam (estojo preso), SoftSlide, HardSlide, Feed (falha de alimentação) ou Misfire. Nem todo tipo faz sentido para toda arma.",
+                null,
+                new ConfigurationManagerAttributes { Order = 2 }));
 
         // ========================================
         // WEAPON INSPECTION (Item 019)
@@ -306,6 +463,28 @@ public class Plugin : BaseUnityPlugin
                 "When enabled, checking the chamber in-raid shows the same on-screen panel as the magazine check, telling you whether a round is chambered and which one. Vanilla shows nothing on the HUD when you check the chamber. Local only (not synced over Fika).\n\nQuando ativado, checar a câmara na raid mostra o mesmo painel do check de carregador, indicando se há bala na câmara e qual é. O vanilla não mostra nada no HUD ao checar a câmara. Só local (não sincroniza no Fika).",
                 null,
                 new ConfigurationManagerAttributes { Order = 67 }));
+
+        // ref: CR-01-02 (item 023) — tooltips corrigidos: este delay também atrasa a checagem de câmara
+        // (item 019), já que as duas convergem no mesmo EftBattleUIScreen.ShowAmmoDetails
+        // (ver backlog/023-atraso-checagem-carregador-02-spec-tech.md §1/§6). Nomes das props mantidos
+        // (renomear resetaria o valor salvo do usuário — repo-workflow-best-practices §7).
+        _EnableMagCheckDelay = Config.Bind(
+            "Weapon Inspection",
+            "Enable Magazine Check Delay",
+            true,
+            new ConfigDescription(
+                "When enabled, checking the magazine OR the chamber in-raid delays the on-screen ammo HUD by a realistic duration instead of showing instantly at frame 0. Both checks share the same panel and the same delay.\n\nQuando ativado, checar o carregador OU a câmara na raid atrasa a exibição do HUD de munição por um tempo realista em vez de mostrar instantaneamente no frame 0. As duas checagens compartilham o mesmo painel e o mesmo atraso.",
+                null,
+                new ConfigurationManagerAttributes { Order = 66 }));
+
+        _MagCheckDelaySeconds = Config.Bind(
+            "Weapon Inspection",
+            "Magazine Check Delay Seconds",
+            1.0f, // validado in-game pelo usuário (2026-09-22, item 023) — 2.0 era o valor original ad-hoc, nunca calibrado
+            new ConfigDescription(
+                "Seconds to wait before displaying the ammo status HUD during a magazine OR chamber check animation.\n\nSegundos de espera antes de exibir o HUD de situação de munição durante a animação de checagem do carregador OU da câmara.",
+                new AcceptableValueRange<float>(0.5f, 4.0f),
+                new ConfigurationManagerAttributes { Order = 65 }));
 
 
         // ========================================
@@ -463,6 +642,96 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription("Damping for the spring physics. Lower values mean more overshoot/bounce. Default is 15.\n\nAmortecimento da física de mola. Valores menores geram mais overshoot/quicada. Padrão é 15.",
             new AcceptableValueRange<float>(1f, 30.0f),
             new ConfigurationManagerAttributes { Order = 95 }));
+
+        // Item 021 — antes o mod descartava incondicionalmente o tombamento nativo de miras em trilho
+        // lateral (canted/off-axis); default false preserva o comportamento vanilla.
+        _FlattenCantedSightTilt = Config.Bind(
+            GeneralSection,
+            "Straighten Weapon On Canted Sights",
+            false,
+            new ConfigDescription(
+                "When enabled, keeps the weapon perfectly straight even when aiming with a sight mounted on a side rail (canted/off-axis sight), ignoring the game's native tilt for that sight. When disabled (default), the weapon tilts naturally like in vanilla.\n\nQuando ativado, mantém a arma sempre reta mesmo ao mirar com uma mira montada em trilho lateral (mira inclinada/canted), ignorando o tombamento nativo do jogo para essa mira. Quando desativado (padrão), a arma tomba normalmente como no vanilla.",
+                null,
+                new ConfigurationManagerAttributes { Order = 94 }));
+
+        // Item 018 — correr agachado / rastejar rápido. Seção própria (feature independente das stances).
+        const string CrouchProneRunSection = "Crouch & Prone Sprint";
+
+        _EnableCrouchRun = Config.Bind(
+            CrouchProneRunSection,
+            "Enable Crouch Run",
+            false,
+            new ConfigDescription(
+                "When enabled, holding the sprint key while crouched keeps the character crouched and increases speed, instead of standing up. Disabled by default until validated in-game.\n\nQuando ativado, segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Desativado por padrão até validação in-game.",
+                null,
+                new ConfigurationManagerAttributes { Order = 89 }));
+
+        _CrouchRunSpeedMultiplier = Config.Bind(
+            CrouchProneRunSection,
+            "Crouch Run Speed Multiplier",
+            1.25f,
+            new ConfigDescription(
+                "Speed multiplier while crouch-running (with Enable Crouch Run active).\n\nMultiplicador de velocidade ao correr agachado (com Enable Crouch Run ativo).",
+                new AcceptableValueRange<float>(1.0f, 2.0f),
+                new ConfigurationManagerAttributes { Order = 88 }));
+
+        _CrouchRunStaminaSurcharge = Config.Bind(
+            CrouchProneRunSection,
+            "Crouch Run Stamina Surcharge",
+            0.0f,
+            new ConfigDescription(
+                "Extra stamina drain per second while crouch-running, on top of the native sprint drain (which already applies on its own). 0 = no surcharge, native drain only.\n\nDreno extra de stamina (por segundo) ao correr agachado, somado ao dreno nativo de sprint (que já se aplica sozinho). 0 = sem sobretaxa, só o dreno nativo.",
+                new AcceptableValueRange<float>(0f, 30f),
+                new ConfigurationManagerAttributes { Order = 87 }));
+
+        _CrouchRunPoseThreshold = Config.Bind(
+            CrouchProneRunSection,
+            "Crouch Run Pose Threshold",
+            0.5f,
+            new ConfigDescription(
+                "Pose level below which crouch-run applies (keeps posture, boosts speed). At or above this value, the sprint key triggers native vanilla sprint (stands up) instead — near-standing poses already look like standing to the player.\n\nNível de postura abaixo do qual o crouch-run atua (mantém a postura, acelera a velocidade). No valor ou acima, a tecla de correr aciona o sprint vanilla nativo (levanta) em vez disso — posturas quase em pé já parecem em pé pro jogador.",
+                new AcceptableValueRange<float>(0.1f, 1.0f),
+                new ConfigurationManagerAttributes { Order = 86 }));
+
+        _EnableProneRun = Config.Bind(
+            CrouchProneRunSection,
+            "Enable Prone Run",
+            false,
+            new ConfigDescription(
+                "When enabled, holding the sprint key while prone accelerates crawling beyond the current cap, without changing posture. Disabled by default until validated in-game.\n\nQuando ativado, segurar a tecla de correr rastejando (prone) acelera o rastejo além do teto atual, sem alterar a postura. Desativado por padrão até validação in-game.",
+                null,
+                new ConfigurationManagerAttributes { Order = 83 }));
+
+        _ProneRunSpeedMultiplier = Config.Bind(
+            CrouchProneRunSection,
+            "Prone Run Speed Multiplier",
+            1.25f,
+            new ConfigDescription(
+                "Speed multiplier while crawling with the sprint key held (with Enable Prone Run active).\n\nMultiplicador de velocidade ao rastejar com a tecla de correr segurada (com Enable Prone Run ativo).",
+                new AcceptableValueRange<float>(1.0f, 2.0f),
+                new ConfigurationManagerAttributes { Order = 82 }));
+
+        _ProneRunStaminaSurcharge = Config.Bind(
+            CrouchProneRunSection,
+            "Prone Run Stamina Surcharge",
+            8.0f,
+            new ConfigDescription(
+                "Extra stamina drain per second while prone-running, on top of normal drain. Still reduced by the same skills that reduce normal sprint drain.\n\nDreno extra de stamina (por segundo) ao rastejar acelerado, somado ao dreno normal. Ainda é reduzido pelas mesmas habilidades que reduzem o dreno de sprint normal.",
+                new AcceptableValueRange<float>(0f, 30f),
+                new ConfigurationManagerAttributes { Order = 81 }));
+
+        // Bug 2026-09-09: sem piso, reduzir a velocidade em prone (scroll wheel nativo) derrubava o
+        // Animator.speed perto de 0 — e esse multiplicador é GLOBAL (toda animação do personagem,
+        // não só a locomoção), causando câmera lenta absurda até em levantar/mirar. Ver
+        // ProneRunSpeedDriverPatch.
+        _ProneRunMinSpeedFloor = Config.Bind(
+            CrouchProneRunSection,
+            "Prone Run Min Speed Floor",
+            0.4f,
+            new ConfigDescription(
+                "Minimum Animator playback multiplier while prone, no matter how far the native scroll-wheel speed adjustment is reduced. Prevents the whole character (not just crawling) from going into extreme slow motion. 1.0 = no reduction allowed.\n\nMultiplicador mínimo de playback do Animator em prone, não importa o quanto o ajuste nativo de velocidade (scroll wheel) seja reduzido. Evita que o personagem inteiro (não só o rastejo) entre em câmera lenta extrema. 1.0 = não permite nenhuma redução.",
+                new AcceptableValueRange<float>(0.1f, 1.0f),
+                new ConfigurationManagerAttributes { Order = 80 }));
 
         // Item 017 (F1): o waypoint por Stance 0 ao mirar é POR STANCE — ver BindStance (seção de cada Stance).
 
@@ -1162,6 +1431,26 @@ public class Plugin : BaseUnityPlugin
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true, Order = -4 }));
 
+        // Item 018 (spy) — bug "prone-run: teto muda, velocidade real não" sobreviveu ao fix da
+        // 2.20.2 (PlayerAnimatorEnableSprint). Este overlay mostra ao vivo todos os valores que a
+        // teoria (baseada em Assembly) diz que deveriam mudar — se algum não mudar, é ali que a
+        // teoria está errada. Ver ProneRunDebugUI.
+        _DebugProneRun = Config.Bind(
+            DebugSettings,
+            "Debug Prone Run",
+            false,
+            new ConfigDescription(
+                "Shows on screen the live state of the prone-run feature: which native movement " +
+                "state is active, MaxSpeed/CharacterMovementSpeed/ClampedSpeed/SmoothedCharacterMovementSpeed " +
+                "(all normalized factors, not m/s), and the actual Animator \"Speed\" parameter value. " +
+                "Use this to diagnose why the speed boost isn't visible in-game.\n\nMostra na tela o " +
+                "estado ao vivo do prone-run: qual estado nativo de movimento está ativo, " +
+                "MaxSpeed/CharacterMovementSpeed/ClampedSpeed/SmoothedCharacterMovementSpeed (todos " +
+                "fatores normalizados, não m/s), e o valor real do parâmetro \"Speed\" do Animator. " +
+                "Use isso pra diagnosticar por que o boost de velocidade não aparece no jogo.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = -5 }));
+
         // ========================================
         // STANCE STAMINA + VELOCIDADE (backlog 001) — 5 props × 4 stances
         // ========================================
@@ -1260,6 +1549,19 @@ public class Plugin : BaseUnityPlugin
         // sumir num update do EFT, queremos `[enable] FAIL` no log — não uma exceção que derruba o resto.
         SafeEnable("ApplyComplexRotationPatch", () => new Patches.ApplyComplexRotationPatch());
         SafeEnable("HoldBreathPatch", () => new Patches.HoldBreathPatch());
+        // Item 018 — correr agachado / rastejar rápido.
+        SafeEnable("CrouchRunEnableSprintPatch", () => new Patches.CrouchRunEnableSprintPatch());
+        SafeEnable("SprintStateEnableSprintSyncPatch", () => new Patches.SprintStateEnableSprintSyncPatch());
+        SafeEnable("CrouchRunMaxSpeedPatch", () => new Patches.CrouchRunMaxSpeedPatch());
+        // fix 2026-09-09: ProneRunObservePatch (escutava só ProneMoveStateClass.EnableSprint) trocado
+        // pelos dois patches abaixo, que escutam o input de sprint no nível de Player — funciona
+        // independente de o prone estar parado ou andando no momento do aperto de tecla.
+        SafeEnable("PlayerToggleSprintPatch", () => new Patches.PlayerToggleSprintPatch());
+        SafeEnable("PlayerEnableSprintPatch", () => new Patches.PlayerEnableSprintPatch());
+        SafeEnable("ProneRunMaxSpeedPatch", () => new Patches.ProneRunMaxSpeedPatch());
+        SafeEnable("ProneRunSpeedDriverPatch", () => new Patches.ProneRunSpeedDriverPatch());
+        SafeEnable("ProneMoveExitResetPatch", () => new Patches.ProneMoveExitResetPatch());
+        SafeEnable("ProneHandsBusyMovementBlockPatch", () => new Patches.ProneHandsBusyMovementBlockPatch());
         // Áudio NÃO é carregado aqui (cena de menu): a transição p/ o jogo descarrega os clips
         // (length vira 0). Carregamento é disparado em GameWorld.OnGameStarted via HoldBreathPatch.OnRaidStart().
 
@@ -1322,16 +1624,49 @@ public class Plugin : BaseUnityPlugin
         SafeEnable("ActionStanceOnIdlePatch", () => new Patches.ActionStanceOnIdlePatch());
         SafeEnable("ActionStanceCheckFireModePatch", () => new Patches.ActionStanceCheckFireModePatch());
 
-        // Item 010: Manual Chambering
+        // Item 010: Manual Chambering & Bolt Action
         SafeEnable("StartEquipWeapPatch", () => new Patches.StartEquipWeapPatch());
+        SafeEnable("StartEquipResetPatch", () => new Patches.StartEquipResetPatch());
+        SafeEnable("ReloadExternalMagChamberPatch", () => new Patches.ReloadExternalMagChamberPatch());
         SafeEnable("StartReloadResetPatch", () => new Patches.StartReloadResetPatch());
-        SafeEnable("SetAmmoCompatiblePatch", () => new Patches.SetAmmoCompatiblePatch());
-        SafeEnable("SetAmmoOnMagPatch", () => new Patches.SetAmmoOnMagPatch());
-        SafeEnable("PreChamberLoadPatch", () => new Patches.PreChamberLoadPatch());
+        SafeEnable("IdleStartEventPatch", () => new Patches.IdleStartEventPatch());
+        SafeEnable("ReloadIdleStartEventPatch", () => new Patches.ReloadIdleStartEventPatch());
+        SafeEnable("ReloadResetPatch", () => new Patches.ReloadResetPatch());
+        SafeEnable("ManualBoltActionPatch", () => new Patches.ManualBoltActionPatch());
+        SafeEnable("ManualBoltActionStartPatch", () => new Patches.ManualBoltActionStartPatch());
+        SafeEnable("ManualBoltHoldReleasePatch", () => new Patches.ManualBoltHoldReleasePatch());
+        SafeEnable("ManualRevolverHammerHoldPatch", () => new Patches.ManualRevolverHammerHoldPatch());
+        SafeEnable("SlideLockPersistPatch", () => new Patches.SlideLockPersistPatch());
+        SafeEnable("ManualBoltHideAllowCyclePatch", () => new Patches.ManualBoltHideAllowCyclePatch());
+        SafeEnable("ManualMalfunctionDeferPatch", () => new Patches.ManualMalfunctionDeferPatch());
+        SafeEnable("ManualMalfunctionExamineDeferPatch", () => new Patches.ManualMalfunctionExamineDeferPatch());
+        SafeEnable("PendingCycleShellEjectPatch", () => new Patches.PendingCycleShellEjectPatch());
+        SafeEnable("DeferChamberFeedScopePatch", () => new Patches.DeferChamberFeedScopePatch());
+        SafeEnable("DeferChamberFeedPopPatch", () => new Patches.DeferChamberFeedPopPatch());
+        SafeEnable("PayFeedOnNaturalFireEndPatch", () => new Patches.PayFeedOnNaturalFireEndPatch());
+        SafeEnable("PayFeedOnNaturalFireEnd2Patch", () => new Patches.PayFeedOnNaturalFireEnd2Patch());
+        SafeEnable("PendingCycleFeedPatch", () => new Patches.PendingCycleFeedPatch());
+        SafeEnable("HoldOpenReloadMagInsertedPatch", () => new Patches.HoldOpenReloadMagInsertedPatch());
+        SafeEnable("HoldOpenInstallMagInsertedPatch", () => new Patches.HoldOpenInstallMagInsertedPatch());
+        SafeEnable("ManualRevolverCamoraHoldPatch", () => new Patches.ManualRevolverCamoraHoldPatch());
+        SafeEnable("ManualRevolverCamoraHoldDryPatch", () => new Patches.ManualRevolverCamoraHoldDryPatch());
+        SafeEnable("ForceMalfunctionPatch", () => new Patches.ForceMalfunctionPatch()); // debug
+        SafeEnable("ManualBoltActionNetPatch", () => new Patches.ManualBoltActionNetPatch());
         SafeEnable("ManualChamberingInputPatch", () => new Patches.ManualChamberingInputPatch());
+        SafeEnable("ChamberCheckModelCleanupPatch", () => new Patches.ChamberCheckModelCleanupPatch());
+        SafeEnable("ChamberUnloadModelCleanupPatch", () => new Patches.ChamberUnloadModelCleanupPatch());
+        SafeEnable("WeaponBoltActionGetterPatch", () => new Patches.WeaponBoltActionGetterPatch());
+        SafeEnable("DryFireFeedbackPatch", () => new Patches.DryFireFeedbackPatch());
+        SafeEnable("CheckChamberArmPatch", () => new Patches.CheckChamberArmPatch());
+        SafeEnable("RechamberOperationEmptyMagFixPatch", () => new Patches.RechamberOperationEmptyMagFixPatch());
+        SafeEnable("InstallMagChamberPatch", () => new Patches.InstallMagChamberPatch());
+        SafeEnable("InstallMagStartPatch", () => new Patches.InstallMagStartPatch());
+        SafeEnable("InstallMagInsertedPatch", () => new Patches.InstallMagInsertedPatch());
+        SafeEnable("InstallMagResetPatch", () => new Patches.InstallMagResetPatch());
 
         // Item 019: Chamber Check Ammo UI
         SafeEnable("ChamberCheckAmmoPatch", () => new Patches.ChamberCheckAmmoPatch());
+        SafeEnable("MagCheckDelayPatch", () => new Patches.MagCheckDelayPatch());
         // PickupAimingSafetyPatch devolvido ao TRL-Fixes na v2.13.0 — é remendo sobre bug do jogo base
         // (trava de controles ao pegar item do chão), sem relação com posturas/mobilidade. Ver
         // mods/TRL-Fixes/docs/handoff-pickup-aiming-safety.md.
@@ -1352,6 +1687,9 @@ public class Plugin : BaseUnityPlugin
 
         // [P-11.1]: overlay de debug das causas de teto de velocidade (toggle no F12).
         gameObject.AddComponent<SpeedLimitDebugUI>();
+
+        // Item 018 (spy): overlay de debug do estado real do prone-run (toggle no F12).
+        gameObject.AddComponent<ProneRunDebugUI>();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1473,6 +1811,9 @@ public class Plugin : BaseUnityPlugin
         // delegate POR FRAME (7 por frame, um deles capturando `this`) — trocaria um bug por lixo de GC no
         // caminho mais quente do mod. Verbosidade aqui é o preço de zero alocação.
         try { StanceManager.Update(); }                    catch (Exception ex) { ThrottledLog.Error("Update/Stance", ex); }
+        try { Patches.ForcedMalfunctionDebug.Tick(); }     catch (Exception ex) { ThrottledLog.Error("Update/ForceMalf", ex); }          // debug
+        try { Patches.HoldOpenReload.Tick(); }             catch (Exception ex) { ThrottledLog.Error("Update/HoldOpenReload", ex); }
+        try { Patches.HoldOpenReload.TrackNaturalLock(); } catch (Exception ex) { ThrottledLog.Error("Update/TrackNaturalLock", ex); }
         try { StanceManager.UpdateTacSprint(); }           catch (Exception ex) { ThrottledLog.Error("Update/TacSprint", ex); }
         try { StanceManager.TickAdsNetworkSync(); }        catch (Exception ex) { ThrottledLog.Error("Update/AdsNetworkSync", ex); }   // CR-02-02 (Fika)
         try { StaminaController.Tick(); }                  catch (Exception ex) { ThrottledLog.Error("Update/Stamina", ex); }          // item 012

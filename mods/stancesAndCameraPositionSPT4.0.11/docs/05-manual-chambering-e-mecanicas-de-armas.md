@@ -13,7 +13,7 @@ Este documento descreve a implementação do **Manual Chambering (Alimentação 
 
 ## 1. Conceito do Manual Chambering
 
-No EFT vanilla, ao equipar uma arma ou inserir um carregador novo, o jogo pode alimentar automaticamente a primeira bala na câmara. O **Manual Chambering** ([`ManualChamberingPatches.cs`](../modded-testchannel/Patches/ManualChamberingPatches.cs)) visa dar ao jogador controle manual total sobre puxar o ferrolho para alimentar a primeira munição:
+No EFT vanilla, ao equipar uma arma ou inserir um carregador novo, o jogo pode alimentar automaticamente a primeira bala na câmara. O **Manual Chambering** ([`ManualChamberingPatches.cs`](../modded/Patches/ManualChamberingPatches.cs)) visa dar ao jogador controle manual total sobre puxar o ferrolho para alimentar a primeira munição:
 
 ```mermaid
 sequenceDiagram
@@ -47,7 +47,7 @@ sequenceDiagram
 | **`SetAmmoCompatiblePatch`** | `FirearmsAnimator.SetAmmoCompatible` | Intercepta o sinal de compatibilidade no animador para sincronizar a animação de recarga. |
 | **`PreChamberLoadPatch`** | `Player.FirearmController.method_18` | Intercepta o método interno de carregamento de câmara pós-recarga. |
 | **`ManualChamberingInputPatch`** | `GamePlayerOwner.TranslateCommand` | Intercepta os comandos de teclado de `ECommand.ChamberUnload` e `ECommand.UnloadMagazine`. |
-| **`ChamberCheckAmmoPatch`** | [`ChamberCheckAmmoPatch.cs`](../modded-testchannel/Patches/ChamberCheckAmmoPatch.cs) | Renderiza no HUD (Battle UI) o tipo de munição presente na câmara durante a inspeção. |
+| **`ChamberCheckAmmoPatch`** | [`ChamberCheckAmmoPatch.cs`](../modded/Patches/ChamberCheckAmmoPatch.cs) | Renderiza no HUD (Battle UI) o tipo de munição presente na câmara durante a inspeção. |
 
 ---
 

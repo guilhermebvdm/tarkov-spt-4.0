@@ -13,7 +13,7 @@ Este subsistema calibra a resposta ergonômica de miras (ADS Speed Compression),
 
 ## 1. Compressão de Velocidade de Mira (ADS Speed Compression)
 
-Implementado em [`AdsSpeedCompressionPatch.cs`](../modded-testchannel/Patches/AdsSpeedCompressionPatch.cs), o recurso visa reduzir a discrepância excessiva entre miras de pistolas ultraleves e fuzis pesados, trazendo uma curva mais homogênea e tática.
+Implementado em [`AdsSpeedCompressionPatch.cs`](../modded/Patches/AdsSpeedCompressionPatch.cs), o recurso visa reduzir a discrepância excessiva entre miras de pistolas ultraleves e fuzis pesados, trazendo uma curva mais homogênea e tática.
 
 ```mermaid
 graph LR
@@ -23,13 +23,13 @@ graph LR
 
 - **Pivô de Compressão:** Valor central em torno de `1.0` a `1.1`.
 - **Fator de Compressão:** Controla a força com que valores extremos são puxados para o pivô central.
-- **ADS Waypoint ([`AdsWaypoint.cs`](../modded-testchannel/AdsWaypoint.cs)):** Permite adicionar pequenos atrasos ou transições no alinhamento da luneta com o olho do operador.
+- **ADS Waypoint ([`AdsWaypoint.cs`](../modded/AdsWaypoint.cs)):** Permite adicionar pequenos atrasos ou transições no alinhamento da luneta com o olho do operador.
 
 ---
 
 ## 2. Limites de Velocidade e Mobilidade
 
-O patch [`MovementContextSpeedPatch.cs`](../modded-testchannel/Patches/MovementContextSpeedPatch.cs) e a lógica em [`StanceManager.cs`](../modded-testchannel/StanceManager.cs) ajustam os limites de velocidade máxima de caminhada (`SpeedLimits` no EFT):
+O patch [`MovementContextSpeedPatch.cs`](../modded/Patches/MovementContextSpeedPatch.cs) e a lógica em [`StanceManager.cs`](../modded/StanceManager.cs) ajustam os limites de velocidade máxima de caminhada (`SpeedLimits` no EFT):
 
 | Postura / Estado | Fator de Velocidade | Efeito Prático |
 | :--- | :--- | :--- |
@@ -42,6 +42,6 @@ O patch [`MovementContextSpeedPatch.cs`](../modded-testchannel/Patches/MovementC
 
 ## 3. Controle de Stamina e Fadiga de Braço
 
-Implementado em [`StaminaController.cs`](../modded-testchannel/StaminaController.cs) e [`StanceStaminaRecoveryPatch.cs`](../modded-testchannel/Patches/StanceStaminaRecoveryPatch.cs):
+Implementado em [`StaminaController.cs`](../modded/StaminaController.cs) e [`StanceStaminaRecoveryPatch.cs`](../modded/Patches/StanceStaminaRecoveryPatch.cs):
 - **Stance 1 (High Ready) e Stance 2 (Low Ready):** Reduzem drasticamente ou neutralizam a drenagem de stamina de braço em comparação com manter a arma apontada na altura dos olhos (`Stance 0`).
 - **Recuperação Ativa:** Posturas de descanso aceleram a recuperação de stamina dos membros superiores.

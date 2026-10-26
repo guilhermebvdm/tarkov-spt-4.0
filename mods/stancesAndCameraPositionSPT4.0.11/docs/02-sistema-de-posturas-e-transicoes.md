@@ -13,7 +13,7 @@ Este subsistema controla a transição suave entre diferentes posições da arma
 
 ## 1. Modos de Troca e Controle
 
-O [`StanceManager`](../modded-testchannel/StanceManager.cs) gerencia três métodos primários de alternância de postura:
+O [`StanceManager`](../modded/StanceManager.cs) gerencia três métodos primários de alternância de postura:
 
 1. **Roda do Mouse (Linear ou Circular):**
    - **Modo Linear:** Eixo vertical fixo: `Stance 1 (High Ready)` ↔ `Stance 0 (Default)` ↔ `Stance 2 (Low Ready)`. Scroll para cima sobe no eixo; scroll para baixo desce. `Stance 3` atua como postura off-axis.
@@ -42,18 +42,18 @@ stateDiagram-v2
 
 ## 2. Action Stances (Transição Automática em Ações de Arma)
 
-Implementado em [`ActionStancePatches.cs`](../modded-testchannel/Patches/ActionStancePatches.cs), o recurso força a arma temporariamente para a posição `Default (Stance 0)` sempre que uma ação técnica for realizada:
+Implementado em [`ActionStancePatches.cs`](../modded/Patches/ActionStancePatches.cs), o recurso força a arma temporariamente para a posição `Default (Stance 0)` sempre que uma ação técnica for realizada:
 
 - **Recarga de Arma (`ReloadWeaponClass` / `GClass2015`):** Retorna para o centro para encaixar o carregador.
 - **Esvaziamento de Carregador (`GClass2050`):** Retorna para o centro ao desengatar o magazine.
 - **Checagem de Munição / Câmara (`CheckAmmo` / `CheckChamber` / `ExamineWeapon`):** A arma é posicionada no centro.
-- **Término da Ação:** Ao receber o evento de Idle da arma ([`ActionStanceOnIdlePatch`](../modded-testchannel/Patches/ActionStancePatches.cs#L125)), o mod restaura a postura que estava ativa antes do início da ação (`_preActionStance`).
+- **Término da Ação:** Ao receber o evento de Idle da arma ([`ActionStanceOnIdlePatch`](../modded/Patches/ActionStancePatches.cs#L125)), o mod restaura a postura que estava ativa antes do início da ação (`_preActionStance`).
 
 ---
 
 ## 3. Snap to Stance 0 on Fire (Disparo Imediato com Interceptação e Ressurreição)
 
-Implementado em [`SnapFireTriggerPatch.cs`](../modded-testchannel/Patches/SnapFireTriggerPatch.cs):
+Implementado em [`SnapFireTriggerPatch.cs`](../modded/Patches/SnapFireTriggerPatch.cs):
 - Se o jogador puxar o gatilho (`SetTriggerPressed(true)`) enquanto estiver em uma postura diferente da `Default` (Stance 1, 2 ou 3):
   1. O disparo inicial é **interceptado e bloqueado** no primeiro instante (`Prefix` retorna `false`).
   2. A postura é imediatamente forçada para `Stance 0`.
@@ -64,7 +64,7 @@ Implementado em [`SnapFireTriggerPatch.cs`](../modded-testchannel/Patches/SnapFi
 
 ## 4. Interpolação e Física de Molas (`SpringMath.SpringDamp`)
 
-A suavidade das transições é regida por equações de amortecimento de mola crítica implementadas em [`SpringMath.cs`](../modded-testchannel/SpringMath.cs), evitando movimentos mecânicos rígidos ou saltos visuais:
+A suavidade das transições é regida por equações de amortecimento de mola crítica implementadas em [`SpringMath.cs`](../modded/SpringMath.cs), evitando movimentos mecânicos rígidos ou saltos visuais:
 
 $$x(t) = \text{SpringDamp}(current, target, \text{ref } velocity, damping, dt)$$
 
