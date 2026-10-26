@@ -7,7 +7,7 @@ authors: Claude (investigação de performance 2026-08-22)
 
 # Handoff — Rodada de otimização de performance do TRL-StancesAndMobility
 
-**Comando de entrada da sessão:** `/optimize-mod-performance stancesAndCameraPositionSPT4.0.11`
+**Comando de entrada da sessão:** `/optimize-mod-performance TRL-StancesAndMobility`
 (pasta com nome antigo; assembly `TRL-StancesAndMobility` v2.17.0; canônico = `modded/`, escopo default correto; deploy manual em `D:\SPT\BepInEx\plugins\TRL-StancesAndMobility\` — a memória antiga citando `RealisticMobility/` está desatualizada)
 
 ## Contexto (por que esta rodada existe)

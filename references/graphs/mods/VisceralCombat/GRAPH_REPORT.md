@@ -1,16 +1,16 @@
-# Graph Report - modded  (2026-09-11)
+# Graph Report - modded  (2026-09-25)
 
 ## Corpus Check
-- 133 files · ~107,991 words
+- 136 files · ~114,012 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2072 nodes · 3667 edges · 137 communities (115 shown, 14 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 135 edges (avg confidence: 0.82)
+- 2128 nodes · 3767 edges · 146 communities (121 shown, 17 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 138 edges (avg confidence: 0.82)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3bda652`
+- Built from commit: `5a5549df`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -18,11 +18,11 @@
 - BipedNaming
 - PressureSensor
 - Baker
-- VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics
+- CollisionEventBroadcaster
 - BFX_DecalSettings
 - PuppetMaster
 - Prop
-- PuppetMasterLite
+- VisceralCombat.Dismemberment.Classes
 - Interp
 - Muscle
 - BehaviourBase
@@ -30,7 +30,7 @@
 - BehaviourFall
 - BakerTransform
 - .AddMuscle
-- BipedRagdollCreator
+- BipedRagdollReferences
 - BehaviourPuppet
 - RagdollCreator
 - PuppetMasterProp
@@ -39,30 +39,30 @@
 - PropMuscle
 - ShowIfAttribute
 - RagdollClassPatch
-- IEnumerator
+- PuppetMasterLite
 - DismembermentPacket
 - RagdollHelperClass
 - MuscleCollision
 - GoreObjectPool
 - QuaTools
 - KillPatch
-- VisceralCombat.Dismemberment.Classes
+- VisceralEntry.cs
 - PuppetMasterSettings
 - BakerHumanoidQT
 - SubBehaviourCOM
 - SolverManager
 - Utils
-- .Postfix
+- GrenadeItemsPatch
 - Utils
 - LivingDismembermentPacket
-- TQ
+- AvatarUtility
 - Transform
-- .SetState
+- .GroundTarget
 - .Log
 - PuppetMasterHumanoidConfig
 - HumanoidBaker
 - InterpolationMode
-- Vector3
+- TargetChild
 - RagdollSyncPacket
 - BFX_BloodDecalLayers
 - MuscleLite
@@ -72,16 +72,16 @@
 - .GetProps
 - .GetAxisVectorToDirection
 - BakerMuscle
-- .DeathSetup
+- .Postfix
 - .GetFalloff
 - BehaviourTemplate
 - ParticleCollisionHandler
 - .ProcessImpulse
 - ShellCasingPatch
-- ProneLockPatch
+- .Awake
 - .CreateLimbJoints
-- .SetCurves
-- .CreateFootCollider
+- BakerUtilities
+- BipedRagdollCreator
 - HitEffectPacket
 - MuscleCollisionBroadcaster
 - RagdollEditor
@@ -97,20 +97,20 @@
 - GameStartedPatch
 - LimbKillPatch
 - CreateBSGRagdollPatch
-- .Awake
+- VisceralCombat.Ragdolls.Patches
 - AnimationModifier
 - PhysicalItemsPatch
 - Mode
 - .Initiate
-- .CopyCollider
+- LivingDismembermentController
 - PlaySoundBankPatch
 - SubBehaviourBase
 - DefaultPlayPatch
 - .Postfix
 - VisceralCombat.Ragdolls.Classes.RootMotion
 - .Postfix
-- BFX_ShaderProperies
-- FixFootColliders
+- VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics
+- MonoBehaviour
 - VisceralHandshakePacket
 - PlayStepSoundPatch
 - TriggerEventBroadcaster
@@ -119,9 +119,10 @@
 - BipedLimbOrientations
 - Mode
 - BFX_RenderDepth
+- PlayerContactPushPatch
 - LayerCollisionData
-- BFX_ManualAnimationUpdate
-- MonoBehaviour
+- .SetIKKeyframes
+- LazySingleton
 - bundleloader.csproj
 - VisceralCombat.csproj
 - ConfigurationManagerAttributes
@@ -134,28 +135,36 @@
 - State
 - UpdateMode
 - Direction
-- BFX_BloodSettings
+- DeathInventoryDropPatch
 - .GetCharacterRoot
 - .V3
-- .ParseDismembermentJson
+- .RealignRagdoll
 - HeadDismemberOutcome
 - Props
 - .OnTeleport
+- Actuator
 - .TransformPointUnscaled
-- ShowIfMode
+- WeaponDropOnDeathSkipVanillaFlingPatch
+- .Prefix
 - .LayerMaskRun
+- .Initiate
+- ELogType
+- .AddCompoundColliders
+- Singleton
+- .Prefix
+- JointType
 
 ## God Nodes (most connected - your core abstractions)
 1. `PuppetMaster` - 190 edges
 2. `Muscle` - 99 edges
-3. `VisceralEntry` - 79 edges
+3. `VisceralEntry` - 85 edges
 4. `BehaviourPuppet` - 66 edges
 5. `BehaviourBase` - 62 edges
 6. `VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics` - 46 edges
 7. `VisceralCombat.Ragdolls.Classes.RootMotion` - 35 edges
-8. `Baker` - 31 edges
-9. `Interp` - 31 edges
-10. `KillPatch` - 30 edges
+8. `KillPatch` - 32 edges
+9. `Baker` - 31 edges
+10. `Interp` - 31 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `VisceralEntry` --references--> `EffectContainer`  [EXTRACTED]
@@ -172,7 +181,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (137 total, 14 thin omitted)
+## Communities (146 total, 17 thin omitted)
 
 ### Community 0 - "BipedNaming"
 Cohesion: 0.06
@@ -186,13 +195,13 @@ Nodes (30): ForceMode, Settings, CapsuleCollider, ConfigurableJoint, Quaternion,
 Cohesion: 0.12
 Nodes (8): ClipSettings, AnimationClip, Animator, ContextMenu, Baker, bakingProgress, clipLength, isBaking
 
-### Community 3 - "VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics"
-Cohesion: 0.05
-Nodes (27): VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics, ConfigurableJoint, JointDrive, Quaternion, Rigidbody, Transform, Actuator, Collision (+19 more)
+### Community 3 - "CollisionEventBroadcaster"
+Cohesion: 0.16
+Nodes (10): Collision, CollisionEventBroadcaster, Collision, ICollisionEventListener, Collision, LayerMask, Group, enabled (+2 more)
 
 ### Community 4 - "BFX_DecalSettings"
-Cohesion: 0.17
-Nodes (6): MeshRenderer, BFX_DecalSettings, AnimationCurve, Renderer, Transform, Vector3
+Cohesion: 0.07
+Nodes (19): _DecalRenderinMode, MeshRenderer, BFX_BloodSettings, _DecalRenderinMode, AverageRayBetwenForwardAndFloor, Floor_XZ, BFX_DecalSettings, AnimationCurve (+11 more)
 
 ### Community 5 - "PuppetMaster"
 Cohesion: 0.05
@@ -202,9 +211,9 @@ Nodes (23): AnimatorUpdateMode, MuscleDelegate, StateSettings, UpdateDelegate, C
 Cohesion: 0.06
 Nodes (24): Group, Arm, Foot, Hand, Head, Hips, Leg, Prop (+16 more)
 
-### Community 7 - "PuppetMasterLite"
-Cohesion: 0.09
-Nodes (12): PuppetMasterLiteDelegate, UpdateMode, Animator, DebuggerHidden, IteratorStateMachine, Transform, _003CDeactivation_003Ed__23, Current (+4 more)
+### Community 7 - "VisceralCombat.Dismemberment.Classes"
+Cohesion: 0.12
+Nodes (10): VisceralCombat.Dismemberment.Classes, VisceralCombat.Dismemberment.Patches, GameObject, List, EffectContainer, FieldInfo, GameWorld, MethodBase (+2 more)
 
 ### Community 9 - "Muscle"
 Cohesion: 0.06
@@ -216,7 +225,7 @@ Nodes (7): HitDelegate, Animation, Animator, CollisionDelegate, AnimatorEvent, B
 
 ### Community 11 - "VisceralEntry"
 Cohesion: 0.03
-Nodes (58): ConfigEntry, ManualLogSource, AssetBundle, BoxCollider, CollisionDetectionMode, GameObject, GameWorld, HashSet (+50 more)
+Nodes (62): ConfigEntry, ManualLogSource, AssetBundle, BoxCollider, CollisionDetectionMode, Coroutine, GameObject, GameWorld (+54 more)
 
 ### Community 12 - "BehaviourFall"
 Cohesion: 0.07
@@ -227,20 +236,20 @@ Cohesion: 0.22
 Nodes (6): AnimationClip, AnimationCurve, Quaternion, Transform, Vector3, BakerTransform
 
 ### Community 14 - ".AddMuscle"
-Cohesion: 0.10
-Nodes (7): AnimationBlocker, JointBreakBroadcaster, ConfigurableJoint, Group, HumanBodyBones, Props, Rigidbody
+Cohesion: 0.15
+Nodes (3): JointBreakBroadcaster, ConfigurableJoint, Props
 
-### Community 15 - "BipedRagdollCreator"
-Cohesion: 0.14
-Nodes (8): BipedReferences, Options, PlayerBones, ContextMenu, BipedRagdollCreator, Animator, Transform, BipedRagdollReferences
+### Community 15 - "BipedRagdollReferences"
+Cohesion: 0.15
+Nodes (6): BipedReferences, Options, PlayerBones, Animator, Transform, BipedRagdollReferences
 
 ### Community 16 - "BehaviourPuppet"
 Cohesion: 0.09
 Nodes (15): CollisionImpulseDelegate, CollisionResistanceMultiplier, MasterProps, MusclePropsGroup, NormalMode, CollisionDelegate, ContextMenu, PhysicMaterial (+7 more)
 
 ### Community 17 - "RagdollCreator"
-Cohesion: 0.12
-Nodes (16): Direction, Animator, BoxCollider, CapsuleCollider, Collider, Joint, Rigidbody, Transform (+8 more)
+Cohesion: 0.14
+Nodes (13): Direction, Animator, BoxCollider, CapsuleCollider, Collider, Joint, Rigidbody, Transform (+5 more)
 
 ### Community 18 - "PuppetMasterProp"
 Cohesion: 0.10
@@ -251,35 +260,35 @@ Cohesion: 0.20
 Nodes (12): FixedJoint, HingeJoint, JointLimits, JointSpring, SoftJointLimitSpring, CharacterJoint, ConfigurableJoint, GameObject (+4 more)
 
 ### Community 20 - "ParticleFloorPainter"
-Cohesion: 0.10
-Nodes (21): AmmoItemClass, BallisticsCalculator, GameObject, List, ParticleCollisionEvent, ParticleSystem, ParticleFloorPainter, Collider (+13 more)
+Cohesion: 0.09
+Nodes (22): AmmoItemClass, BallisticsCalculator, GameObject, List, ParticleCollisionEvent, ParticleSystem, ParticleFloorPainter, Collider (+14 more)
 
 ### Community 21 - "PropMuscle"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (12): PropDelegate, MuscleDisconnectMode, Explode, Sever, ConfigurableJoint, Rigidbody, Vector3, PropMuscle (+4 more)
 
 ### Community 22 - "ShowIfAttribute"
-Cohesion: 0.15
-Nodes (10): ShowIfAttribute, indent, mode, otherPropValue, propName, propValue, ShowLargeHeaderIf, ShowRangeIfAttribute (+2 more)
+Cohesion: 0.12
+Nodes (13): ShowIfAttribute, indent, mode, otherPropValue, propName, propValue, ShowIfMode, Disabled (+5 more)
 
 ### Community 23 - "RagdollClassPatch"
 Cohesion: 0.24
 Nodes (6): IEnumerator, MethodBase, PatchPrefix, RagdollClass, Rigidbody, RagdollClassPatch
 
-### Community 24 - "IEnumerator"
-Cohesion: 0.10
-Nodes (16): IDisposable, IEnumerator, DebuggerHidden, IteratorStateMachine, _003CActiveToDisabled_003Ed__174, Current, _003CActiveToKinematic_003Ed__175, Current (+8 more)
+### Community 24 - "PuppetMasterLite"
+Cohesion: 0.05
+Nodes (28): IDisposable, IEnumerator, PuppetMasterLiteDelegate, UpdateMode, DebuggerHidden, IteratorStateMachine, _003CActiveToDisabled_003Ed__174, Current (+20 more)
 
 ### Community 25 - "DismembermentPacket"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (11): EBodyPart, NetDataReader, NetDataWriter, Vector3, DismembermentPacket, assetNames, bodyPartType, bone (+3 more)
 
 ### Community 26 - "RagdollHelperClass"
-Cohesion: 0.17
-Nodes (12): Collider, Dictionary, HashSet, IEnumerator, List, Player, Rigidbody, Transform (+4 more)
+Cohesion: 0.15
+Nodes (13): Collider, Dictionary, HashSet, IEnumerator, List, Player, Rigidbody, Transform (+5 more)
 
 ### Community 27 - "MuscleCollision"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (4): Collision, Collision, MuscleCollision, Collision
 
 ### Community 28 - "GoreObjectPool"
@@ -291,20 +300,20 @@ Cohesion: 0.19
 Nodes (3): Quaternion, Vector3, QuaTools
 
 ### Community 30 - "KillPatch"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (10): HeadDismemberOutcome, InventoryController, Dictionary, EBodyPart, Func, MethodBase, DismemberChances, KillPatch (+2 more)
 
-### Community 31 - "VisceralCombat.Dismemberment.Classes"
-Cohesion: 0.08
-Nodes (12): VisceralCombat.Dismemberment.Classes.Packets, VisceralCombat.Ragdolls.Classes.Packets, VisceralCombat.Dismemberment.Classes, VisceralCombat.Combined.Classes, VisceralCombat.Dismemberment.Patches, VisceralCombat.Ragdolls.Classes, VisceralCombat.Combined.Patches, Nexus.BundleLoader (+4 more)
+### Community 31 - "VisceralEntry.cs"
+Cohesion: 0.13
+Nodes (5): VisceralCombat.Dismemberment.Classes.Packets, VisceralCombat.Ragdolls.Classes.Packets, VisceralCombat.Combined.Classes, VisceralCombat.Combined.Patches, VisceralCombat.Combat.Patches
 
 ### Community 32 - "PuppetMasterSettings"
 Cohesion: 0.15
 Nodes (9): PuppetUpdateLimit, Singleton, List, PuppetMasterSettings, currentlyActivePuppets, currentlyDisabledPuppets, currentlyKinematicPuppets, puppets (+1 more)
 
 ### Community 33 - "BakerHumanoidQT"
-Cohesion: 0.16
-Nodes (7): AnimationCurve, Avatar, AvatarIKGoal, Quaternion, Transform, Vector3, BakerHumanoidQT
+Cohesion: 0.22
+Nodes (5): AnimationClip, AnimationCurve, Animator, AvatarIKGoal, BakerHumanoidQT
 
 ### Community 34 - "SubBehaviourCOM"
 Cohesion: 0.13
@@ -318,52 +327,52 @@ Nodes (6): Animation, Animator, Transform, SolverManager, animatePhysics, isAnim
 Cohesion: 0.18
 Nodes (7): AnimatorOverrideController, AnimationClip, IEnumerable, Transform, Utils, PatchPostfix, Player
 
-### Community 37 - ".Postfix"
-Cohesion: 0.33
-Nodes (5): IExplosiveItem, ObservedLootItem, PatchPostfix, Rigidbody, Vector3
+### Community 37 - "GrenadeItemsPatch"
+Cohesion: 0.20
+Nodes (9): Collider, IEnumerator, IExplosiveItem, MethodBase, ObservedLootItem, PatchPostfix, Rigidbody, Vector3 (+1 more)
 
 ### Community 38 - "Utils"
 Cohesion: 0.20
 Nodes (7): Collider, GameObject, IEnumerable, List, Player, Transform, Utils
 
 ### Community 39 - "LivingDismembermentPacket"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (11): EBodyPart, NetDataReader, NetDataWriter, Vector3, LivingDismembermentPacket, AssetNames, Bone, CapAssetName (+3 more)
 
-### Community 41 - "TQ"
-Cohesion: 0.22
-Nodes (8): Avatar, AvatarIKGoal, HumanBodyBones, Quaternion, AvatarUtility, Quaternion, Vector3, TQ
+### Community 41 - "AvatarUtility"
+Cohesion: 0.38
+Nodes (5): Avatar, AvatarIKGoal, HumanBodyBones, Quaternion, AvatarUtility
 
 ### Community 42 - "Transform"
-Cohesion: 0.18
-Nodes (10): CharacterController, Cloth, Color, Comments, Component, Animator, Collider, GameObject (+2 more)
+Cohesion: 0.13
+Nodes (13): CharacterController, Cloth, Color, Comments, Component, Animator, Collider, GameObject (+5 more)
 
-### Community 43 - ".SetState"
-Cohesion: 0.20
+### Community 43 - ".GroundTarget"
+Cohesion: 0.29
 Nodes (3): LayerMask, LayerMask, CollisionResistanceMultiplier
 
 ### Community 44 - ".Log"
-Cohesion: 0.06
-Nodes (28): BotOwner, VisceralCombat, ELogType, Error, Log, Warn, QuickLogger, EBodyPart (+20 more)
+Cohesion: 0.12
+Nodes (10): VisceralCombat, DismemberChances, QuickLogger, GameObject, PatchPostfix, Player, Task, Dictionary (+2 more)
 
 ### Community 45 - "PuppetMasterHumanoidConfig"
 Cohesion: 0.22
 Nodes (8): HumanoidMuscle, ScriptableObject, State, Animator, HumanBodyBones, Props, HumanoidMuscle, PuppetMasterHumanoidConfig
 
 ### Community 46 - "HumanoidBaker"
-Cohesion: 0.16
-Nodes (8): HumanPose, HumanPoseHandler, Quaternion, Animator, Quaternion, Transform, Vector3, HumanoidBaker
+Cohesion: 0.15
+Nodes (8): HumanPose, HumanPoseHandler, AnimationClip, Animator, Quaternion, Transform, Vector3, HumanoidBaker
 
 ### Community 47 - "InterpolationMode"
 Cohesion: 0.07
 Nodes (28): InterpolationMode, BackInCubic, BackInQuartic, InBack, InCubic, InElastic, InElasticBig, InElasticSmall (+20 more)
 
-### Community 48 - "Vector3"
-Cohesion: 0.25
-Nodes (3): Vector3, State, Default
+### Community 48 - "TargetChild"
+Cohesion: 0.18
+Nodes (5): Quaternion, Vector3, State, Default, TargetChild
 
 ### Community 49 - "RagdollSyncPacket"
-Cohesion: 0.14
+Cohesion: 0.18
 Nodes (7): EBodyPart, NetDataReader, NetDataWriter, RagdollSyncPacket, BodyPart, PlayerID, RandomChance
 
 ### Community 50 - "BFX_BloodDecalLayers"
@@ -375,11 +384,11 @@ Cohesion: 0.10
 Nodes (15): ConfigurableJoint, JointDrive, Quaternion, Rigidbody, Transform, Vector3, MuscleLite, index (+7 more)
 
 ### Community 53 - ".DismemberLimb"
-Cohesion: 0.21
-Nodes (10): Skin, Collider, GameObject, Joint, ParticleSystem, Player, Rigidbody, Transform (+2 more)
+Cohesion: 0.29
+Nodes (9): Skin, Collider, GameObject, Joint, ParticleSystem, Player, Rigidbody, Transform (+1 more)
 
 ### Community 55 - ".GetProps"
-Cohesion: 0.24
+Cohesion: 0.38
 Nodes (3): MuscleProps, Group, MusclePropsGroup
 
 ### Community 56 - ".GetAxisVectorToDirection"
@@ -390,7 +399,7 @@ Nodes (8): Axis, X, Y, Z, Quaternion, Transform, Vector3, AxisTools
 Cohesion: 0.31
 Nodes (3): AnimationClip, AnimationCurve, BakerMuscle
 
-### Community 58 - ".DeathSetup"
+### Community 58 - ".Postfix"
 Cohesion: 0.25
 Nodes (4): AmmoTemplate, DamageInfoStruct, PatchPostfix, EBodyPart
 
@@ -399,36 +408,36 @@ Cohesion: 0.28
 Nodes (3): ConfigurableJoint, Group, Booster
 
 ### Community 60 - "BehaviourTemplate"
-Cohesion: 0.10
-Nodes (10): AnimatorEvent, BehaviourDelegate, BehaviourUpdateDelegate, UnityEvent, PuppetEvent, switchBehaviour, LayerMask, PuppetEvent (+2 more)
+Cohesion: 0.13
+Nodes (7): AnimatorEvent, UnityEvent, PuppetEvent, switchBehaviour, LayerMask, PuppetEvent, BehaviourTemplate
 
 ### Community 62 - "ParticleCollisionHandler"
 Cohesion: 0.33
 Nodes (5): LayerMask, List, ParticleCollisionEvent, ParticleSystem, ParticleCollisionHandler
 
 ### Community 63 - ".ProcessImpulse"
-Cohesion: 0.18
-Nodes (8): Dictionary, EftBulletClass, MethodBase, ObservedLootItem, PatchPostfix, Player, Rigidbody, BodiesImpulsePatch
+Cohesion: 0.29
+Nodes (5): EftBulletClass, ObservedLootItem, PatchPostfix, Player, Rigidbody
 
 ### Community 64 - "ShellCasingPatch"
 Cohesion: 0.25
 Nodes (6): AmmoPoolObject, HashSet, MethodBase, PatchPrefix, Queue, ShellCasingPatch
 
-### Community 65 - "ProneLockPatch"
-Cohesion: 0.22
-Nodes (6): BotLay, BotMover, MethodBase, PatchPrefix, ProneLockPatch, ProneMoverDoPronePatch
+### Community 65 - ".Awake"
+Cohesion: 0.11
+Nodes (14): ModulePatch, MethodBase, ProneLockPatch, ProneMoverDoPronePatch, MethodBase, AttachWeaponPatch, MethodBase, BodiesImpulsePatch (+6 more)
 
 ### Community 66 - ".CreateLimbJoints"
 Cohesion: 0.18
 Nodes (12): ColliderType, CreateJointParams, JointType, Limits, Rigidbody, Options, Default, CharacterJoint (+4 more)
 
-### Community 67 - ".SetCurves"
-Cohesion: 0.17
-Nodes (6): Keyframe, AnimationClip, Animator, AnimationCurve, BakerUtilities, AnimationClip
+### Community 67 - "BakerUtilities"
+Cohesion: 0.23
+Nodes (4): Keyframe, AnimationCurve, Quaternion, BakerUtilities
 
-### Community 68 - ".CreateFootCollider"
-Cohesion: 0.51
-Nodes (3): Collider, Transform, Vector3
+### Community 68 - "BipedRagdollCreator"
+Cohesion: 0.21
+Nodes (9): BoxCollider, CapsuleCollider, Collider, ContextMenu, GameObject, SphereCollider, Transform, Vector3 (+1 more)
 
 ### Community 69 - "HitEffectPacket"
 Cohesion: 0.20
@@ -451,12 +460,12 @@ Cohesion: 0.20
 Nodes (10): BasedUponRotation, BasedUponXZ, BasedUponY, BasedUponRotation, BodyOrientation, Original, BasedUponXZ, CenterOfMass (+2 more)
 
 ### Community 74 - "BundleLoaderPlugin"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (10): AssetBundleCreateRequest, BaseUnityPlugin, AssetBundle, Dictionary, Task, BundleLoaderPlugin, Instance, CancellationToken (+2 more)
 
 ### Community 75 - ".HandleDeathAudio"
-Cohesion: 0.48
-Nodes (4): EPhraseTrigger, EBodyPart, Player, DeathAudioController
+Cohesion: 0.24
+Nodes (8): EPhraseTrigger, EBodyPart, Player, DeathAudioController, EBodyPart, Player, Vector3, VisceralNetworkUtils
 
 ### Community 76 - "AnimationModifierStack"
 Cohesion: 0.28
@@ -484,15 +493,15 @@ Nodes (5): GameWorld, LayerMask, MethodBase, PatchPostfix, GameStartedPatch
 
 ### Community 83 - "LimbKillPatch"
 Cohesion: 0.13
-Nodes (11): BodyPartCollider, EftBulletClass, HashSet, IEnumerator, VisceralShotProcessor, EftBulletClass, HashSet, MethodBase (+3 more)
+Nodes (13): BodyPartCollider, TraderControllerClass, EftBulletClass, HashSet, IEnumerator, VisceralShotProcessor, EftBulletClass, HashSet (+5 more)
 
 ### Community 84 - "CreateBSGRagdollPatch"
-Cohesion: 0.20
-Nodes (6): Corpse, PlayerBody, FieldInfo, MethodBase, PatchPrefix, CreateBSGRagdollPatch
+Cohesion: 0.33
+Nodes (3): FieldInfo, MethodBase, CreateBSGRagdollPatch
 
-### Community 85 - ".Awake"
-Cohesion: 0.08
-Nodes (18): VisceralCombat.Ragdolls.Patches, ModulePatch, MethodBase, AttachWeaponPatch, HashSet, MethodBase, Type, CreateCorpsePatch (+10 more)
+### Community 85 - "VisceralCombat.Ragdolls.Patches"
+Cohesion: 0.12
+Nodes (11): VisceralCombat.Ragdolls.Classes, Nexus.BundleLoader, VisceralCombat.Ragdolls.Patches, HashSet, MethodBase, Type, CreateCorpsePatch, MethodBase (+3 more)
 
 ### Community 86 - "AnimationModifier"
 Cohesion: 0.33
@@ -506,13 +515,9 @@ Nodes (5): LootItem, MethodBase, PatchPrefix, Type, PhysicalItemsPatch
 Cohesion: 0.25
 Nodes (6): Mode, AnimationCurve, Mode, Curve, Float, Weight
 
-### Community 89 - ".Initiate"
-Cohesion: 0.24
-Nodes (5): Collider, Renderer, Rigidbody, Transform, TargetChild
-
-### Community 90 - ".CopyCollider"
-Cohesion: 0.36
-Nodes (4): BoxCollider, CapsuleCollider, GameObject, SphereCollider
+### Community 90 - "LivingDismembermentController"
+Cohesion: 0.21
+Nodes (7): BotLay, BotMover, BotOwner, EBodyPart, Player, LivingDismembermentController, PatchPrefix
 
 ### Community 92 - "PlaySoundBankPatch"
 Cohesion: 0.29
@@ -531,27 +536,27 @@ Cohesion: 0.40
 Nodes (4): IExplosiveItem, PatchPostfix, Rigidbody, Vector3
 
 ### Community 96 - "VisceralCombat.Ragdolls.Classes.RootMotion"
-Cohesion: 0.17
-Nodes (4): VisceralCombat.Ragdolls.Classes.RootMotion, PropertyAttribute, InspectorComment, LargeHeader
+Cohesion: 0.14
+Nodes (5): VisceralCombat.Ragdolls.Classes.RootMotion, PropertyAttribute, Comments, InspectorComment, LargeHeader
 
 ### Community 97 - ".Postfix"
 Cohesion: 0.40
 Nodes (4): PatchPostfix, RagdollClass, Rigidbody, SpringJoint
 
-### Community 98 - "BFX_ShaderProperies"
-Cohesion: 0.36
-Nodes (4): BFX_ShaderProperies, AnimationCurve, MaterialPropertyBlock, Renderer
+### Community 98 - "VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics"
+Cohesion: 0.12
+Nodes (5): VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics, MuscleRemoveMode, Explode, Numb, Sever
 
-### Community 99 - "FixFootColliders"
-Cohesion: 0.40
-Nodes (3): ContextMenu, Transform, FixFootColliders
+### Community 99 - "MonoBehaviour"
+Cohesion: 0.22
+Nodes (5): MonoBehaviour, AnimationBlocker, ContextMenu, Transform, FixFootColliders
 
 ### Community 100 - "VisceralHandshakePacket"
 Cohesion: 0.18
 Nodes (6): FikaNetworkManagerCreatedEvent, NetDataReader, NetDataWriter, VisceralHandshakePacket, IsRequest, ResponderNetId
 
 ### Community 101 - "PlayStepSoundPatch"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (4): MethodBase, PatchPrefix, Player, PlayStepSoundPatch
 
 ### Community 102 - "TriggerEventBroadcaster"
@@ -574,13 +579,17 @@ Nodes (5): Mode, AnimationClips, AnimationStates, PlayableDirector, Realtime
 Cohesion: 0.40
 Nodes (3): BFX_RenderDepth, Camera, DepthTextureMode
 
-### Community 110 - "BFX_ManualAnimationUpdate"
-Cohesion: 0.39
-Nodes (4): BFX_ManualAnimationUpdate, AnimationCurve, MaterialPropertyBlock, Renderer
+### Community 108 - "PlayerContactPushPatch"
+Cohesion: 0.17
+Nodes (10): Collider, Coroutine, Dictionary, HashSet, IEnumerator, ObservedLootItem, Player, Rigidbody (+2 more)
 
-### Community 111 - "MonoBehaviour"
-Cohesion: 0.15
-Nodes (7): MonoBehaviour, Comments, LazySingleton, hasInstance, instance, Singleton, instance
+### Community 110 - ".SetIKKeyframes"
+Cohesion: 0.19
+Nodes (7): Avatar, Quaternion, Transform, Vector3, Quaternion, Vector3, TQ
+
+### Community 111 - "LazySingleton"
+Cohesion: 0.40
+Nodes (3): LazySingleton, hasInstance, instance
 
 ### Community 114 - "ConfigurationManagerAttributes"
 Cohesion: 0.33
@@ -614,42 +623,66 @@ Nodes (4): UpdateMode, AnimatePhysics, FixedUpdate, Normal
 Cohesion: 0.50
 Nodes (4): Direction, X, Y, Z
 
-### Community 127 - "BFX_BloodSettings"
-Cohesion: 0.33
-Nodes (5): _DecalRenderinMode, BFX_BloodSettings, _DecalRenderinMode, AverageRayBetwenForwardAndFloor, Floor_XZ
+### Community 127 - "DeathInventoryDropPatch"
+Cohesion: 0.26
+Nodes (7): ActiveHealthController, EDamageType, FieldInfo, MethodBase, PatchPrefix, Player, DeathInventoryDropPatch
 
-### Community 130 - ".ParseDismembermentJson"
-Cohesion: 0.40
-Nodes (3): DismemberChances, Dictionary, List
+### Community 130 - ".RealignRagdoll"
+Cohesion: 0.24
+Nodes (6): BoxCollider, CapsuleCollider, Rigidbody, SphereCollider, Vector3, PuppetMasterTools
 
 ### Community 131 - "HeadDismemberOutcome"
 Cohesion: 0.50
 Nodes (4): HeadDismemberOutcome, HeadBurst, HeadOff, None
 
 ### Community 132 - "Props"
-Cohesion: 0.22
-Nodes (4): InternalCollisionIgnoreSettings, Quaternion, Props, mapPosition
+Cohesion: 0.33
+Nodes (3): InternalCollisionIgnoreSettings, Props, mapPosition
 
-### Community 138 - "ShowIfMode"
+### Community 134 - "Actuator"
+Cohesion: 0.29
+Nodes (6): ConfigurableJoint, JointDrive, Quaternion, Rigidbody, Transform, Actuator
+
+### Community 137 - "WeaponDropOnDeathSkipVanillaFlingPatch"
+Cohesion: 0.28
+Nodes (5): Item, MethodBase, PatchPrefix, Player, WeaponDropOnDeathSkipVanillaFlingPatch
+
+### Community 138 - ".Prefix"
+Cohesion: 0.40
+Nodes (4): ItemPositionSyncer, LootItem, ObservedLootItem, PatchPrefix
+
+### Community 140 - ".Initiate"
+Cohesion: 0.40
+Nodes (3): BehaviourDelegate, BehaviourUpdateDelegate, LayerMask
+
+### Community 141 - "ELogType"
+Cohesion: 0.40
+Nodes (4): ELogType, Error, Log, Warn
+
+### Community 144 - ".Prefix"
 Cohesion: 0.50
-Nodes (3): ShowIfMode, Disabled, Hidden
+Nodes (3): Corpse, PlayerBody, PatchPrefix
+
+### Community 145 - "JointType"
+Cohesion: 0.67
+Nodes (3): JointType, Character, Configurable
 
 ## Knowledge Gaps
-- **299 isolated node(s):** `Log`, `Warn`, `Error`, `DismemberChances`, `None` (+294 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 742 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **302 isolated node(s):** `Log`, `Warn`, `Error`, `DismemberChances`, `None` (+297 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 758 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PuppetMaster` connect `PuppetMaster` to `PressureSensor`, `VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics`, `Prop`, `PuppetMasterLite`, `Muscle`, `BehaviourBase`, `.AddMuscle`, `PuppetMasterProp`, `PropMuscle`, `IEnumerator`, `RagdollHelperClass`, `PuppetMasterSettings`, `.FixedUpdate`, `Transform`, `.Log`, `PuppetMasterHumanoidConfig`, `.Initiate`, `.DismemberLimb`, `.DeathSetup`, `BehaviourTemplate`, `.ReconnectMuscle`, `MuscleCollisionBroadcaster`, `Mode`, `.UpdateInternalCollisions`, `MonoBehaviour`, `Mode`, `State`, `UpdateMode`?**
-  _High betweenness centrality (0.350) - this node is a cross-community bridge._
-- **Why does `VisceralCombat.Ragdolls.Classes.RootMotion` connect `VisceralCombat.Ragdolls.Classes.RootMotion` to `BipedNaming`, `Baker`, `ShowIfMode`, `BakerTransform`, `ShowIfAttribute`, `QuaTools`, `BakerHumanoidQT`, `SolverManager`, `TQ`, `HumanoidBaker`, `.GetAxisVectorToDirection`, `BakerMuscle`, `.SetCurves`, `AnimationModifierStack`, `V2Tools`, `AnimationModifier`, `TriggerEventBroadcaster`, `.Log`, `BipedLimbOrientations`, `MonoBehaviour`?**
-  _High betweenness centrality (0.198) - this node is a cross-community bridge._
-- **Why does `BehaviourBase` connect `BehaviourBase` to `PressureSensor`, `VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics`, `.OnTeleport`, `PuppetMaster`, `MuscleHit`, `.FixedUpdate`, `.SetState`, `.OnMuscleAdded`, `BehaviourFall`, `MonoBehaviour`, `.SetColliders`, `BehaviourPuppet`, `.Initiate`, `.GetProps`, `IEnumerator`, `MuscleCollision`, `BehaviourTemplate`, `SubBehaviourBase`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Why does `PuppetMaster` connect `PuppetMaster` to `PressureSensor`, `.RealignRagdoll`, `Prop`, `Muscle`, `BehaviourBase`, `.AddMuscle`, `PuppetMasterProp`, `PropMuscle`, `PuppetMasterLite`, `RagdollHelperClass`, `PuppetMasterSettings`, `.FixedUpdate`, `Transform`, `.Log`, `PuppetMasterHumanoidConfig`, `.Initiate`, `.DismemberLimb`, `.Postfix`, `BehaviourTemplate`, `.ReconnectMuscle`, `MuscleCollisionBroadcaster`, `Mode`, `.UpdateInternalCollisions`, `VisceralCombat.Ragdolls.Classes.RootMotion.Dynamics`, `MonoBehaviour`, `Mode`, `State`, `UpdateMode`?**
+  _High betweenness centrality (0.394) - this node is a cross-community bridge._
+- **Why does `VisceralCombat.Ragdolls.Classes.RootMotion` connect `VisceralCombat.Ragdolls.Classes.RootMotion` to `BipedNaming`, `Baker`, `BakerTransform`, `Singleton`, `ShowIfAttribute`, `QuaTools`, `SolverManager`, `AvatarUtility`, `HumanoidBaker`, `LayerMaskExtensions`, `.GetAxisVectorToDirection`, `BakerMuscle`, `BakerUtilities`, `AnimationModifierStack`, `V2Tools`, `AnimationModifier`, `TriggerEventBroadcaster`, `.Log`, `BipedLimbOrientations`, `.SetIKKeyframes`, `LazySingleton`?**
+  _High betweenness centrality (0.204) - this node is a cross-community bridge._
+- **Why does `Baker` connect `Baker` to `.GetCharacterRoot`, `MonoBehaviour`, `ClipSettings`, `Mode`, `AnimationModifierStack`, `HumanoidBaker`, `GenericBaker`, `AnimationModifier`, `Mode`?**
+  _High betweenness centrality (0.131) - this node is a cross-community bridge._
 - **What connects `Log`, `Warn`, `Error` to the rest of the system?**
-  _299 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _302 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `BipedNaming` be split into smaller, more focused modules?**
   _Cohesion score 0.05700852189244784 - nodes in this community are weakly interconnected._
 - **Should `PressureSensor` be split into smaller, more focused modules?**

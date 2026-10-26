@@ -69,7 +69,7 @@ O mod suporta 4 estados de postura controlados pelo [`StanceManager`](../modded/
 ## 4. Estrutura de Pastas e Módulos
 
 ```text
-mods/stancesAndCameraPositionSPT4.0.11/modded/
+mods/TRL-StancesAndMobility/modded/
 ├── Plugin.cs                  # Ponto de entrada BepInEx, binds F12 e bootstrapping
 ├── StanceManager.cs           # Máquina de estados de postura e transições
 ├── HandsStateGuard.cs         # Trava de segurança para estados de mãos ocupadas

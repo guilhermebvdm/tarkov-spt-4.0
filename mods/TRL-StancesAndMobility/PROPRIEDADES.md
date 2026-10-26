@@ -1,4 +1,4 @@
-# Propriedades F12 — stancesAndCameraPositionSPT4.0.11
+# Propriedades F12 — TRL-StancesAndMobility
 
 > Todas as opções do menu **F12** (BepInEx ConfigurationManager). **19 seções · 123 opções** (v2.15.0).
 >

@@ -8,7 +8,7 @@ Cria um novo item no backlog de um mod e dispara o `/create-spec` em sequência.
 /add-backlog-item <mod> <descrição livre>
 ```
 
-- `<mod>` — nome da pasta em `mods/` (ex: `stancesAndCameraPositionSPT4.0.11`). Validar que existe.
+- `<mod>` — nome da pasta em `mods/` (ex: `TRL-StancesAndMobility`). Validar que existe.
 - `<descrição livre>` — qualquer texto descrevendo a feature/correção. Pode ser informal.
 
 ## O que fazer

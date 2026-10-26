@@ -63,7 +63,7 @@
       <HintPath>..\UnderFire-2.0.1-modded\UnderFire.dll</HintPath>
     </Reference>
     <Reference Include="shwngFpsCameraStances4">
-      <HintPath>..\stancesAndCameraPositionSPT4.0.11\shwngFpsCameraStances4.dll</HintPath>
+      <HintPath>..\TRL-StancesAndMobility\shwngFpsCameraStances4.dll</HintPath>
     </Reference>
   <Reference Include="UnityEngine.IMGUIModule">
       <HintPath>References\UnityEngine.IMGUIModule.dll</HintPath>

@@ -45,7 +45,7 @@ Ficaram de fora por serem invasivas e merecerem verificação própria:
 | # | O quê | Por que não foi feito junto |
 |---|---|---|
 | 1 | **Namespace C#** `CameraRotationMod` → `TarkovRedLine.StancesAndMobility` | Toca **39 arquivos**. É busca e substituição mecânica, mas com 39 arquivos alterados de uma vez, qualquer erro se esconde no volume do diff |
-| 2 | **Pasta do mod no repositório** `mods/stancesAndCameraPositionSPT4.0.11/` → `mods/TRL-StancesAndMobility/` | Quebra caminhos em memória, backlog, grafos de código e nas ferramentas do harness — e há sessão paralela com arquivos abertos nesta pasta. Precisa de checkout tranquilo e de uma varredura de referências |
+| 2 | **Pasta do mod no repositório** `mods/TRL-StancesAndMobility/` → `mods/TRL-StancesAndMobility/` | Quebra caminhos em memória, backlog, grafos de código e nas ferramentas do harness — e há sessão paralela com arquivos abertos nesta pasta. Precisa de checkout tranquilo e de uma varredura de referências |
 
 Nenhuma das duas é visível para o jogador: são organização interna. A identidade que aparece no jogo, no F12
 e no arquivo de configuração **já está trocada**.

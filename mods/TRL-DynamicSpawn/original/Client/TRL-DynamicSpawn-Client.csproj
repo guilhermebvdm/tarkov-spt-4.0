@@ -16,7 +16,7 @@
 
   <PropertyGroup>
     <FikaReferencesDir>..\..\..\references\fika-plugin\References\</FikaReferencesDir>
-    <CameraReferencesDir>..\..\..\mods\stancesAndCameraPositionSPT4.0.11\modded\References\</CameraReferencesDir>
+    <CameraReferencesDir>..\..\..\mods\TRL-StancesAndMobility\modded\References\</CameraReferencesDir>
   </PropertyGroup>
 
   <ItemGroup>

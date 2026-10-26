@@ -10,7 +10,7 @@ Auditoria **estática de memory leak** de um mod. Varre o código procurando ret
 /analyze-memory-leak <ref>
 ```
 
-- `<ref>` — normalmente o **`<mod>`** (nome da pasta em `mods/`, ex.: `stancesAndCameraPositionSPT4.0.11`). Aceita também um **path de pasta/arquivo dentro de `modded/`** para escopo reduzido (ex.: auditar só `mods/<mod>/modded/Components/`). Validar que existe.
+- `<ref>` — normalmente o **`<mod>`** (nome da pasta em `mods/`, ex.: `TRL-StancesAndMobility`). Aceita também um **path de pasta/arquivo dentro de `modded/`** para escopo reduzido (ex.: auditar só `mods/<mod>/modded/Components/`). Validar que existe.
 
 ## Pré-condições
 

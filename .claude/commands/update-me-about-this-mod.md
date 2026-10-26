@@ -17,7 +17,7 @@ o que fazer na sessão — não assume que ele lembra o jargão técnico ou os I
 - `/update-me-about-this-mod` (sem args) — usa o **mod da sessão atual**: o mod mais recentemente tocado por path
   explícito ou command direcionado nesta conversa (mesma heurística de detecção da skill `memory-curation` §3,
   pontos 1-2). Se a sessão não tocou nenhum mod ainda, perguntar qual mod o usuário quer.
-- `/update-me-about-this-mod <mod-ou-caminho>` — aceita o nome da pasta (`stancesAndCameraPositionSPT4.0.11`) ou
+- `/update-me-about-this-mod <mod-ou-caminho>` — aceita o nome da pasta (`TRL-StancesAndMobility`) ou
   um caminho que contenha `mods/<mod>/...`. Extrair o slug do mod do caminho se necessário.
 - Se o mod informado (ou detectado) não existir em `mods/`, listar os mods disponíveis (`ls mods/`) e perguntar.
 
@@ -204,7 +204,7 @@ que fazem isso.
 /update-me-about-this-mod
 
 # Mod específico por slug
-/update-me-about-this-mod stancesAndCameraPositionSPT4.0.11
+/update-me-about-this-mod TRL-StancesAndMobility
 
 # Mod específico por caminho
 /update-me-about-this-mod mods/TRL-ImmersiveCombatMedicine/

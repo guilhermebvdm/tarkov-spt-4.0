@@ -35,10 +35,10 @@ Se `/update-memory` foi chamado sem `--all`, **sempre perguntar antes de gravar*
 ```text
 📋 Detectei trabalho nos seguintes escopos nesta sessão:
 
-  - mods/stancesAndCameraPositionSPT4.0.11 (N ações relevantes, M decisões-chave)
+  - mods/TRL-StancesAndMobility (N ações relevantes, M decisões-chave)
 
 Plano de atualização:
-  1. mods/stancesAndCameraPositionSPT4.0.11/memory/sessions.md
+  1. mods/TRL-StancesAndMobility/memory/sessions.md
      → Nova entrada "Sessão 4 (2026-05-11, 14h GMT-3) — <título>"
      → Inserida AO FINAL (timestamp > entradas existentes deste dia)
 
@@ -167,7 +167,7 @@ Após confirmação do usuário (ou com `--all` que skipa):
    ```text
    ✓ Memória atualizada — sessão YYYY-MM-DD
    Arquivos modificados:
-     - mods/stancesAndCameraPositionSPT4.0.11/memory/sessions.md
+     - mods/TRL-StancesAndMobility/memory/sessions.md
        → Adicionada Sessão 4b (posicionada antes da 4a por timestamp 09h < 14h)
        → Snapshot "Estado atual" atualizado (3 bullets reescritos)
        → 2 pendências adicionadas (P-4b.1 🟡, P-4b.2 🟢)
@@ -203,7 +203,7 @@ Após confirmação do usuário (ou com `--all` que skipa):
 /update-memory
 
 # Forçar só o mod stances.
-/update-memory stancesAndCameraPositionSPT4.0.11
+/update-memory TRL-StancesAndMobility
 
 # Preview do que seria escrito, sem gravar.
 /update-memory --dry

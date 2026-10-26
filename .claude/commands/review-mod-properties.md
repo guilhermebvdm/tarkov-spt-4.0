@@ -10,7 +10,7 @@ Revisão crítica de **UX e organização das propriedades F12** (BepInEx `Confi
 /review-mod-properties <mod>
 ```
 
-- `<mod>` — nome da pasta em `mods/` (ex.: `stancesAndCameraPositionSPT4.0.11`). Validar que existe.
+- `<mod>` — nome da pasta em `mods/` (ex.: `TRL-StancesAndMobility`). Validar que existe.
 
 ## Pré-condições
 

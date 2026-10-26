@@ -47,7 +47,7 @@ Até 2026-10-26 o código do mod vivia em quatro pastas irmãs. Elas foram conso
 **Restaurar uma pasta antiga** (exemplo, sem sobrescrever a atual):
 
 ```bash
-git checkout stances-v2.27.1-testchannel -- mods/stancesAndCameraPositionSPT4.0.11/modded-testchannel
+git checkout stances-v2.27.1-testchannel -- mods/TRL-StancesAndMobility/modded-testchannel
 ```
 
 As DLLs compiladas de cada etapa continuam arquivadas em `builds/` (ignorado pelo git; é a única cópia dos binários). Specs e reviews antigos do backlog que citam `modded-testchannel` são registro histórico e foram mantidos como estavam: leia `modded-testchannel` como `modded/`.

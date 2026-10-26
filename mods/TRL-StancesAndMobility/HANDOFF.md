@@ -1,4 +1,4 @@
-# HANDOFF — stancesAndCameraPositionSPT4.0.11 (itens 004/008/009/010)
+# HANDOFF — TRL-StancesAndMobility (itens 004/008/009/010)
 
 > **Data:** 2026-06-11 · **De:** Claude (sessão autônoma) · **Para:** próximo dev
 > **HEAD:** `02e68d2` (branch `main`, pushar antes de continuar se ainda local)
@@ -15,7 +15,7 @@ Uma "leva" de ajustes foi implementada nos itens **004 (Mount)**, **008 (Esvazia
 **Já mitigado:** o commit `02e68d2` envolve **cada** `.Enable()` num helper `SafeEnable` ([Plugin.cs](modded/Plugin.cs)) que isola a falha e loga `[enable] OK <nome>` / `[enable] FAIL <nome> -> <exceção>`. Também movi a detecção de superfície do mount para o `Update` (não depende mais do `method_11`).
 
 **PRÓXIMO PASSO (crítico):**
-1. Instalar a DLL nova (`/compile-mod stancesAndCameraPositionSPT4.0.11 --flat`) e rodar uma raid.
+1. Instalar a DLL nova (`/compile-mod TRL-StancesAndMobility --flat`) e rodar uma raid.
 2. Abrir `D:/SPT/BepInEx/LogOutput.log` e procurar as linhas **`[enable]`**. Qualquer `[enable] FAIL <X>` identifica o patch que não resolve em 0.16 e a exceção.
 3. Para o(s) patch(es) que falham: corrigir o target (`GetTargetMethod`) consultando o **Assembly-CSharp 0.16 real** (em `D:/SPT/EscapeFromTarkov_Data/Managed/`) — decompilar com dnSpy/ILSpy. Os nomes `GClass####`/`method_##` usados foram validados por reflection numa sessão anterior, mas **nomes obfuscados mudam entre builds** — reconfirmar.
 4. Habilitar Debug logging no BepInEx (`BepInEx/config/BepInEx.cfg` → `[Logging.Disk] LogLevels = ... Debug`) para ver os logs de comportamento `[Mount]` / `[Wiggle]` / `[ActionStance]` / `[ManualChamber]` e confirmar se os patches **disparam** (não só habilitam).
@@ -34,7 +34,7 @@ Uma "leva" de ajustes foi implementada nos itens **004 (Mount)**, **008 (Esvazia
 ```bash
 # .spt-path na raiz (gitignored) define o SPT install; copiar de .spt-path.example se faltar:
 cp .spt-path.example .spt-path        # ajustar SPT_PATH= se != D:/SPT
-bash .agents/scripts/compile-mod.sh stancesAndCameraPositionSPT4.0.11 --flat
+bash .agents/scripts/compile-mod.sh TRL-StancesAndMobility --flat
 # Saída: D:/SPT/BepInEx/plugins/shwngFpsCameraStances4.dll
 ```
 

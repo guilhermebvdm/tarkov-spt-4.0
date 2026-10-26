@@ -1,4 +1,4 @@
-# stancesAndCameraPositionSPT4.0.11
+# TRL-StancesAndMobility
 
 **Versão base:** unknown · **Licença:** see LICENSE
 **Upstream:** https://github.com/shengzhanzhe/stancesAndCameraPositionSPT4.0.11.git @ `3304278846d0eb83eea8a6a00f060bf3526b2e90` (branch `main`)
@@ -25,7 +25,7 @@
 ## Comparar modificações com o original
 
 ```bash
-diff -r mods/stancesAndCameraPositionSPT4.0.11/original/ mods/stancesAndCameraPositionSPT4.0.11/modded/
+diff -r mods/TRL-StancesAndMobility/original/ mods/TRL-StancesAndMobility/modded/
 ```
 
 ## Atualizar do upstream
