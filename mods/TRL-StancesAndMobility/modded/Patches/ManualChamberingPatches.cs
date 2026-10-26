@@ -197,8 +197,8 @@ namespace CameraRotationMod.Patches
             if (w == null || fc.FirearmsAnimator == null || !w.HasChambers || w.Chambers.Length != 1) return false;
             var player = Traverse.Create(fc).Field<Player>("_player").Value;
             if (player == null || !player.IsYourPlayer) return false;
-            if (IsPumpActionShotgun(w)) return Plugin._EnableManualPumpAction?.Value == true;
-            return Plugin._EnableManualBoltAction?.Value == true && ManualBoltHoldReleasePatch.AnimatorHasBoltParam(fc);
+            if (IsPumpActionShotgun(w)) return Plugin.ManualPumpOn;
+            return Plugin.ManualBoltOn && ManualBoltHoldReleasePatch.AnimatorHasBoltParam(fc);
         }
 
         /// <summary>
@@ -442,7 +442,7 @@ namespace CameraRotationMod.Patches
                         var lw = FirearmController.Weapon;
                         var lm = lw?.GetCurrentMagazine();
                         _dryRackLockApplied = false;
-                        _dryRackLockPending = Plugin._KeepSlideOpenOnReload?.Value == true && lw != null && lw.IsBoltCatch
+                        _dryRackLockPending = Plugin.KeepSlideOpenOn && lw != null && lw.IsBoltCatch
                             && !lw.ManualBoltCatch && lw.ChamberAmmoCount == 0 && lm != null && lm.Count == 0
                             && HoldOpenReload.CanPlayRelease(FirearmController);
                     }
@@ -1576,7 +1576,7 @@ namespace CameraRotationMod.Patches
                 if (fc == null || fc.Weapon == null) return true;
 
                 bool isPump = ManualChamberingPatches.IsPumpActionShotgun(fc.Weapon);
-                bool enabled = isPump ? (Plugin._EnableManualPumpAction?.Value == true) : (Plugin._EnableManualBoltAction?.Value == true);
+                bool enabled = isPump ? (Plugin.ManualPumpOn) : (Plugin.ManualBoltOn);
                 if (!enabled) return true;
 
                 var player = Traverse.Create(fc).Field<Player>("_player").Value;
@@ -1651,7 +1651,7 @@ namespace CameraRotationMod.Patches
                 if (w == null || !_diagLogged.Add(w.TemplateId)) return;
                 bool local = Traverse.Create(fc).Field<Player>("_player").Value?.IsYourPlayer == true;
                 Plugin.Logger.LogDebug("[ManualChamber] Revólver detectado: " + w.Template._name + " classe=" + w.GetType().Name +
-                    " modo=" + w.FireMode.FireMode + " recurso=" + (Plugin._EnableManualRevolverHammer?.Value == true) +
+                    " modo=" + w.FireMode.FireMode + " recurso=" + (Plugin.ManualRevolverOn) +
                     " temFIREARM=" + HasCockState(fc) + " jogadorLocal=" + local);
             }
             catch { }
@@ -1696,7 +1696,7 @@ namespace CameraRotationMod.Patches
         {
             var w = fc?.Weapon;
             if (w == null || fc.FirearmsAnimator == null || !(w is RevolverItemClass)) return false;
-            if (Plugin._EnableManualRevolverHammer?.Value != true) return false;
+            if (!Plugin.ManualRevolverOn) return false;
             var player = Traverse.Create(fc).Field<Player>("_player").Value;
             if (player == null || !player.IsYourPlayer) return false;
             return HasCockState(fc);
@@ -1821,12 +1821,12 @@ namespace CameraRotationMod.Patches
                 float holdPoint;
                 if (isPump)
                 {
-                    if (Plugin._EnableManualPumpAction?.Value != true) return;
+                    if (!Plugin.ManualPumpOn) return;
                     holdPoint = ManualChamberingPatches.PumpHoldPoint(fc.Weapon);
                 }
                 else
                 {
-                    if (Plugin._EnableManualBoltAction?.Value != true) return;
+                    if (!Plugin.ManualBoltOn) return;
                     holdPoint = 0.98f;
                 }
 
@@ -1961,7 +1961,7 @@ namespace CameraRotationMod.Patches
                 && st != Weapon.EMalfunctionState.HardSlide && st != Weapon.EMalfunctionState.Feed) return false;
 
             bool isPump = ManualChamberingPatches.IsPumpActionShotgun(w);
-            bool enabled = isPump ? (Plugin._EnableManualPumpAction?.Value == true) : (Plugin._EnableManualBoltAction?.Value == true);
+            bool enabled = isPump ? (Plugin.ManualPumpOn) : (Plugin.ManualBoltOn);
             if (!enabled) return false;
 
             var player = Traverse.Create(fc).Field<Player>("_player").Value;
@@ -2308,7 +2308,7 @@ namespace CameraRotationMod.Patches
             {
                 bool runLocked = fc?.Weapon != null && IsRunLocked(fc.Weapon);
                 _runLockedWeaponId = null; // sempre consome (inclusive com o recurso desligado)
-                if (Plugin._KeepSlideOpenOnReload?.Value != true) return false;
+                if (!Plugin.KeepSlideOpenOn) return false;
                 var w = fc?.Weapon;
                 if (w == null || fc.FirearmsAnimator == null) return false;
 
@@ -2380,7 +2380,7 @@ namespace CameraRotationMod.Patches
         {
             if (Time.unscaledTime < _nextTrack) return;
             _nextTrack = Time.unscaledTime + 0.25f;
-            if (Plugin._KeepSlideOpenOnReload?.Value != true) return;
+            if (!Plugin.KeepSlideOpenOn) return;
 
             var fc = Singleton<GameWorld>.Instance?.MainPlayer?.HandsController as Player.FirearmController;
             var w = fc?.Weapon;
@@ -2482,7 +2482,7 @@ namespace CameraRotationMod.Patches
             {
                 if (ManualChamberingState.SlideHeldOpen.Count == 0) return true;
                 if (ManualChamberingState.PendingCycleAnimating || ManualChamberingState.LegacyRackAnimating) return true;
-                if (Plugin._KeepSlideOpenOnReload?.Value != true) return true;
+                if (!Plugin.KeepSlideOpenOn) return true;
 
                 var fc = Singleton<GameWorld>.Instance?.MainPlayer?.HandsController as Player.FirearmController;
                 if (fc == null || fc.Weapon == null || fc.FirearmsAnimator != __instance) return true;
@@ -2604,7 +2604,7 @@ namespace CameraRotationMod.Patches
                 if (fc == null || fc.Weapon == null) return;
 
                 bool isPump = ManualChamberingPatches.IsPumpActionShotgun(fc.Weapon);
-                bool enabled = isPump ? (Plugin._EnableManualPumpAction?.Value == true) : (Plugin._EnableManualBoltAction?.Value == true);
+                bool enabled = isPump ? (Plugin.ManualPumpOn) : (Plugin.ManualBoltOn);
                 if (!enabled) return;
 
                 var player = Traverse.Create(fc).Field<Player>("_player").Value;
@@ -2639,7 +2639,7 @@ namespace CameraRotationMod.Patches
                 if (fc == null || fc.Weapon == null) return true;
 
                 bool isPump = ManualChamberingPatches.IsPumpActionShotgun(fc.Weapon);
-                bool enabled = isPump ? (Plugin._EnableManualPumpAction?.Value == true) : (Plugin._EnableManualBoltAction?.Value == true);
+                bool enabled = isPump ? (Plugin.ManualPumpOn) : (Plugin.ManualBoltOn);
                 if (!enabled) return true;
 
                 var player = Traverse.Create(fc).Field<Player>("_player").Value;
@@ -2706,7 +2706,7 @@ namespace CameraRotationMod.Patches
         {
             try
             {
-                if (!Plugin._EnableManualChambering.Value && !Plugin._EnableManualBoltAction.Value && !Plugin._EnableManualPumpAction.Value) return true;
+                if (!Plugin._EnableManualChambering.Value && !Plugin.ManualBoltOn && !Plugin.ManualPumpOn) return true;
 
                 if (command == ECommand.UnloadMagazine)
                 {
@@ -2765,7 +2765,7 @@ namespace CameraRotationMod.Patches
                     }
 
                     // Caso 1: Sniper Bolt Action OU Escopeta Pump aguardando ciclo manual via comando de câmara
-                    if ((Plugin._EnableManualBoltAction.Value || Plugin._EnableManualPumpAction.Value) && fc.Weapon.BoltAction && fc.CurrentOperation is DefaultWeaponOpClass boltOp)
+                    if ((Plugin.ManualBoltOn || Plugin.ManualPumpOn) && fc.Weapon.BoltAction && fc.CurrentOperation is DefaultWeaponOpClass boltOp)
                     {
                         Plugin.Logger.LogInfo("[ManualChamber] Ciclando ferrolho/bomba manual via comando de câmara");
                         StanceManager.StartActionStance();
@@ -2964,7 +2964,7 @@ namespace CameraRotationMod.Patches
         {
             try
             {
-                if (!__result && Plugin._EnableManualPumpAction != null && Plugin._EnableManualPumpAction.Value)
+                if (!__result && Plugin._EnableManualPumpAction != null && Plugin.ManualPumpOn)
                 {
                     if (ManualChamberingPatches.IsPumpActionShotgun(__instance))
                     {

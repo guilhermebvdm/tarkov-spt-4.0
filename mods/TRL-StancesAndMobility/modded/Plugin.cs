@@ -20,7 +20,7 @@ public enum ScrollMode
     Linear,
 }
 
-[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.29.0")]
+[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.29.1")]
 public class Plugin : BaseUnityPlugin
 {
     public static Plugin Instance { get; private set; }
@@ -244,6 +244,12 @@ public class Plugin : BaseUnityPlugin
 
     // Manual Chambering & Bolt Action (Item 010)
     public static ConfigEntry<bool> _EnableManualChambering;
+
+    // O "Enable Manual Chambering" e o unico interruptor de uso normal. As sub-opcoes (avancadas) so valem com o mestre ligado.
+    public static bool ManualBoltOn => _EnableManualChambering != null && _EnableManualChambering.Value && _EnableManualBoltAction != null && _EnableManualBoltAction.Value;
+    public static bool ManualPumpOn => _EnableManualChambering != null && _EnableManualChambering.Value && _EnableManualPumpAction != null && _EnableManualPumpAction.Value;
+    public static bool ManualRevolverOn => _EnableManualChambering != null && _EnableManualChambering.Value && _EnableManualRevolverHammer != null && _EnableManualRevolverHammer.Value;
+    public static bool KeepSlideOpenOn => _EnableManualChambering != null && _EnableManualChambering.Value && _KeepSlideOpenOnReload != null && _KeepSlideOpenOnReload.Value;
     public static ConfigEntry<bool> _ManualChamberingOnRaidStart;
     public static ConfigEntry<bool> _ManualChamberingOnReload;
     public static ConfigEntry<bool> _EnableManualBoltAction;
@@ -320,47 +326,47 @@ public class Plugin : BaseUnityPlugin
         _ManualChamberingOnRaidStart = Config.Bind(
             "Manual Chambering",
             "Manual Chambering On Raid Start",
-            false,
+            true,
             new ConfigDescription(
                 "When enabled, a weapon that starts the raid with an empty chamber does NOT auto-load the first round on spawn — rack the bolt manually. Off = vanilla at raid start. Takes effect NEXT RAID.\n\nQuando ativado, a arma que inicia a raid com a câmara vazia NÃO carrega a primeira bala automaticamente no spawn — puxe o ferrolho manualmente. Desligado = vanilla no início da raid. Efetivo na PRÓXIMA RAID.",
                 null,
-                new ConfigurationManagerAttributes { Order = 69 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 69 }));
 
         _ManualChamberingOnReload = Config.Bind(
             "Manual Chambering",
             "Manual Chambering On Reload",
-            false,
+            true,
             new ConfigDescription(
                 "When enabled, reloading with an empty chamber does NOT auto-load the first round after inserting the magazine — rack the bolt manually. Off = vanilla on reload. Real time.\n\nQuando ativado, recarregar com a câmara vazia NÃO carrega automaticamente a primeira bala após inserir o carregador — puxe o ferrolho manualmente. Desligado = vanilla no reload. Tempo real.",
                 null,
-                new ConfigurationManagerAttributes { Order = 68 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 68 }));
 
         _EnableManualBoltAction = Config.Bind(
             "Manual Chambering",
             "Enable Manual Bolt Action",
-            false,
+            true,
             new ConfigDescription(
                 "When enabled, firing bolt-action rifles (Mosin, SV-98, DVL-10, M700, T-5000, etc.) will NOT cycle the bolt automatically upon releasing the trigger. Cycle the bolt manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar rifles de ferrolho (Mosin, SV-98, DVL-10, M700, T-5000, etc.) NÃO ciclará o ferrolho automaticamente ao soltar o gatilho. Cicle o ferrolho manualmente usando o comando de Chamber (Shift + T).",
                 null,
-                new ConfigurationManagerAttributes { Order = 67 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 67 }));
 
         _EnableManualPumpAction = Config.Bind(
             "Manual Chambering",
             "Enable Manual Pump Action",
-            false,
+            true,
             new ConfigDescription(
                 "When enabled, firing pump-action shotguns (Remington 870, MP-133, KS-23M, Mossberg 590A1 and the Benelli M3 in pump mode) will NOT pump the action automatically after firing. Pump the action manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar escopetas de bomba (Remington 870, MP-133, KS-23M) NÃO ciclará a bomba automaticamente após o disparo. Bombeie manualmente usando o comando de Chamber (Shift + T).",
                 null,
-                new ConfigurationManagerAttributes { Order = 66 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 66 }));
 
         _EnableManualRevolverHammer = Config.Bind(
             "Manual Chambering",
             "Enable Manual Revolver Hammer",
-            false,
+            true,
             new ConfigDescription(
                 "When enabled, revolvers fired in single action (hammer mode) will NOT re-cock the hammer automatically after the shot: the hammer stays down until you cock it with the Chamber key (Shift + T). Pulling the trigger with the hammer down does nothing. Switching to double action fires normally. Only revolvers that have the cocking animation (Chiappa Rhino family).\n\nQuando ativado, revólveres disparados em ação simples NÃO engatilham o cão automaticamente depois do tiro: o cão fica baixo até você engatilhar com o comando de Chamber (Shift + T). Puxar o gatilho com o cão baixo não faz nada. Trocar para ação dupla dispara normalmente. Só vale para revólveres que têm a animação de engatilhar (família Chiappa Rhino).",
                 null,
-                new ConfigurationManagerAttributes { Order = 65 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 65 }));
 
         _ManualRevolverHoldPoint = Config.Bind(
             "Manual Chambering",
@@ -369,7 +375,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "Where (normalized time of the fire animation) the revolver shot animation is cut back to idle, before the automatic cocking starts. The revolver fire animation advances about 0.1 per frame, so a point too close to 1.0 can be skipped and the cocking starts by itself; the hammer-fall event is at 0.7. Lower cuts the recoil short, higher risks missing the cut.\n\nOnde (tempo normalizado da animação de tiro) a animação do revólver é cortada para o idle, antes de o engatilhar automático começar. A animação de tiro do revólver avança uns 0,1 por quadro, então um ponto perto de 1,0 pode ser pulado e o engatilhar começa sozinho; a queda do cão acontece em 0,7. Menor corta o recuo, maior corre o risco de perder o corte.",
                 new AcceptableValueRange<float>(0.5f, 0.99f),
-                new ConfigurationManagerAttributes { Order = 59 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 59 }));
 
         _DryRackSlideLockPoint = Config.Bind(
             "Manual Chambering",
@@ -378,7 +384,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "When you rack a pistol/rifle whose magazine is in but empty (chamber empty), the slide locks back like in real life. This is the point of the rack animation (0 to 1) at which the slide stop engages. Lower = locks earlier in the pull; higher = the slide starts to go forward before it locks.\n\nAo ciclar uma arma com o carregador encaixado mas vazio (câmara vazia), o ferrolho trava para trás como na vida real. Este é o ponto da animação (0 a 1) em que a trava engata. Menor = trava mais cedo no puxão; maior = o ferrolho começa a voltar antes de travar.",
                 new AcceptableValueRange<float>(0.05f, 0.95f),
-                new ConfigurationManagerAttributes { Order = 57 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 57 }));
 
         _DryRackHammerArmPoint = Config.Bind(
             "Manual Chambering",
@@ -387,7 +393,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "When you cycle a weapon by hand (Shift + T, with an empty chamber or after a shot), the point of the rack animation (0 to 1) at which the hammer visibly cocks. Too low and the hammer moves before the operator pulls the bolt; too high and it cocks only at the very end of the animation.\n\nAo ciclar uma arma à mão (Shift + T, com a câmara vazia ou depois de um tiro), o ponto da animação (0 a 1) em que o cão arma visivelmente. Muito baixo e o cão se move antes de o operador puxar o ferrolho; muito alto e ele só arma no final da animação.",
                 new AcceptableValueRange<float>(0.05f, 0.95f),
-                new ConfigurationManagerAttributes { Order = 58 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 58 }));
 
         _ManualPumpHoldOffset = Config.Bind(
             "Manual Chambering",
@@ -396,7 +402,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "Fine-tunes WHERE the shot animation stops before the pump stroke when Manual Pump Action is on (normalized time of the fire animation, added to a per-shotgun default). Negative = stops earlier, positive = later. If the pump visibly starts moving before the hands freeze, lower it; if the recoil looks cut short, raise it.\n\nAjusta ONDE a animação de tiro para antes do bombeamento quando o Manual Pump Action está ligado (tempo normalizado da animação, somado a um padrão por escopeta). Negativo = para antes, positivo = para depois. Se a bomba começar a se mover antes de a mão parar, diminua; se o recuo parecer cortado, aumente.",
                 new AcceptableValueRange<float>(-0.15f, 0.15f),
-                new ConfigurationManagerAttributes { Order = 64 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 64 }));
 
         _KeepSlideOpenOnReload = Config.Bind(
             "Manual Chambering",
@@ -405,7 +411,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "When a weapon with a bolt catch is locked open after the last shot, reloading does NOT close the slide: it stays back until you release it with the Chamber key (Shift + T). Experimental - needs Manual Chambering On Reload. Turn off to restore the old behaviour (the slide closes on reload).\n\nQuando uma arma com trava de ferrolho está travada aberta após o último tiro, recarregar NÃO fecha a capa: ela fica para trás até você soltá-la com o comando de Chamber (Shift + T). Experimental - precisa do Manual Chambering On Reload. Desligue para voltar ao comportamento antigo (a capa fecha na recarga).",
                 null,
-                new ConfigurationManagerAttributes { Order = 63 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 63 }));
 
         _KeepSlideOpenReleaseBlend = Config.Bind(
             "Manual Chambering",
@@ -414,7 +420,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "When the slide is released with the Chamber key (Shift + T) after a reload, how long (seconds) the hands blend from the idle pose into the 'press the slide stop' animation. 0 = hard cut (the hands snap); higher = smoother but the gesture starts later.\n\nQuando a trava é solta com o comando de Chamber (Shift + T) após uma recarga, quanto tempo (segundos) as mãos levam para se misturar da pose de idle para a animação de 'apertar a trava'. 0 = corte seco (as mãos pulam); maior = mais suave, mas o gesto demora a começar.",
                 new AcceptableValueRange<float>(0f, 0.4f),
-                new ConfigurationManagerAttributes { Order = 60 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 60 }));
 
         _KeepSlideOpenCutPoint = Config.Bind(
             "Manual Chambering",
@@ -423,7 +429,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "When the slide is kept open on reload: the point of the 'RELOAD IN' animation (0 to 1) at which the reload is cut back to idle, AFTER the magazine has seated (about 0.71) and BEFORE the 'press the slide stop' gesture starts (about 0.81 to 0.93, which also cocks the hammer). Lower = cuts earlier; higher = the gesture may start to show. If the cut happens too late, the 'Cut Offset' fallback below cuts as soon as the gesture state begins.\n\nQuando o ferrolho é mantido aberto na recarga: o ponto da animação 'RELOAD IN' (0 a 1) em que a recarga é cortada para o idle, DEPOIS de o carregador assentar (cerca de 0,71) e ANTES de o gesto de 'apertar a trava' começar (cerca de 0,81 a 0,93, que também arma o cão). Menor = corta mais cedo; maior = o gesto pode começar a aparecer. Se o corte vier tarde demais, o 'Cut Offset' abaixo corta assim que o estado do gesto começa.",
                 new AcceptableValueRange<float>(0.3f, 0.99f),
-                new ConfigurationManagerAttributes { Order = 61 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 61 }));
 
         _KeepSlideOpenCutOffset = Config.Bind(
             "Manual Chambering",
@@ -432,7 +438,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "Fine-tune: seconds AFTER the reload animation enters the 'press the slide stop' state (RELOAD CATCH END) before it is cut back to idle. 0 = cut exactly before the gesture starts. Raise it only if the cut looks too early.\n\nAjuste fino: segundos DEPOIS de a animação de recarga entrar no estado de 'apertar a trava' (RELOAD CATCH END) até ser cortada para o idle. 0 = corta exatamente antes de o gesto começar. Aumente só se o corte parecer cedo demais.",
                 new AcceptableValueRange<float>(0f, 0.8f),
-                new ConfigurationManagerAttributes { Order = 62 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 62 }));
 
         _DebugForceMalfKey = Config.Bind(
             "Manual Chambering",
@@ -441,7 +447,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "TEST ONLY. Press in raid to toggle 'force a malfunction on every shot' (type set below), so you can test the deferred malfunction without waiting for RNG. Turns itself off at raid end.\n\nSOMENTE TESTE. Aperte em raid para ligar/desligar 'forçar pane em todo tiro' (tipo definido abaixo), para testar a pane adiada sem esperar o RNG. Desliga sozinho no fim da raid.",
                 null,
-                new ConfigurationManagerAttributes { Order = 3 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 3 }));
 
         _DebugForceMalfType = Config.Bind(
             "Manual Chambering",
@@ -450,7 +456,7 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(
                 "TEST ONLY. Which malfunction the debug key forces: Jam (stuck casing), SoftSlide, HardSlide, Feed (failure to feed) or Misfire. Not every type makes sense for every weapon.\n\nSOMENTE TESTE. Qual pane a tecla de debug força: Jam (estojo preso), SoftSlide, HardSlide, Feed (falha de alimentação) ou Misfire. Nem todo tipo faz sentido para toda arma.",
                 null,
-                new ConfigurationManagerAttributes { Order = 2 }));
+                new ConfigurationManagerAttributes { IsAdvanced = true, Order = 2 }));
 
         // ========================================
         // WEAPON INSPECTION (Item 019)
