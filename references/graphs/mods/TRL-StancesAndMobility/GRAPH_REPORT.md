@@ -1,250 +1,284 @@
-# Graph Report - mods\stancesAndCameraPositionSPT4.0.11\modded  (2026-07-19)
+# Graph Report - modded  (2026-10-26)
 
 ## Corpus Check
-- 41 files · ~74,584 words
+- 50 files · ~100,135 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 567 nodes · 771 edges · 38 communities (37 shown, 1 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
+- 850 nodes · 1676 edges · 52 communities (42 shown, 9 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 94 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ed9cf500`
+- Built from commit: `a5bed4d8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_Community 0|Community 0]]
-- [[_COMMUNITY_Community 1|Community 1]]
-- [[_COMMUNITY_Community 2|Community 2]]
-- [[_COMMUNITY_Community 3|Community 3]]
-- [[_COMMUNITY_Community 4|Community 4]]
-- [[_COMMUNITY_Community 5|Community 5]]
-- [[_COMMUNITY_Community 6|Community 6]]
-- [[_COMMUNITY_Community 7|Community 7]]
-- [[_COMMUNITY_Community 8|Community 8]]
-- [[_COMMUNITY_Community 9|Community 9]]
-- [[_COMMUNITY_Community 10|Community 10]]
-- [[_COMMUNITY_Community 11|Community 11]]
-- [[_COMMUNITY_Community 12|Community 12]]
-- [[_COMMUNITY_Community 13|Community 13]]
-- [[_COMMUNITY_Community 14|Community 14]]
-- [[_COMMUNITY_Community 15|Community 15]]
-- [[_COMMUNITY_Community 16|Community 16]]
-- [[_COMMUNITY_Community 17|Community 17]]
-- [[_COMMUNITY_Community 18|Community 18]]
-- [[_COMMUNITY_Community 19|Community 19]]
-- [[_COMMUNITY_Community 20|Community 20]]
-- [[_COMMUNITY_Community 21|Community 21]]
-- [[_COMMUNITY_Community 22|Community 22]]
-- [[_COMMUNITY_Community 23|Community 23]]
-- [[_COMMUNITY_Community 24|Community 24]]
-- [[_COMMUNITY_Community 25|Community 25]]
-- [[_COMMUNITY_Community 26|Community 26]]
-- [[_COMMUNITY_Community 27|Community 27]]
-- [[_COMMUNITY_Community 28|Community 28]]
-- [[_COMMUNITY_Community 29|Community 29]]
-- [[_COMMUNITY_Community 30|Community 30]]
-- [[_COMMUNITY_Community 31|Community 31]]
-- [[_COMMUNITY_Community 32|Community 32]]
-- [[_COMMUNITY_Community 33|Community 33]]
-- [[_COMMUNITY_Community 34|Community 34]]
-- [[_COMMUNITY_Community 35|Community 35]]
-- [[_COMMUNITY_Community 37|Community 37]]
+- StanceManager
+- ApplyComplexRotationPatch
+- ManualChamberingPatches.cs
+- PassiveMountUI
+- FikaSyncManager
+- HoldBreathPatch
+- StaminaScenario
+- ProneRunSpeedDriverPatch
+- CameraRotationMod.Patches
+- PatchPostfix
+- Plugin
+- PatchPrefix
+- .EnableEverything
+- Weapon
+- GenericFireOperationClass
+- Player
+- ModulePatch
+- .StartActionStance
+- ManualChamberingComponent
+- FirearmController
+- ManualRevolverHammer
+- AdsSpeedCompressionPatch
+- ApplySimpleRotationPatch
+- .Postfix
+- CrouchRunMaxSpeedPatch
+- MovementContextSpeedPatch
+- PassiveRecoilPatch
+- CameraRotationMod
+- .BindStance
+- .Postfix
+- HandsConsumeNeutralizePatch
+- MonoBehaviour
+- .Prefix
+- ConfigurationManagerAttributes
+- OxygenUI
+- .BindAllConfig
+- SpeedLimitDebugUI
+- BlockActiveMountPatch
+- PlayerSpringPatch
+- GameWorldOnDestroyPatch
+- ThrottledLog
+- .Postfix
+- .Prefix
+- SpringMath
+- Plugin.cs
+- StaminaDebugUI
+- CameraRotationMod.csproj
+- .OnStanceConfigChanged
+- .Prefix
+- .SafeEnable
+- .InitFikaSync
 
 ## God Nodes (most connected - your core abstractions)
-1. `StanceManager` - 59 edges
-2. `ModulePatch` - 37 edges
-3. `Plugin` - 34 edges
-4. `ApplyComplexRotationPatch` - 25 edges
-5. `TransitionMetrics` - 16 edges
-6. `HoldBreathPatch` - 15 edges
-7. `ApplySimpleRotationPatch` - 14 edges
-8. `Stance` - 13 edges
-9. `ObservedStanceAnimator` - 12 edges
-10. `PassiveMountUI` - 11 edges
+1. `StanceManager` - 60 edges
+2. `Plugin` - 46 edges
+3. `CameraRotationMod.Patches` - 27 edges
+4. `Stance` - 24 edges
+5. `ApplyComplexRotationPatch` - 23 edges
+6. `StaminaScenario` - 21 edges
+7. `CameraRotationMod` - 19 edges
+8. `HoldOpenReload` - 17 edges
+9. `FikaSyncManager` - 15 edges
+10. `AdsSpeedCompressionPatch` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `BattleUIScreenPatch` --inherits--> `ModulePatch`  [EXTRACTED]
-  PassiveMountUI.cs → Plugin.cs
-- `AdsSpeedCompressionPatch` --inherits--> `ModulePatch`  [EXTRACTED]
-  Patches/AdsSpeedCompressionPatch.cs → Plugin.cs
-- `ApplyComplexRotationPatch` --inherits--> `ModulePatch`  [EXTRACTED]
-  Patches/ApplyComplexRotationPatch.cs → Plugin.cs
-- `ApplySimpleRotationPatch` --inherits--> `ModulePatch`  [EXTRACTED]
-  Patches/ApplySimpleRotationPatch.cs → Plugin.cs
-- `BlockActiveMountPatch` --inherits--> `ModulePatch`  [EXTRACTED]
-  Patches/BlockActiveMountPatch.cs → Plugin.cs
+- `Plugin` --references--> `AdsWaypoint`  [EXTRACTED]
+  mods/TRL-StancesAndMobility/modded/Plugin.cs → mods/TRL-StancesAndMobility/modded/AdsWaypoint.cs
+- `Plugin` --references--> `StanceConfig`  [EXTRACTED]
+  mods/TRL-StancesAndMobility/modded/Plugin.cs → mods/TRL-StancesAndMobility/modded/StanceConfig.cs
+- `Plugin` --references--> `Stance`  [EXTRACTED]
+  mods/TRL-StancesAndMobility/modded/Plugin.cs → mods/TRL-StancesAndMobility/modded/StanceManager.cs
 
 ## Import Cycles
 - None detected.
 
-## Communities (38 total, 1 thin omitted)
+## Communities (52 total, 9 thin omitted)
 
-### Community 0 - "Community 0"
-Cohesion: 0.07
-Nodes (17): GameWorld, KeyCode, List, CameraRotationMod, bool, ConfigEntry, FieldInfo, FirearmController (+9 more)
-
-### Community 1 - "Community 1"
+### Community 0 - "StanceManager"
 Cohesion: 0.06
-Nodes (24): ApplyProne, BaseUnityPlugin, ConfigurationManagerAttributes, EventArgs, MethodImpl, MethodInfo, ModSpeed, Multiplier (+16 more)
+Nodes (25): GameWorld, Player, SnapFireTriggerPatch, FirearmController, MethodBase, PatchPrefix, Stance, Default (+17 more)
 
-### Community 2 - "Community 2"
-Cohesion: 0.07
-Nodes (24): AmmoItemClass, ChamberWeaponClass, ECommand, FirearmsAnimator, GamePlayerOwner, CameraRotationMod.Patches, Action, bool (+16 more)
-
-### Community 3 - "Community 3"
-Cohesion: 0.09
-Nodes (20): Callback, GClass2015, GClass2050, MagazineItemClass, ActionStanceCheckChamberPatch, ActionStanceCheckFireModePatch, ActionStanceExamineWeaponPatch, ActionStanceOnIdlePatch (+12 more)
-
-### Community 4 - "Community 4"
+### Community 1 - "ApplyComplexRotationPatch"
 Cohesion: 0.06
-Nodes (21): CameraBobbingScript, CameraRotationMod, MonoBehaviour, CameraRotationMod.Networking, AdsWaypoint, bool, int, PlayerBones (+13 more)
+Nodes (27): AdsWaypoint, Active, Channel, ObservedStanceAnimator, AdsWaypoint, PlayerBones, TransitionMetrics, TransitionSpeedTracker (+19 more)
 
-### Community 5 - "Community 5"
+### Community 2 - "ManualChamberingPatches.cs"
+Cohesion: 0.05
+Nodes (28): ChamberCheckModelCleanupPatch, CheckChamberArmPatch, DryFireFeedbackPatch, HoldOpenInstallMagInsertedPatch, HoldOpenReloadMagInsertedPatch, InstallMagChamberPatch, InstallMagInsertedPatch, InstallMagResetPatch (+20 more)
+
+### Community 3 - "PassiveMountUI"
+Cohesion: 0.06
+Nodes (26): EBracingDir, GameObject, Image, EBracingDir, Left, None, Right, Top (+18 more)
+
+### Community 4 - "FikaSyncManager"
 Cohesion: 0.10
-Nodes (16): ApplyComplexRotationPatch, CameraRotationMod.Patches, AdsWaypoint, bool, FieldInfo, float, int, MethodBase (+8 more)
+Nodes (15): CameraRotationMod.Networking, FikaNetworkManagerCreatedEvent, IFikaNetworkManager, INetSerializable, FikaSyncManager, Exception, ManualLogSource, ProneRunSpeedSyncPacket (+7 more)
 
-### Community 6 - "Community 6"
-Cohesion: 0.15
-Nodes (10): AudioClip, AudioSource, IEnumerator, CameraRotationMod.Patches, Action, bool, MethodBase, PatchPostfix (+2 more)
+### Community 5 - "HoldBreathPatch"
+Cohesion: 0.08
+Nodes (17): AudioClip, AudioSource, Coroutine, HoldBreathPatch, Action, IEnumerator, MethodBase, PatchPostfix (+9 more)
 
-### Community 7 - "Community 7"
-Cohesion: 0.22
-Nodes (9): Channel, CameraRotationMod, bool, float, int, Stance, string, Vector3 (+1 more)
+### Community 6 - "StaminaScenario"
+Cohesion: 0.08
+Nodes (25): StaminaController, ControllingHands, Current, CurrentLabel, StaminaScenario, ActiveAds, ActiveHoldBreath, ActiveStance0 (+17 more)
 
-### Community 8 - "Community 8"
-Cohesion: 0.12
-Nodes (12): EftBattleUIScreen, GameObject, Image, BattleUIScreenPatch, CameraRotationMod, float, MethodBase, PatchPostfix (+4 more)
+### Community 7 - "ProneRunSpeedDriverPatch"
+Cohesion: 0.11
+Nodes (11): ProneRunMaxSpeedPatch, ProneRunSpeedDriverPatch, ProneRunSprintIntent, Action, BasePhysicalClass, MethodBase, MovementContext, PatchPostfix (+3 more)
 
-### Community 9 - "Community 9"
-Cohesion: 0.15
-Nodes (12): ApplySimpleRotationPatch, CameraRotationMod.Patches, bool, FieldInfo, float, int, MethodBase, PatchPostfix (+4 more)
+### Community 8 - "CameraRotationMod.Patches"
+Cohesion: 0.08
+Nodes (13): CameraRotationMod.Patches, ChamberCheckAmmoPatch, MethodBase, LocaleClassReloadPatch, MethodBase, ObservedStanceShiftPatch, MethodBase, PhysicalInertiaPatch (+5 more)
 
-### Community 10 - "Community 10"
+### Community 9 - "PatchPostfix"
 Cohesion: 0.16
-Nodes (8): CameraRotationMod.Patches, MethodBase, PatchPostfix, PatchPrefix, Player, MovementContextSpeedPatch, MovementContextSprintSpeedPatch, PlayerChangeSpeedPatch
+Nodes (6): GClass2013, InstallMagOperationClass, InstallMagResultClass, Callback, PatchPostfix, ReloadWeaponClass
 
-### Community 11 - "Community 11"
-Cohesion: 0.20
-Nodes (7): AdsSpeedCompressionPatch, CameraRotationMod.Patches, FieldInfo, float, MethodBase, PatchPostfix, ProceduralWeaponAnimation
+### Community 10 - "Plugin"
+Cohesion: 0.10
+Nodes (19): BaseUnityPlugin, Plugin, ConfigReady, FirearmControllerSetTrigger, Instance, IsFikaInstalled, KeepSlideOpenOn, ManualBoltOn (+11 more)
 
-### Community 12 - "Community 12"
-Cohesion: 0.21
-Nodes (8): CameraRotationMod, bool, ConfigEntry, FieldInfo, Func, Player, StaminaController, StaminaScenario
+### Community 11 - "PatchPrefix"
+Cohesion: 0.10
+Nodes (8): ChamberWeaponClass, FirearmsAnimator, DeferChamberFeedScopePatch, ManualBoltHideAllowCyclePatch, Action, PatchPrefix, RechamberOperationClass, RevolverFireOperationClass
 
-### Community 13 - "Community 13"
+### Community 12 - ".EnableEverything"
+Cohesion: 0.10
+Nodes (12): OxygenUI, ForceMalfunctionPatch, MethodBase, ChamberUnloadModelCleanupPatch, DeferChamberFeedPopPatch, IdleStartEventPatch, ManualRevolverCamoraHoldDryPatch, PayFeedOnNaturalFireEnd2Patch (+4 more)
+
+### Community 13 - "Weapon"
+Cohesion: 0.13
+Nodes (12): GClass3411, GClass3424, GInterface424, GStruct154, GStruct156, InventoryController, ItemAddress, MagazineItemClass (+4 more)
+
+### Community 14 - "GenericFireOperationClass"
+Cohesion: 0.13
+Nodes (11): AmmoItemClass, GenericFireOperationClass, FirearmController, PatchPostfix, Player, DeferredMalfunction, ManualChamberingState, PayFeedOnNaturalFireEndPatch (+3 more)
+
+### Community 15 - "Player"
+Cohesion: 0.18
+Nodes (7): ClientBoltOpClass, DefaultWeaponOpClass, MalfunctionDeferral, ManualBoltHoldReleasePatch, ManualChamberingPatches, FieldInfo, Player
+
+### Community 16 - "ModulePatch"
 Cohesion: 0.19
-Nodes (9): CameraRotationMod.Patches, EBracingDir, FieldInfo, FirearmController, float, MethodBase, PatchPostfix, Vector3 (+1 more)
+Nodes (10): ModulePatch, ActionStanceCheckChamberPatch, ActionStanceCheckFireModePatch, ActionStanceExamineWeaponPatch, ActionStanceOnIdlePatch, ActionStancePatch, ActionStanceReloadPatch, ActionStanceUnloadChamberPatch (+2 more)
 
-### Community 14 - "Community 14"
-Cohesion: 0.18
-Nodes (7): FikaNetworkManagerCreatedEvent, IFikaNetworkManager, CameraRotationMod.Networking, bool, ManualLogSource, FikaSyncManager, StanceSyncPacket
-
-### Community 15 - "Community 15"
-Cohesion: 0.18
-Nodes (7): CameraRotationMod.Patches, MethodBase, PatchPostfix, PatchPrefix, ProceduralWeaponAnimation, PassiveRecoilPatch, PassiveSwayPatch
-
-### Community 16 - "Community 16"
+### Community 17 - ".StartActionStance"
 Cohesion: 0.22
-Nodes (7): CameraRotationMod.Patches, bool, FirearmController, MethodBase, object, PatchPrefix, SnapFireTriggerPatch
+Nodes (9): GClass2015, GClass2050, Callback, FirearmController, MagazineItemClass, PatchPostfix, PatchPrefix, Player (+1 more)
 
-### Community 17 - "Community 17"
-Cohesion: 0.24
-Nodes (6): CameraRotationMod.Patches, GClass774, MethodBase, PatchPrefix, HandsConsumeNeutralizePatch, HandsStaminaNeutralizePatch
+### Community 18 - "ManualChamberingComponent"
+Cohesion: 0.23
+Nodes (6): DeferredMalfunction, ECommand, GamePlayerOwner, GClass2049, ManualChamberingComponent, WeaponManagerClass
 
-### Community 18 - "Community 18"
+### Community 19 - "FirearmController"
+Cohesion: 0.29
+Nodes (3): HoldOpenReload, FirearmController, Func
+
+### Community 21 - "AdsSpeedCompressionPatch"
 Cohesion: 0.20
-Nodes (9): ConfigEntryBase>, CustomHotkeyDrawerFunc, Func<object, string>, Func<string, object>, ConfigurationManagerAttributes, bool, int, object (+1 more)
+Nodes (8): AdsSpeedCompressionPatch, LastCompressed, LastNative, FieldInfo, MethodBase, PatchPostfix, ProceduralWeaponAnimation, PropertyInfo
 
-### Community 19 - "Community 19"
+### Community 22 - "ApplySimpleRotationPatch"
+Cohesion: 0.19
+Nodes (9): ApplySimpleRotationPatch, FieldInfo, MethodBase, PatchPostfix, Player, ProceduralWeaponAnimation, Quaternion, TransitionSpeedTracker (+1 more)
+
+### Community 23 - ".Postfix"
+Cohesion: 0.18
+Nodes (6): ConfigFile, LocaleUtils, Dictionary, PatchPostfix, Task, TranslationUpdater
+
+### Community 24 - "CrouchRunMaxSpeedPatch"
+Cohesion: 0.22
+Nodes (5): CrouchRunEnableSprintPatch, CrouchRunMaxSpeedPatch, SprintStateEnableSprintSyncPatch, Action, MethodBase
+
+### Community 25 - "MovementContextSpeedPatch"
 Cohesion: 0.24
-Nodes (5): CameraRotationMod.Patches, MethodBase, PatchPostfix, GameWorldOnDestroyPatch, GameWorldOnGameStartedPatch
+Nodes (5): MovementContextSpeedPatch, MovementContextSprintSpeedPatch, PlayerChangeSpeedPatch, MethodBase, PatchPostfix
 
-### Community 20 - "Community 20"
+### Community 26 - "PassiveRecoilPatch"
+Cohesion: 0.20
+Nodes (6): PassiveRecoilPatch, PassiveSwayPatch, MethodBase, PatchPostfix, PatchPrefix, ProceduralWeaponAnimation
+
+### Community 27 - "CameraRotationMod"
 Cohesion: 0.22
-Nodes (6): EPointOfView, CameraRotationMod.Patches, MethodBase, PatchPostfix, PlayerBones, ObservedStanceShiftPatch
+Nodes (4): AdsSpeedDebugUI, GUIStyle, CameraRotationMod, HandsStateGuard
 
-### Community 21 - "Community 21"
+### Community 28 - ".BindStance"
+Cohesion: 0.20
+Nodes (8): ApplyProne, ModSpeed, Multiplier, Section, SnapOnFire, StaminaMultiplier, StanceConfig, ConfigEntry
+
+### Community 29 - ".Postfix"
 Cohesion: 0.22
-Nodes (6): CameraRotationMod.Patches, bool, MethodBase, PatchPostfix, LocaleClassReloadPatch, Task
+Nodes (6): EMalfunctionSource, ForcedMalfunctionDebug, EMalfunctionState, FirearmController, PatchPostfix, Player
 
-### Community 22 - "Community 22"
-Cohesion: 0.22
-Nodes (6): CameraRotationMod.Patches, FieldInfo, MethodBase, PatchPostfix, PlayerSpringPatch, PlayerSpring
+### Community 30 - "HandsConsumeNeutralizePatch"
+Cohesion: 0.27
+Nodes (5): HandsConsumeNeutralizePatch, HandsStaminaNeutralizePatch, GClass774, MethodBase, PatchPrefix
 
-### Community 23 - "Community 23"
+### Community 31 - "MonoBehaviour"
+Cohesion: 0.28
+Nodes (6): MonoBehaviour, ProneRunDebugUI, GUIStyle, MovementContext, Player, StringBuilder
+
+### Community 32 - ".Prefix"
 Cohesion: 0.25
-Nodes (5): AdsWaypoint, CameraRotationMod, bool, float, Stance
+Nodes (6): MovementContext, PatchPostfix, PatchPrefix, Player, RunStateClass, SprintStateClass
 
-### Community 24 - "Community 24"
-Cohesion: 0.25
-Nodes (5): BasePhysicalClass, CameraRotationMod.Patches, MethodBase, PatchPostfix, PhysicalInertiaPatch
-
-### Community 25 - "Community 25"
-Cohesion: 0.25
-Nodes (4): CameraRotationMod, EBracingDir, float, PassiveMountState
-
-### Community 26 - "Community 26"
-Cohesion: 0.25
-Nodes (5): BlockActiveMountPatch, CameraRotationMod.Patches, MethodBase, PatchPrefix, Player
-
-### Community 27 - "Community 27"
+### Community 33 - "ConfigurationManagerAttributes"
 Cohesion: 0.29
-Nodes (4): CameraRotationMod, Dictionary, string, LocaleUtils
+Nodes (5): ConfigEntryBase&gt;, CustomHotkeyDrawerFunc, ConfigEntry, ConfigurationManagerAttributes, Func
 
-### Community 28 - "Community 28"
+### Community 34 - "OxygenUI"
+Cohesion: 0.32
+Nodes (4): CameraRotationMod.UI, Texture2D, OxygenUI, GUIStyle
+
+### Community 36 - "SpeedLimitDebugUI"
+Cohesion: 0.36
+Nodes (5): SpeedLimitDebugUI, ESpeedLimit, GUIStyle, MovementContext, StringBuilder
+
+### Community 37 - "BlockActiveMountPatch"
 Cohesion: 0.29
-Nodes (4): CameraRotationMod, bool, int, TransitionSpeedTracker
+Nodes (4): BlockActiveMountPatch, MethodBase, PatchPrefix, Player
 
-### Community 29 - "Community 29"
-Cohesion: 0.33
-Nodes (4): GInterface424, GStruct154, Player, TestCompile
+### Community 38 - "PlayerSpringPatch"
+Cohesion: 0.29
+Nodes (4): PlayerSpringPatch, MethodBase, PatchPostfix, PlayerSpring
 
-### Community 30 - "Community 30"
-Cohesion: 0.33
-Nodes (5): NetDataReader, NetDataWriter, CameraRotationMod.Networking, Deserialize(), Serialize()
-
-### Community 31 - "Community 31"
-Cohesion: 0.33
-Nodes (3): CameraRotationMod, Vector3, SpringMath
-
-### Community 32 - "Community 32"
+### Community 39 - "GameWorldOnDestroyPatch"
 Cohesion: 0.40
-Nodes (3): ConfigFile, CameraRotationMod, TranslationUpdater
+Nodes (3): GameWorldOnDestroyPatch, GameWorldOnGameStartedPatch, MethodBase
 
-### Community 33 - "Community 33"
+### Community 40 - "ThrottledLog"
+Cohesion: 0.33
+Nodes (4): ThrottledLog, Exception, HashSet, Type
+
+### Community 41 - ".Postfix"
 Cohesion: 0.40
-Nodes (3): CameraRotationMod, bool, StanceStaminaState
+Nodes (4): EPointOfView, ObservedStanceAnimator, PatchPostfix, PlayerBones
 
-### Community 34 - "Community 34"
+### Community 42 - ".Prefix"
+Cohesion: 0.40
+Nodes (4): MovementState, PatchPrefix, Player, Vector3
+
+### Community 44 - "Plugin.cs"
 Cohesion: 0.50
-Nodes (3): CameraRotationMod, ConfigEntry, StanceConfig
-
-### Community 37 - "Community 37"
-Cohesion: 0.22
-Nodes (6): CameraRotationMod.Patches, ChamberCheckAmmoPatch, bool, FirearmController, MethodBase, PatchPostfix
+Nodes (3): ScrollMode, Cycle, Linear
 
 ## Knowledge Gaps
-- **204 isolated node(s):** `CameraRotationMod`, `bool`, `float`, `Stance`, `CameraRotationMod` (+199 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **51 isolated node(s):** `Active`, `netstandard2.1`, `Microsoft.NET.Sdk`, `None`, `Top` (+46 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 219 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ModulePatch` connect `Community 3` to `Community 2`, `Community 5`, `Community 37`, `Community 6`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 13`, `Community 15`, `Community 16`, `Community 17`, `Community 19`, `Community 20`, `Community 21`, `Community 22`, `Community 24`, `Community 26`?**
-  _High betweenness centrality (0.406) - this node is a cross-community bridge._
-- **Why does `Plugin` connect `Community 1` to `Community 3`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
-- **Why does `ManualChamberingComponent` connect `Community 2` to `Community 4`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
-- **What connects `CameraRotationMod`, `bool`, `float` to the rest of the system?**
-  _204 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.06526806526806526 - nodes in this community are weakly interconnected._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06161616161616162 - nodes in this community are weakly interconnected._
-- **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.07179487179487179 - nodes in this community are weakly interconnected._
+- **Why does `Plugin` connect `Plugin` to `StanceManager`, `ApplyComplexRotationPatch`, `ConfigurationManagerAttributes`, `.BindAllConfig`, `HoldBreathPatch`, `Plugin.cs`, `.EnableEverything`, `.OnStanceConfigChanged`, `.SafeEnable`, `.InitFikaSync`, `.BindStance`?**
+  _High betweenness centrality (0.164) - this node is a cross-community bridge._
+- **Why does `CameraRotationMod.Patches` connect `CameraRotationMod.Patches` to `StanceManager`, `ApplyComplexRotationPatch`, `ManualChamberingPatches.cs`, `PassiveMountUI`, `FikaSyncManager`, `HoldBreathPatch`, `.EnableEverything`, `ModulePatch`, `ApplySimpleRotationPatch`, `CrouchRunMaxSpeedPatch`, `MovementContextSpeedPatch`, `PassiveRecoilPatch`, `CameraRotationMod`, `.Postfix`, `HandsConsumeNeutralizePatch`, `BlockActiveMountPatch`, `PlayerSpringPatch`, `GameWorldOnDestroyPatch`, `Plugin.cs`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Why does `StanceManager` connect `StanceManager` to `.BindAllConfig`, `HoldBreathPatch`, `.OnStanceConfigChanged`, `.StartActionStance`, `CameraRotationMod`?**
+  _High betweenness centrality (0.095) - this node is a cross-community bridge._
+- **What connects `Active`, `netstandard2.1`, `Microsoft.NET.Sdk` to the rest of the system?**
+  _51 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `StanceManager` be split into smaller, more focused modules?**
+  _Cohesion score 0.056049213943950786 - nodes in this community are weakly interconnected._
+- **Should `ApplyComplexRotationPatch` be split into smaller, more focused modules?**
+  _Cohesion score 0.05827067669172932 - nodes in this community are weakly interconnected._
+- **Should `ManualChamberingPatches.cs` be split into smaller, more focused modules?**
+  _Cohesion score 0.05137844611528822 - nodes in this community are weakly interconnected._
