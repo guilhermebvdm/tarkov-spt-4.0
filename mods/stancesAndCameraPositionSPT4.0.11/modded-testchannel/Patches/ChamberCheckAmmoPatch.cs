@@ -64,6 +64,9 @@ namespace CameraRotationMod.Patches
                 // - GetAmmoCountByLevelForFoldingMechanismWeapon (folding=true) decide "Full" com `ammoCount >=
                 //   maxAmmoCount` (sem o "-1") → com max=2 o "Full" de 1 bala vira o texto cru "1"; precisa max=1.
                 int maxAmmoCount = folding ? 1 : 2;
+                // Ciclo manual pendente: a câmara lógica já tem o próximo cartucho, mas visualmente só há o estojo
+                // deflagrado - o HUD mostra "Vazio" até o jogador puxar o ferrolho.
+                if (ManualChamberingState.IsPending(weapon)) round = null;
                 if (round != null)
                 {
                     screen.ShowAmmoDetails(1, maxAmmoCount, 2, GClass2348.Localized(round.Name), folding);

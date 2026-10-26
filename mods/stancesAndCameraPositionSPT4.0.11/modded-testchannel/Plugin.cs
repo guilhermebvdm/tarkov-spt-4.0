@@ -20,7 +20,7 @@ public enum ScrollMode
     Linear,
 }
 
-[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.25.3")]
+[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.27.1")]
 public class Plugin : BaseUnityPlugin
 {
     public static Plugin Instance { get; private set; }
@@ -248,6 +248,11 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> _ManualChamberingOnReload;
     public static ConfigEntry<bool> _EnableManualBoltAction;
     public static ConfigEntry<bool> _EnableManualPumpAction;
+    public static ConfigEntry<float> _ManualPumpHoldOffset;
+    public static ConfigEntry<bool> _KeepSlideOpenOnReload;
+    public static ConfigEntry<float> _KeepSlideOpenCutDelay;
+    public static ConfigEntry<KeyCode> _DebugForceMalfKey;
+    public static ConfigEntry<EFT.InventoryLogic.Weapon.EMalfunctionState> _DebugForceMalfType;
 
     // Weapon Inspection (Item 019 & Mag Check Delay)
     public static ConfigEntry<bool> _ShowChamberAmmoOnCheck;
@@ -338,9 +343,54 @@ public class Plugin : BaseUnityPlugin
             "Enable Manual Pump Action",
             false,
             new ConfigDescription(
-                "When enabled, firing pump-action shotguns (Remington 870, MP-133, KS-23M) will NOT pump the action automatically after firing. Pump the action manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar escopetas de bomba (Remington 870, MP-133, KS-23M) NÃO ciclará a bomba automaticamente após o disparo. Bombeie manualmente usando o comando de Chamber (Shift + T).",
+                "When enabled, firing pump-action shotguns (Remington 870, MP-133, KS-23M, Mossberg 590A1 and the Benelli M3 in pump mode) will NOT pump the action automatically after firing. Pump the action manually using the Chamber key (Shift + T).\n\nQuando ativado, disparar escopetas de bomba (Remington 870, MP-133, KS-23M) NÃO ciclará a bomba automaticamente após o disparo. Bombeie manualmente usando o comando de Chamber (Shift + T).",
                 null,
                 new ConfigurationManagerAttributes { Order = 66 }));
+
+        _ManualPumpHoldOffset = Config.Bind(
+            "Manual Chambering",
+            "Manual Pump Hold Point Offset",
+            0f,
+            new ConfigDescription(
+                "Fine-tunes WHERE the shot animation stops before the pump stroke when Manual Pump Action is on (normalized time of the fire animation, added to a per-shotgun default). Negative = stops earlier, positive = later. If the pump visibly starts moving before the hands freeze, lower it; if the recoil looks cut short, raise it.\n\nAjusta ONDE a animação de tiro para antes do bombeamento quando o Manual Pump Action está ligado (tempo normalizado da animação, somado a um padrão por escopeta). Negativo = para antes, positivo = para depois. Se a bomba começar a se mover antes de a mão parar, diminua; se o recuo parecer cortado, aumente.",
+                new AcceptableValueRange<float>(-0.15f, 0.15f),
+                new ConfigurationManagerAttributes { Order = 64 }));
+
+        _KeepSlideOpenOnReload = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open On Reload",
+            true,
+            new ConfigDescription(
+                "When a weapon with a bolt catch is locked open after the last shot, reloading does NOT close the slide: it stays back until you release it with the Chamber key (Shift + T). Experimental - needs Manual Chambering On Reload. Turn off to restore the old behaviour (the slide closes on reload).\n\nQuando uma arma com trava de ferrolho está travada aberta após o último tiro, recarregar NÃO fecha a capa: ela fica para trás até você soltá-la com o comando de Chamber (Shift + T). Experimental - precisa do Manual Chambering On Reload. Desligue para voltar ao comportamento antigo (a capa fecha na recarga).",
+                null,
+                new ConfigurationManagerAttributes { Order = 63 }));
+
+        _KeepSlideOpenCutDelay = Config.Bind(
+            "Manual Chambering",
+            "Keep Slide Open: Delay After Mag Inserted (s)",
+            0.30f,
+            new ConfigDescription(
+                "Seconds AFTER the magazine seats (each weapon's own animation event) before the reload animation is cut and the hands go back to idle with the slide still open. Too low = cut while the hand is still pushing the magazine; too high = the hands freeze at the end of the reload. Tune per feel.\n\nSegundos DEPOIS de o carregador assentar (evento da animação de cada arma) até a animação de recarga ser cortada e as mãos voltarem ao idle com a capa ainda aberta. Muito baixo = corta com a mão ainda empurrando o carregador; muito alto = as mãos congelam no fim da recarga. Ajuste pela sensação.",
+                new AcceptableValueRange<float>(0f, 1.5f),
+                new ConfigurationManagerAttributes { Order = 62 }));
+
+        _DebugForceMalfKey = Config.Bind(
+            "Manual Chambering",
+            "Debug: Force Malfunction Key",
+            KeyCode.Insert,
+            new ConfigDescription(
+                "TEST ONLY. Press in raid to toggle 'force a malfunction on every shot' (type set below), so you can test the deferred malfunction without waiting for RNG. Turns itself off at raid end.\n\nSOMENTE TESTE. Aperte em raid para ligar/desligar 'forçar pane em todo tiro' (tipo definido abaixo), para testar a pane adiada sem esperar o RNG. Desliga sozinho no fim da raid.",
+                null,
+                new ConfigurationManagerAttributes { Order = 3 }));
+
+        _DebugForceMalfType = Config.Bind(
+            "Manual Chambering",
+            "Debug: Forced Malfunction Type",
+            EFT.InventoryLogic.Weapon.EMalfunctionState.Jam,
+            new ConfigDescription(
+                "TEST ONLY. Which malfunction the debug key forces: Jam (stuck casing), SoftSlide, HardSlide, Feed (failure to feed) or Misfire. Not every type makes sense for every weapon.\n\nSOMENTE TESTE. Qual pane a tecla de debug força: Jam (estojo preso), SoftSlide, HardSlide, Feed (falha de alimentação) ou Misfire. Nem todo tipo faz sentido para toda arma.",
+                null,
+                new ConfigurationManagerAttributes { Order = 2 }));
 
         // ========================================
         // WEAPON INSPECTION (Item 019)
@@ -1524,6 +1574,18 @@ public class Plugin : BaseUnityPlugin
         SafeEnable("ReloadResetPatch", () => new Patches.ReloadResetPatch());
         SafeEnable("ManualBoltActionPatch", () => new Patches.ManualBoltActionPatch());
         SafeEnable("ManualBoltActionStartPatch", () => new Patches.ManualBoltActionStartPatch());
+        SafeEnable("ManualBoltHoldReleasePatch", () => new Patches.ManualBoltHoldReleasePatch());
+        SafeEnable("ManualBoltHideAllowCyclePatch", () => new Patches.ManualBoltHideAllowCyclePatch());
+        SafeEnable("ManualMalfunctionDeferPatch", () => new Patches.ManualMalfunctionDeferPatch());
+        SafeEnable("ManualMalfunctionExamineDeferPatch", () => new Patches.ManualMalfunctionExamineDeferPatch());
+        SafeEnable("PendingCycleShellEjectPatch", () => new Patches.PendingCycleShellEjectPatch());
+        SafeEnable("DeferChamberFeedScopePatch", () => new Patches.DeferChamberFeedScopePatch());
+        SafeEnable("DeferChamberFeedPopPatch", () => new Patches.DeferChamberFeedPopPatch());
+        SafeEnable("PayFeedOnNaturalFireEndPatch", () => new Patches.PayFeedOnNaturalFireEndPatch());
+        SafeEnable("PayFeedOnNaturalFireEnd2Patch", () => new Patches.PayFeedOnNaturalFireEnd2Patch());
+        SafeEnable("PendingCycleFeedPatch", () => new Patches.PendingCycleFeedPatch());
+        SafeEnable("HoldOpenReloadMagInsertedPatch", () => new Patches.HoldOpenReloadMagInsertedPatch());
+        SafeEnable("ForceMalfunctionPatch", () => new Patches.ForceMalfunctionPatch()); // debug
         SafeEnable("ManualBoltActionNetPatch", () => new Patches.ManualBoltActionNetPatch());
         SafeEnable("ManualChamberingInputPatch", () => new Patches.ManualChamberingInputPatch());
         SafeEnable("ChamberCheckModelCleanupPatch", () => new Patches.ChamberCheckModelCleanupPatch());
@@ -1531,6 +1593,9 @@ public class Plugin : BaseUnityPlugin
         SafeEnable("WeaponBoltActionGetterPatch", () => new Patches.WeaponBoltActionGetterPatch());
         SafeEnable("DryFireFeedbackPatch", () => new Patches.DryFireFeedbackPatch());
         SafeEnable("CheckChamberArmPatch", () => new Patches.CheckChamberArmPatch());
+        SafeEnable("SwapDiagnosticPatch", () => new Patches.SwapDiagnosticPatch()); // temporário: bug mãos travadas
+        SafeEnable("FireCycleDiagFirePatch", () => new Patches.FireCycleDiagFirePatch()); // temporário: pumps automáticas
+        SafeEnable("FireCycleDiagEjectPatch", () => new Patches.FireCycleDiagEjectPatch()); // temporário: pumps automáticas
         SafeEnable("RechamberOperationEmptyMagFixPatch", () => new Patches.RechamberOperationEmptyMagFixPatch());
         SafeEnable("InstallMagChamberPatch", () => new Patches.InstallMagChamberPatch());
         SafeEnable("InstallMagStartPatch", () => new Patches.InstallMagStartPatch());
@@ -1684,6 +1749,8 @@ public class Plugin : BaseUnityPlugin
         // delegate POR FRAME (7 por frame, um deles capturando `this`) — trocaria um bug por lixo de GC no
         // caminho mais quente do mod. Verbosidade aqui é o preço de zero alocação.
         try { StanceManager.Update(); }                    catch (Exception ex) { ThrottledLog.Error("Update/Stance", ex); }
+        try { Patches.ForcedMalfunctionDebug.Tick(); }     catch (Exception ex) { ThrottledLog.Error("Update/ForceMalf", ex); }          // debug
+        try { Patches.HoldOpenReload.Tick(); }             catch (Exception ex) { ThrottledLog.Error("Update/HoldOpenReload", ex); }
         try { StanceManager.UpdateTacSprint(); }           catch (Exception ex) { ThrottledLog.Error("Update/TacSprint", ex); }
         try { StanceManager.TickAdsNetworkSync(); }        catch (Exception ex) { ThrottledLog.Error("Update/AdsNetworkSync", ex); }   // CR-02-02 (Fika)
         try { StaminaController.Tick(); }                  catch (Exception ex) { ThrottledLog.Error("Update/Stamina", ex); }          // item 012
