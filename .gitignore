@@ -110,3 +110,6 @@ mods/*/modded-bkcp/
 
 # il-index cache (scripts/il-index) — per-machine, keyed by DLL path/size/mtime; rebuilt on demand.
 scripts/il-index/.cache/
+
+# graphify: cache de consulta/AST dentro de references/graphs (local, nao versionar)
+references/graphs/**/cache/

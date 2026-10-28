@@ -5,7 +5,8 @@
 #   bash scripts/update-graphs.sh             # all scopes (mods + references)
 #   bash scripts/update-graphs.sh <mod>       # one mod (folder name under mods/)
 #   bash scripts/update-graphs.sh <ref-id>    # one reference: eft-decompiled,
-#                                             #   fika-plugin, fika-server, fika-headless, spt-source
+#                                             #   fika-plugin, fika-server, fika-headless, spt-source,
+#                                             #   spt-bigbrain, spt-waypoints
 #
 # How it works:
 #   1. Runs `graphify update <path>` per scope (AST-only, no LLM, incremental).
@@ -92,14 +93,23 @@ matches() { [ -z "$FILTER" ] || [ "$FILTER" = "$1" ]; }
 
 RAN=0
 
-# Mods — auto-discovered by glob (no manual registration; /add-mod-repo-for-modding just works)
-for modded in mods/*/modded; do
-  [ -d "$modded" ] || continue
-  mod="$(basename "$(dirname "$modded")")"
-  if matches "$mod"; then
-    scope "mods/$mod" "$modded"
-    RAN=1
+# Mods — auto-discovered by glob (no manual registration; /add-mod-repo-for-modding just works).
+# Default fork scoped is the literal "modded/" folder. A mod that keeps several parallel
+# forks (ex.: FIKA — modded, modded-V2-instavel, modded-V4, ...) can override which one
+# counts as ITS graph by dropping a one-line mods/<mod>/.active-fork file with the fork's
+# folder name (ex.: "modded-V4"). No rename needed, no change to any other mod's behavior.
+for moddir in mods/*/; do
+  mod="$(basename "$moddir")"
+  matches "$mod" || continue
+  fork="modded"
+  if [ -f "${moddir}.active-fork" ]; then
+    override="$(tr -d '[:space:]' < "${moddir}.active-fork")"
+    [ -n "$override" ] && fork="$override"
   fi
+  path="mods/$mod/$fork"
+  [ -d "$path" ] || continue
+  scope "mods/$mod" "$path"
+  RAN=1
 done
 
 # References — fixed list (ids are stable for .mcp.json and the skill)
@@ -109,10 +119,11 @@ matches "fika-server"    && { scope "fika-server"    "references/fika-server";  
 matches "fika-headless"  && { scope "fika-headless"  "references/fika-headless";  RAN=1; }
 matches "spt-source"     && { scope "spt-source"     "references/spt-source";     RAN=1; }
 matches "spt-bigbrain"   && { scope "spt-bigbrain"   "references/spt-bigbrain";   RAN=1; }
+matches "spt-waypoints"  && { scope "spt-waypoints"  "references/SPT-Waypoints-1.8.2"; RAN=1; }
 
 if [ "$RAN" = "0" ]; then
   echo "❌ Escopo '$FILTER' não encontrado. Use um nome de mod (pasta em mods/) ou:"
-  echo "   eft-decompiled · fika-plugin · fika-server · fika-headless · spt-source · spt-bigbrain"
+  echo "   eft-decompiled · fika-plugin · fika-server · fika-headless · spt-source · spt-bigbrain · spt-waypoints"
   exit 1
 fi
 
