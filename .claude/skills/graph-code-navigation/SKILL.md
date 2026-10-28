@@ -27,6 +27,20 @@ Os grafos de código (graphify, AST/tree-sitter) vivem em `references/graphs/<es
 | String literal, nome de config, mensagem de log, valor de constante | **Grep direto** (grafo não indexa conteúdo de linha) |
 | Confirmar assinatura/fórmula/linha exata | **Read no arquivo** (sempre, após o grafo apontar) |
 | "O que é este `GClassNNNN`/`GStructNNNN`?" (nome ofuscado → conceito) | **tabela de deofuscação** (`docs/files-from-4.1/consolidated-mappings.txt`, grep `^GClass680 -> `) — aid, cobre só tipos |
+| Callers/callees **exatos** de método com nome repetido (`Update`, `ManualUpdate`, `method_N`), ou chamada mod → EFT | **il-index** (`callers` / `callees`, §2.1) |
+| Todos os overrides de um virtual, quem escreve um campo, `+=` sem `-=`, o que um mod usa do EFT | **il-index** (`overrides` / `field` / `events` / `cross`) |
+
+### 2.1 Grafo = orientação; il-index = chamadas exatas
+
+O grafo liga chamadas **por nome** a partir do fonte — em nomes repetidos ele perde arestas (ex.: `BotOwner.UpdateManual` chama 27 subsistemas, o grafo mostra 10 e não mostra o chamador). O [`scripts/il-index`](../../../scripts/il-index/README.md) lê o IL das DLLs (Assembly-CSharp + SAIN, BigBrain, ORBIT, UNTAR, MoreBotsAPI, ICM; `--add` para outras) e resolve cada chamada para o método exato, entre assemblies. Fluxo: **grafo** para achar a área/candidatos → **il-index** para a lista exata de callers/callees/overrides → **Read** no `.cs` para provar.
+
+```bash
+bash scripts/il-index.sh callers EFT.BotOwner::UpdateManual --depth 3
+bash scripts/il-index.sh overrides 'AICoreLayerClass`1::ShallUseNow'      # receita AP-03 completa, inclusive mods
+bash scripts/il-index.sh events EFT.Player::OnPlayerDeadOrUnspawn --in bigbrain
+```
+
+Limites: `callvirt` aponta para a declaração base (use `overrides` / `callers --virtual`); destino de delegate/reflection/Harmony não aparece no IL (Grep).
 
 ## 3. Como consultar
 

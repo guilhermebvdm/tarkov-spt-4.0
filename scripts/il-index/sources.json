@@ -1,0 +1,10 @@
+{
+  "_readme": "il-index: assembly name -> source folder (repo-relative) used by `source` and `--src`. Value: a folder (any layout: files are found by their type declarations) or {\"root\": ..., \"layout\": \"eft-dump\"} for the decompiled EFT dump (path derived from the FQN, see references/eft-decompiled/types-index.json). {active-fork} = mods/<mod>/.active-fork, else modded/, else the highest modded-V<N>. Line numbers are only exact when the installed DLL was built from that source.",
+  "Assembly-CSharp": { "root": "references/eft-decompiled/Assembly-CSharp", "layout": "eft-dump" },
+  "DrakiaXYZ-BigBrain": "references/spt-bigbrain",
+  "DrakiaXYZ-Waypoints": "references/SPT-Waypoints-1.8.2",
+  "SAIN": "mods/SAIN/modded-multithread",
+  "ORBIT": "mods/ORBIT/original",
+  "TRLImmersiveCombatMedicine": "mods/TRL-ImmersiveCombatMedicine/{active-fork}",
+  "Fika.Core": "references/fika-plugin"
+}

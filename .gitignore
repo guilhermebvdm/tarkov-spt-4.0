@@ -107,3 +107,6 @@ mods/*/modded-bkcp/
 /.gemini-handoff/
 .claude/commands/gemini-handoff-spec.md
 .claude/commands/gemini-handoff-review.md
+
+# il-index cache (scripts/il-index) — per-machine, keyed by DLL path/size/mtime; rebuilt on demand.
+scripts/il-index/.cache/
