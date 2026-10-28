@@ -8,10 +8,53 @@ Memória cronológica de sessões de desenvolvimento, auditoria e manutenção t
 
 - **Versão:** 
   - `tarkin.ladders.shared.dll` $\rightarrow$ **1.0.4**
-  - `tarkin.ladders.bep.dll` $\rightarrow$ **1.0.7**
-  - `tarkin.ladders.fika.dll` $\rightarrow$ **1.1.3** (compatibilidade nativa com FIKA modded v2.3.11)
-- **Arquitetura:** Interceptação da física do jogador via `Patch_Physical` com isolamento de instância (`MainPlayer.Physical`), controle de estado via `PlayerLadderController` com restauração assíncrona defensiva de armas (`RestoreWeaponWhenReady`), ciclo de vida de cenas Release corrigido (`LaddersLoader`), rig procedural de mãos com FinalIK (`ProceduralGrip`) com alocação zero no hot path, sincronização em rede Fika nativa sem reflection (`IFikaNetworkManager.UnregisterPacket<T>()`), contenção de flags de vaulting com `try/finally` e registro estático com teardown entre raids (`Ladder.ClearRegistry()`).
-- **Documentação:** Modular completa em `docs/` (6 artigos técnicos + README + Relatórios de Auditoria 01 e 02 + Relatório de Code Review 02).
+  - `tarkin.ladders.bep.dll` $\rightarrow$ **1.0.15** (desarmamento antecipado no giro de 180° com `StateLocksInventory = false`, ancoragem anti-slide `transitionAnchorPos`, timeout seguro de 2.5s e free look automático com mouse na escada sem scroll; item 006 🟢)
+  - `tarkin.ladders.fika.dll` $\rightarrow$ **1.1.4** (compatibilidade nativa com FIKA modded v2.3.11)
+- **Arquitetura:** Interceptação da física do jogador via `Patch_Physical` com isolamento de instância (`MainPlayer.Physical`), controle de estado via `PlayerLadderController` com ancoragem ativa pós-`ApproachDone` (`transitionAnchorPos`), disparo imediato de desarmamento (`player.HideWeapon()`) no início da transição com desbloqueio explícito do inventário no `ApproachState` (`StateLocksInventory = false`), timeout seguro de 2.5s com aceleração limpa, proteção defensiva contra desconexão de mira (`ProceduralWeaponAnimation.ClearPreviousWeapon()`), redirecionamento de mouse para Free Look automático na escada (`OnPlayerInput`), recentralização via `ResetLookDirection()` em `OnDestroy()`, restauração assíncrona defensiva de armas (`RestoreWeaponWhenReady` + destruição de `EmptyHandsController` zumbi em `EnsureHandsReadyForEquip`), ciclo de vida de cenas Release corrigido (`LaddersLoader`), rig procedural de mãos com FinalIK (`ProceduralGrip`) com alocação zero no hot path, sincronização em rede Fika nativa sem reflection (`IFikaNetworkManager.UnregisterPacket<T>()`) e sem chamadas `HideWeapon`/`RevealWeapon` em `ObservedPlayerLadderController` (evitando `DropPacket` reverso), contenção de flags de vaulting com `try/finally` e registro estático com teardown entre raids (`Ladder.ClearRegistry()`).
+- **Documentação:** Modular completa em `docs/` (6 artigos técnicos + README + Relatórios de Auditoria 01 e 02 + Relatório de Code Review 02 + Backlog items `002`, `003` [🟢], `004` [🟢], `006` [🟢]).
+
+---
+
+## 2026-10-28 (GMT-3) — Sessão 6: Eliminação do Slide Inicial, Coldre no Giro e Free Look na Escada (Item 006 🟢)
+
+- **Implementação e Refinamento do Item 006 (`/code-mod`)**:
+  - **Ancoragem Ativa Anti-Slide (`transitionAnchorPos`)**: Durante o desarmamento pós-`ApproachDone`, o jogador é ativamente travado em `targetWorldPos`, zerando a velocidade de entrada e a aceleração gravitacional a cada frame em `Update()` e no laço assíncrono. Elimina completamente o slide de 5 a 10 metros na descida pelo topo.
+  - **Desarmamento durante o Giro de 180°**:
+    - Disparo de `player.HideWeapon()` adiantado para o instante 0 da transição (antes de entrar no `ApproachState`).
+    - Desbloqueio explícito de `player.MovementContext.StateLocksInventory = false` logo após o `OverrideState(approachStateClass)` — anula o lock nativo de inventário do `ApproachState` do EFT, permitindo que a animação de colocar a arma nas costas ocorra com fluidez total durante a rotação de 180° (~1.5s).
+    - Quando o personagem termina de se virar de frente para a escada, a arma já foi completamente guardada e as mãos já estão livres segurando a escada.
+  - **Watchdog Seguro e Blindagem de Miras**:
+    - Timeout defensivo estendido para 2.5s (com `FastForwardCurrentOperations()` aos 1.2s se necessário), eliminando o disparo prematuro do watchdog.
+    - Adicionado `player.ProceduralWeaponAnimation?.ClearPreviousWeapon()` com proteção try/catch antes de qualquer destruição forçada defensiva, blindando o hook do `FOVFix` contra `ArgumentOutOfRangeException`.
+  - **Free Look Automático na Escada**: Em `OnPlayerInput`, os eixos do mouse (`axes[2]/axes[3]`) são automaticamente mapeados para a rotação da cabeça (`axes[4]/axes[5]`) quando não estiver segurando o scroll. Ao sair da escada, `OnDestroy()` chama `player.ResetLookDirection()` para recentralizar a visão e restaura os eixos vanilla.
+  - **Versionamento & Build**:
+    - `tarkin.ladders.bep` atualizado para **`1.0.15`** (`Plugin.cs` e `.csproj`), compilado com 0 erros e 0 avisos em `mods/Climbable Ladders/builds/client/`.
+  - **Validação In-Game**: Validado em jogo pelo usuário (sem slide de entrada, guarda de arma casada perfeitamente durante o giro de 180°, mãos prontas sem engasgos e free look fluido pelo mouse). Item fechado como 🟢 Entregue.
+
+---
+
+## 2026-10-28 (GMT-3) — Sessão 5: Diagnóstico Forense (Item 004), Auditoria `il-index`, Correção Definitiva (Item 003) e Validação In-Game
+
+- **Validação In-Game Confirmada (Log `E:\Tarkov Red Line\BepInEx\LogOutput.log`)**:
+  - `saida=1` (`saiu-topo`): aguardou a animação de vault/subida (`espera=1.45s`), executou o ciclo `M1`..`M6` e devolveu a arma limpa (`Result=OK` em `1.01s`) sem trava.
+  - `saida=2` (`saiu-base`): concluiu imediatamente (`espera=0.00s`) com `Result=OK` em `1.01s`.
+  - Nenhuma necessidade de reset com `END` (`HandsAreNotBusy`), nenhum aviso de mão vazia e coop sincronizado perfeitamente. Item 003 marcado como 🟢 Entregue.
+- **Leitura dos Logs Coop (Host `UmbigoPreto` + Convidado `Sivan`) & Auditoria `il-index`**:
+  - Comprovado pelo observador `[Hands-Diag:Ladders]` (item 004) que todas as saídas travadas (`saida=1` do Host; `saida=1, 2, 3` do Sivan) paravam exatamente em `M2 (dispensa-inicio)` com `antigoDestruido=True op-antigo=Class1262/Finished` e **sem** emitir `op-controle-antigo=...`, provando que o `EmptyHandsController` do escalador já estava destruído (`Class1262/Finished`) **antes** da saída da escada.
+  - Via `il-index` (`Assembly-CSharp.dll`, `Fika.Core.dll`, `tarkin.ladders.fika.dll`), rastreado o único chamador que deixa `EmptyHandsController` em `Destroyed = true` / `Class1262/Finished` sem destruir o componente: `FikaPlayer.HandleDropPacket(false)`.
+  - **Causa-Raiz #1 (`ObservedPlayerLadderController.cs`)**: Introduzido em `AUD-01-02`, `ObservedPlayerLadderController.Init` e `OnDestroy` chamavam `player?.HideWeapon()` e `player.RevealWeapon()` no `ObservedPlayer` remoto. Como `ObservedPlayer` herda de `FikaPlayer` e possui o `NetId` do escalador, `HideWeapon()`/`RevealWeapon()` executavam `FikaPlayer.DropCurrentController`, enviando pela rede um `CommonPacket(Drop)` reverso com o `NetId` do próprio escalador de volta para a máquina do escalador, matando seu `EmptyHandsController` no meio da subida.
+    - Explicou também a assimetria entre Host e Convidado: no fim da `saida=1` do Host, o `observedHost` na máquina do Sivan também travou em `ProcessStatus = Scheduled` ao chamar `RevealWeapon()`, fazendo com que nas subidas seguintes do Host (`saida=2, 3`) a máquina do Sivan caísse em `Skip()` sem enviar `DropPacket` reverso. Já na máquina do Host, o `observedSivan` completava (`ProcessStatus = None`), enviando um novo `DropPacket` reverso contra o Sivan em todas as subidas (`saida=1, 2, 3`).
+  - **Causa-Raiz #2 (`PlayerLadderController.RestoreWeaponWhenReady`)**: O laço `while` rodava no mesmo frame de `OnDestroy()` antes do Animator entrar em `ClimbUp`/`Vault` (`espera=0.00s`), disparando `TrySetLastEquippedWeapon` no início de `ClimbUp`.
+- **Correções Implementadas (`/code-mod` — Item 003)**:
+  - `ObservedPlayerLadderController.cs`: Removidas as chamadas `player?.HideWeapon()` e `player.RevealWeapon()`; adicionada guarda `player != null && player.HealthController != null && player.HealthController.IsAlive` em `LateUpdate()`.
+  - `PlayerLadderController.cs`:
+    - Em `EnsureHandsReadyForEquip`: detecta `EmptyHandsController` já encerrado (`Destroyed == true` ou `CurrentHandsOperation.State == EOperationState.Finished`) e chama `player.DestroyController()`, permitindo que `Player.Process<T, R>.Execute()` vá direto para `CreateController` (`M4`).
+    - Em `RestoreWeaponWhenReady`: `yield return null` movido para antes do laço `while`, adicionada verificação de `EPlayerState.ClimbUp` / `EPlayerState.ClimbOver`, e cancelamento seguro se o jogador reentrar em escada ou já tiver equipado uma arma.
+    - Em `ForceResetToEmptyHands` e `EnsureHandsReadyForEquip`: substituído `.Where(...).ToArray()` (LINQ) por laço `for` reverso sobre `traderController.List_0`.
+  - **Versionamento & Build (`Release`)**:
+    - `tarkin.ladders.bep`: `1.0.10` $\rightarrow$ `1.0.11`.
+    - `tarkin.ladders.fika`: `1.1.3` $\rightarrow$ `1.1.4`.
+    - Compilado com **0 erros e 0 avisos** em `mods/Climbable Ladders/builds/client/`.
 
 ---
 

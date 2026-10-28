@@ -25,8 +25,11 @@ namespace tarkin.ladders.fika
         {
             this.player = GetComponent<Player>();
 
-            // ref: AUD-01-02 Oculta arma no clone remoto em 3ª pessoa
-            player?.HideWeapon();
+            // ref: 003 — NÃO chamar player.HideWeapon() em ObservedPlayer!
+            // ObservedPlayer herda de FikaPlayer (ObservedPlayer.cs:41) e usa o NetId do escalador (ObservedPlayer.cs:219).
+            // Chamar HideWeapon() nele dispara FikaPlayer.DropCurrentController (FikaPlayer.cs:1047), que envia um
+            // CommonPacket(Drop) reverso para a máquina do escalador e mata seu EmptyHandsController (Class1262/Finished).
+            // O MainPlayer do escalador já replica ProceedPacket(EmptyHands) nativamente ao entrar na escada.
 
             body = new ProceduralLadderBody(player, ladder);
 
@@ -48,7 +51,8 @@ namespace tarkin.ladders.fika
 
         void LateUpdate()
         {
-            if (body == null) return;
+            if (body == null || player == null || player.HealthController == null || !player.HealthController.IsAlive)
+                return;
 
             currentVisualAngle = Mathf.SmoothDampAngle(
                 currentVisualAngle,
@@ -66,11 +70,8 @@ namespace tarkin.ladders.fika
             {
                 player.OnPlayerDead -= Player_OnPlayerDead;
 
-                // ref: AUD-01-02 Restaura arma ao sair da escada se o jogador estiver vivo
-                if (player.HealthController != null && player.HealthController.IsAlive)
-                {
-                    player.RevealWeapon();
-                }
+                // ref: 003 — NÃO chamar player.RevealWeapon() em ObservedPlayer pelo mesmo motivo de Init:
+                // o MainPlayer do escalador já replica o ProceedPacket da arma via TrySetLastEquippedWeapon().
             }
 
             body?.Dispose();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace tarkin.ladders.fika
 {
-    [BepInPlugin("com.tarkin.ladders.fika", "tarkin.ladders.fika", "1.1.3")]
+    [BepInPlugin("com.tarkin.ladders.fika", "tarkin.ladders.fika", "1.1.4")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("com.tarkin.ladders", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("com.tarkin.ladders", "1.0.7")]
