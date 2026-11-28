@@ -189,3 +189,16 @@ public static class ControllerExtensions
         return false;
     }
 }
+
+/// <summary>
+/// ref: item 002 — `?.`/`==` em C# comparam a REFERÊNCIA; um objeto Unity destruído
+/// (GameObject/Component/MonoBehaviour) continua com referência C# não-nula ("fake null")
+/// até ser coletado. Só o operador `==` SOBRECARREGADO de <see cref="Object"/> detecta esse
+/// estado corretamente — por isso a checagem precisa passar explicitamente pelo tipo estático
+/// `Object`, não por `?.` nem pelo tipo derivado.
+/// </summary>
+public static class UnityNullExtensions
+{
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsUnityNull(this Object unityObject) => unityObject == null;
+}

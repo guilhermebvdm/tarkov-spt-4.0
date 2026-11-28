@@ -42,6 +42,10 @@ public class OrbitInitPatch : ModulePatch
 /// </summary>
 public class OrbitTickPatch : ModulePatch
 {
+    // ref: item 002 — rede de segurança: no máximo 1 log a cada 10s, mesmo se a excepção
+    // repetir todo tick (evita o mesmo padrão de spam que o item 023 do FIKA causou no log).
+    private static readonly Orbit.Helpers.TimePacing _errorLogPacing = new(10f);
+
     protected override MethodBase GetTargetMethod()
     {
         return typeof(AICoreControllerClass).GetMethod(nameof(AICoreControllerClass.Update));
@@ -61,7 +65,18 @@ public class OrbitTickPatch : ModulePatch
         if (orbit == null)
             return;
 
-        orbit.Update();
+        try
+        {
+            orbit.Update();
+        }
+        catch (System.Exception e)
+        {
+            // ref: item 002 — qualquer excepção não prevista aqui antes travava a IA de TODOS
+            // os bots pro resto da raid (confirmado: 39.720 repetições ininterruptas num log
+            // real). Agora: loga (throttled) e deixa o próximo tick tentar de novo normalmente.
+            if (_errorLogPacing.Allowed())
+                Log.Error($"OrbitManager.Update() threw — pulando este tick pra não travar a IA de bots: {e}");
+        }
     }
 }
 

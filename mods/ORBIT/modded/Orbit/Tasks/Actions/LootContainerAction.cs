@@ -70,10 +70,30 @@ public class LootContainerAction(AgentData dataset, WaypointSystem waypointSyste
         }
     }
 
+    // ref: item 002 (PA-01-01 da review técnica 01) — throttle necessário: sem ele, um agente
+    // que continue corrompido logaria todo tick, reproduzindo em escala menor o mesmo padrão
+    // de stuttering por log que o item 023 do FIKA causou (8.603 linhas numa sessão).
+    private readonly TimePacing _agentErrorLogPacing = new(10f);
+
     public override void Update()
     {
         for (var i = 0; i < ActiveEntities.Count; i++)
-            UpdateAgent(ActiveEntities[i]);
+        {
+            var agent = ActiveEntities[i];
+            try
+            {
+                UpdateAgent(agent);
+            }
+            catch (System.Exception e)
+            {
+                // ref: item 002 — isola falhas por agente; um agente corrompido não deve
+                // impedir os outros de atualizar no mesmo tick. Log throttled (máx. 1 a cada
+                // 10s, por task, não por agente — caminho de erro raro, não precisa
+                // granularidade fina).
+                if (_agentErrorLogPacing.Allowed())
+                    Log.Error($"LootContainerAction.UpdateAgent({agent}) threw — pulando este agente neste tick: {e}");
+            }
+        }
     }
 
     private void UpdateAgent(Agent agent)
@@ -228,8 +248,12 @@ public class LootContainerAction(AgentData dataset, WaypointSystem waypointSyste
         {
             var m = squad.Members[i];
             if (m == null) continue;
-            var go = m.Player?.gameObject;
-            if (go == null) continue;
+            var player = m.Player;
+            // ref: item 002 — troca de `m.Player?.gameObject` (não detecta Unity "fake null",
+            // ver IsUnityNull) por checagem explícita nos dois níveis (Player e GameObject).
+            if (player.IsUnityNull()) continue;
+            var go = player.gameObject;
+            if (go.IsUnityNull()) continue;
             var handler = go.GetComponent<OrbitLootHandler>();
             var looted = handler?.Stats?.TotalGained ?? 0f;
             total += looted;
