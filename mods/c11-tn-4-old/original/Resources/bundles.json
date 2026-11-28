@@ -1,0 +1,3299 @@
+{
+  "manifest": [
+    {
+      "key": "c11_shaders.bundle",
+      "dependencyKeys": []
+    },
+
+    {
+      "key": "c11supershader.bundle",
+      "dependencyKeys": []
+    },
+
+    {
+      "key": "nvg_fusion.bundle",
+      "dependencyKeys": [
+
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "pvs22.bundle",
+      "dependencyKeys": [
+
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "shaders",
+        "c11_shaders.bundle",
+
+        "assets/systems/effects/opticsight/opticsightsmasks.bundle"
+
+      ]
+    },
+
+    {
+      "key": "holosundnv.bundle",
+      "dependencyKeys": [
+
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "shaders",
+        "assets/systems/effects/nightvision.bundle",
+        "assets/systems/effects/nightvision/mask_nv_textures",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "textures/chimera_tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/t97_textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/sups-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/ppbizon-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/ar7-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/fcpc-loaded-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/fcpc-lite-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/cr920p-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/helmet-master-tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/tx22-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/lbt-6094-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/jpc-1-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/bt-usw-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/m203-tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/mcmillan_textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "textures/knive_tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/m5_black_tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/m5_camo_tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/ace32tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle"
+      ]
+    },
+    {
+      "key": "textures/vz58acctex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle"
+      ]
+    },
+    {
+      "key": "textures/am180tex1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/t81poly.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/am180tex2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "textures/t81parts1tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/t81parts2tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/vz58shorttex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "textures/ar18magstex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/ar18texbase.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/slickloadtex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/slicktex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/t81basetex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/ar18texparts.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle"
+      ]
+    },
+    {
+      "key": "textures/bt300texacc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/bt300texbase.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/galil31tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/galilparts.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/hkp30tex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle"
+      ]
+    },
+    {
+      "key": "textures/t81lmgcamotex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/t81lmgwoodtex.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ruger10rd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "ruger2245.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "rugerbolts.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rugerpolymergrips.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rugertp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rugerupper.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rugerwoodgrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "177magfixed.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex1.bundle"
+      ]
+    },
+    {
+      "key": "180fstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "180rs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "180slstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "am180.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/am180tex1.bundle"
+      ]
+    },
+    {
+      "key": "am180fs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "hglong.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex1.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "lbarrel.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "mag275.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex1.bundle"
+      ]
+    },
+    {
+      "key": "sbarrel.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "sightmount180.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "tommy.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/am180tex2.bundle"
+      ]
+    },
+    {
+      "key": "20rdmossy.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "30rdnormie.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "40rdnormie.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "ar18.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "textures/ar18texbase.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18aimp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18buff.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18chop.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18frontsight.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18handgrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18handguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18hgm.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "ar18mag30.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "ar18mag40.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ar18magstex.bundle"
+      ]
+    },
+    {
+      "key": "ar18muzzle.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18pgforegrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18pic.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18rearsight.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18receiver.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18smount.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18stock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18stockconnect.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar18woodhandguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+    {
+      "key": "ar1811.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/ar18texparts.bundle"
+      ]
+    },
+
+    {
+      "key": "alfaforegrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+
+
+    {
+      "key": "ace32.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/ace32tex.bundle"
+      ]
+    },
+    {
+      "key": "ace32dust.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ace32tex.bundle"
+      ]
+    },
+    {
+      "key": "ace32mlok.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ace32tex.bundle"
+      ]
+    },
+    {
+      "key": "ace32picrail.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ace32tex.bundle"
+      ]
+    },
+    {
+      "key": "acebuffer.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galilparts.bundle"
+      ]
+    },
+    {
+      "key": "acegas.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galil31tex.bundle"
+      ]
+    },
+    {
+      "key": "acehg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galil31tex.bundle"
+      ]
+    },
+    {
+      "key": "acehgpic.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galilparts.bundle"
+      ]
+    },
+    {
+      "key": "acepic.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galil31tex.bundle"
+      ]
+    },
+    {
+      "key": "acepicstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galilparts.bundle"
+      ]
+    },
+    {
+      "key": "acers.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galil31tex.bundle"
+      ]
+    },
+    {
+      "key": "acestock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galil31tex.bundle",
+        "textures/galilparts.bundle"
+      ]
+    },
+    {
+      "key": "galilace.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/galil31tex.bundle"
+      ]
+    },
+    {
+      "key": "34barrelstandard.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "34barrelthreaded.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "34slidereg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "aa417.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "aabarrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "aafs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "aars.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "aaslide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "cmcgoldbarrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "g17raceframe.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "shaders",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "glock17stendo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "goldcomp.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "kifs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "kirs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "kisightp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "kislide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "transpmag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+
+    {
+      "key": "amp-headset-fg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headband-peltor.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headset-pad-rubber.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headset-pad-camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headset-pad-camo-abu.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headset-pad-camo-fleck.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amp-headset-rg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amp-headset-tan.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amp-headset.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amparms-fg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amparms-rg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amparms-tan.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "amparms.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "c11bb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "c11lfdh.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtac5mounted.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtac6-dnc-black.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtac6-dnc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtac6-mcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "headset-pic-adapter.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtac6-ucp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtacaor1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtaciv-dnc-black.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtaciv-dnc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtaciv-mcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtaciv.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "comtacmulticam.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "coveraor1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "coveraor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "covercadpat.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "coverdts.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "covermcalp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "covermcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "covermct.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "covermiami.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "msa-sordins-dnc-black.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "msa-sordins-dnc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "msa-sordins-mcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "msa-sordins.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscore-carbon-grey.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscore-carbon-mc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoreaor1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoreaor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscorecadpat.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscorecadpattw.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscorednc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoredncblack.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoregb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoremcalp.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "opscoremcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "raclink.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "skull-mcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "skullmiami.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "twunity.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vegaor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vegmcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vlite-blue.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vlite-green.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vlite-ir.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "vlite-red.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/helmet-master-tex.bundle"
+      ]
+    },
+    {
+      "key": "hkp30.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "hkp30l.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30barrel.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30barrelthr.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30comp.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "shaders",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30fs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30lbarrel.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30lregslide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30regslide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30rmr.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30rmrplate.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30rs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p30stendo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p3015rd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "p3027rd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/hkp30tex.bundle"
+      ]
+    },
+    {
+      "key": "119tropic.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "fcpcaor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/fcpc-loaded-textures.bundle"
+      ]
+    },
+    {
+      "key": "slickstermc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/slicktex.bundle"
+
+      ]
+    },
+    {
+      "key": "fcpc-lite.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/fcpc-lite-textures.bundle"
+      ]
+    },
+    {
+      "key": "slickstermcl.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/slickloadtex.bundle"
+
+
+      ]
+    },
+    {
+      "key": "ppshbuffer.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppshchop.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppshhandguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppshscope.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppshtacstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppshthread.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+
+
+    {
+      "key": "deltapointmicroglock.bundle",
+      "dependencyKeys": [
+        "assets/content/textures/holemanager/round_spec_mask.bundle",
+        "assets/systems/effects/collimator.bundle",
+        "c11supershader.bundle",
+        "c11_shaders.bundle",
+
+        "shaders"
+      ]
+    },
+    {
+      "key": "vzor4.bundle",
+      "dependencyKeys": [
+        "assets/content/textures/holemanager/glow_particle_bright.bundle",
+        "assets/content/textures/holemanager/round_spec_mask.bundle",
+        "assets/systems/effects/collimator.bundle",
+        "assets/systems/effects/laserbeam/laser.bundle",
+        "assets/systems/effects/nightvision.bundle",
+        "c11supershader.bundle",
+        "c11_shaders.bundle",
+
+        "shaders"
+      ]
+    },
+    {
+      "key": "vzorremote.bundle",
+      "dependencyKeys": [
+        "c11supershader.bundle"
+      ]
+    },
+    {
+      "key": "bt300.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/bt300texbase.bundle"
+      ]
+    },
+    {
+      "key": "sprbarrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprcheek.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprgrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprmag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprrails.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "sprsup.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt300texacc.bundle"
+      ]
+    },
+    {
+      "key": "jmacss8.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/galilparts.bundle"
+      ]
+    },
+    {
+      "key": "camotophg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "carryhandlebeech.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "carryhandlecamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "dovetaillmg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81poly.bundle"
+      ]
+    },
+    {
+      "key": "dustcamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "dusthd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "fscamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "fshd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "lhgbeech.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "lmgbipod.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81lmgwoodtex.bundle"
+
+      ]
+    },
+    {
+      "key": "lmgbipodtest.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "lmghgcamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "lmgstockbeech.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "lmgstockcamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "pgbeech.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "pgcamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "t81.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81basetex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81acr.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts2tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81buffer.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts2tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81drum.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "t81dust.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81fhg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81gas.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81gl.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81lmg.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "t81lmgbeech.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "t81mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81mag5.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81moe.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81poly.bundle"
+      ]
+    },
+    {
+      "key": "t81pg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81sigm.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts2tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81stock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81thg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts1tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81zenit.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts2tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t81zhuk.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81poly.bundle"
+      ]
+    },
+    {
+      "key": "t81zmoung.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81parts2tex.bundle"
+
+      ]
+    },
+    {
+      "key": "t811913.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/t81poly.bundle"
+      ]
+    },
+    {
+      "key": "thgbeech.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+    {
+      "key": "threadpcamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgcamotex.bundle"
+      ]
+    },
+    {
+      "key": "tphd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "c11supershader.bundle",
+        "textures/t81lmgwoodtex.bundle"
+      ]
+    },
+
+    {
+      "key": "10barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "13barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "20barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "drummy.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100bipod.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100boxmag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100foregrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100rec.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100rs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "u100stock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "illpromag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "dam22.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "mfmdblk.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "mfmdfde.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "10dollar.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "avro.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "bison.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "cobrachicken.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "greatone.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "hockeyskate.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rcmpcar.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "shorthandguardlower.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "shorthandguardtop.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vz58main.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vz58short.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzbayonet.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzdust.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzfoldingstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzlowerhandguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzmag30.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzmuzzle.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzpistolgrip.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzstockfold.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzupperhandguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "vzwoodstock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "tims.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "vz58556.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "556mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58shorttex.bundle"
+      ]
+    },
+    {
+      "key": "sks_d.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "vzultimak.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58threaded.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58threaded_ar.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58threaded_308.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58_1913.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58buffer.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58zhuk.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "vz58zhuk_hg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/vz58acctex.bundle"
+      ]
+    },
+    {
+      "key": "aero-m5-lower-camo.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "aero-m5-lower.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_135_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_135_barrel_camo.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_cmag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_pmag_camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_troy_hg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "ar10_troy_hg_camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "hogue_grip_camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "m5_charging.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "m5_charging_camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "m5upper.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "m5uppercamo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "chimera.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/chimera_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "chimera_mc.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/chimera_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "chimera_mca.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/chimera_tex.bundle"
+      ]
+    },
+    {
+      "key": "dtnvs.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "anpvs5a.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "magpul_sls_camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "saker_762.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/m5_black_tex.bundle"
+      ]
+    },
+    {
+      "key": "saker_762_camo.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/m5_camo_tex.bundle"
+      ]
+    },
+    {
+      "key": "22lr_ar15.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+
+      ]
+    },
+    {
+      "key": "cs5_308_container.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_handguard.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_muzzle.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_pic_mount.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_stock.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+    {
+      "key": "cs5_suppressor.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/mcmillan_textures.bundle"
+      ]
+    },
+
+    {
+      "key": "karambit.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "karambit_mcb.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "fixed_cod.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "short_knife.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "skeleton_knife.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "gbrs_g10.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "textures/knive_tex.bundle"
+
+      ]
+    },
+    {
+      "key": "m203.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "textures/m203-tex.bundle"
+      ]
+    },
+    {
+      "key": "bt-usw.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "usw-barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "usw-mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "usw-rds.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "usw-sightmount.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "usw-slide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/bt-usw-textures.bundle"
+      ]
+    },
+    {
+      "key": "ruger-rimfire-22.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rr-barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "rr-muzzle-device.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "bx-25.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "bx-25-camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rr-10rd-mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rr-pic-mount.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rr-stock-black.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "rr-stock-camo.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "lbt-6094-aor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/lbt-6094-textures.bundle"
+      ]
+    },
+    {
+      "key": "lbt-6094-aor1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/lbt-6094-textures.bundle"
+      ]
+    },
+    {
+      "key": "lbt-6094-cadpat-tw.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/lbt-6094-textures.bundle"
+      ]
+    },
+    {
+      "key": "lbt-6094-cadpat-mt.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/lbt-6094-textures.bundle"
+      ]
+    },
+    {
+      "key": "jpc1-aor2.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/jpc-1-textures.bundle"
+      ]
+    },
+    {
+      "key": "jpc1-aor1.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/jpc-1-textures.bundle"
+      ]
+    },
+    {
+      "key": "jpc1-cadpat-tw.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/jpc-1-textures.bundle"
+      ]
+    },
+    {
+      "key": "jpc1-cadpat-mt.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/jpc-1-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22-mag-32rd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "textures/tx22-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "tx22-mag-17rd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22-barrel.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "shaders",
+        "assets/systems/effects/particlesystems/effects.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22-rearsight.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22-rmrplate.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "tx22-slide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/tx22-textures.bundle"
+      ]
+    },
+    {
+      "key": "ppsh-weapon.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "assets/systems/effects/heathaze/defaultheathaze.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders"
+      ]
+    },
+    {
+      "key": "cr920p-barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "cr920p-mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "cr920p-muzzle.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "cr920p-rear-sight.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "cr920p-slide.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+    {
+      "key": "cr920p-weapon.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+
+    {
+      "key": "streamlight-tlr7.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/nightvision.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/cr920p-textures.bundle"
+      ]
+    },
+    {
+      "key": "ar7_8rd_mag.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_15rd_mag.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_default_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_default_charging.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_default_stock.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_haga_buffer.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_haga_pic.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_lite_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "ar7_mid_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+
+    {
+      "key": "ar7_short_barrel.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_supp_barrel.bundle",
+      "dependencyKeys": [
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ar7_weapon.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "textures/ar7-textures.bundle",
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "ppbizon_dust.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+
+      ]
+    },
+
+    {
+      "key": "ppbizon_flash.bundle",
+      "dependencyKeys": [
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+
+      ]
+    },
+
+    {
+      "key": "ppbizon_forend.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+
+      ]
+    },
+
+    {
+      "key": "ppbizon_mag.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+
+      ]
+    },
+
+    {
+      "key": "ppbizon_mount.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+
+      ]
+    },
+
+    {
+      "key": "ppbizon_weapon.bundle",
+      "dependencyKeys": [
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "shaders",
+        "c11_shaders.bundle",
+        "textures/ppbizon-textures.bundle"
+      ]
+    },
+    {
+      "key": "textures/gorka-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "textures/crye-pants-textures.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle"
+      ]
+    },
+    {
+      "key": "gorka_arms_nwu.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "gorka_bottom_reg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "gorka_bottom_strick.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "gorka_hands_reg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "gorka_top_nwu.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "gorka_top_reg.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/gorka-textures.bundle"
+      ]
+    },
+    {
+      "key": "crye_pants_sar.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/crye-pants-textures.bundle"
+      ]
+    },
+    {
+      "key": "crye_pants_cadpat.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/crye-pants-textures.bundle"
+      ]
+    },
+    {
+      "key": "mfmd-50cal.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle"
+      ]
+    },
+    {
+      "key": "mfmd-338.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle"
+      ]
+    },
+    {
+      "key": "mfmd-308.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle"
+      ]
+    },
+    {
+      "key": "mfmd-556-sd.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle"
+      ]
+    },
+    {
+      "key": "mfmd-556-sdx.bundle",
+      "dependencyKeys": [
+        "c11_shaders.bundle",
+        "textures/sups-textures.bundle",
+        "assets/commonassets/physics/physicsmaterials.bundle"
+      ]
+    },
+
+    {
+      "key": "barrel_t97_18.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "barrel_t97_carbine.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "cheek_qbz95_tac.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "cheek_qbz95_tac_camo.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "gasblock_t97_chop.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "gasblock_t97_fixed.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "lower_qbz95.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "lower_qbz95_tac.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "lower_qbz95_tac_camo.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "lower_t97_ca.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "lower_t97_gen3.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "mount_t97_ca.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "upper_qbz95.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "upper_qbz95_tac.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "upper_qbz95_tac_camo.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "upper_t97_ca.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "upper_t97_gen3.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "c11_shaders.bundle",
+        "textures/t97_textures.bundle"
+      ]
+    },
+    {
+      "key": "weapon_t97_gen3.bundle",
+      "dependencyKeys": [
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "assets/content/audio/blendoptions/assets.bundle",
+        "assets/content/weapons/additional_hands/client_assets.bundle",
+        "assets/content/weapons/weapon_root_anim_fix.bundle",
+        "assets/systems/effects/smoke.bundle",
+        "c11_shaders.bundle",
+        "shaders",
+        "textures/t97_textures.bundle"
+      ]
+    }
+  ]
+}
