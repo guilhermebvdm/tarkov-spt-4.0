@@ -119,3 +119,6 @@ __pycache__/
 
 # Throwaway decompiled third-party code
 /scratch_*/
+
+# Decompiled mod code stays local (public repo)
+mods/**/decompiled/
