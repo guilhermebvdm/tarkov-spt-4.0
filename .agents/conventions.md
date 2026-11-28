@@ -61,6 +61,29 @@ A seção `## Histórico de Alterações` no rodapé é gerada automaticamente p
 - Para `git commit` interativo (sem `-m`), a descrição vai como `(sem mensagem)` (limitação do git: o pre-commit roda antes do editor abrir)
 - Não edite a tabela `## Histórico` manualmente — se precisar corrigir, edite após o commit
 
+## Prova e honestidade nas análises
+
+Vale para todo texto que **afirma algo sobre código ou comportamento**: reanálise, auditoria, spec técnica, review, code-review, relatório. Vale para qualquer agente (Claude, Gemini ou outro). Não se aplica ao código em si.
+
+Toda afirmação carrega um nível de certeza:
+
+| Nível | Quando usar | O que exige |
+|---|---|---|
+| ✅ Provado | Está no código ou na saída de uma ferramenta | Trecho copiado com `Arquivo.cs:N`. Se for sobre quem chama, a saída do `il-index` colada |
+| 🔶 Inferido | Conclusão tirada de fatos provados | Os fatos de onde deduz (✅) e qual passo é dedução |
+| ❓ Suposição | Sem prova disponível | O que falta para confirmar (teste em jogo, medição, ler outro arquivo) |
+
+Regras:
+
+1. **A prova é a linha que sustenta a conclusão**, não uma linha qualquer do mesmo arquivo. Se a linha citada não contém o que o texto diz, a afirmação está errada.
+2. **Afirmação negativa** ("ninguém chama X", "não existe `+=`") só vale como ✅ com o comando e a saída **inteira**. Nunca cortar com `head` ou `-m`: lista truncada produz falso "não existe".
+3. **Gravidade, impacto, frequência real e intenção do autor são 🔶 ou ❓** até alguém medir ou provar no código. "Roda a cada frame" é ✅ (chamadores); "isso causa travada" é 🔶.
+4. **Antes de chamar algo de defeito, conferir se foi decisão deliberada**: `mods/<mod>/memory/sessions.md` e `mods/<mod>/backlog/`. Registrar o que foi consultado.
+5. **Descrever o que o código faz, não o que o nome sugere.** Ler o corpo inteiro antes de escrever; nome de campo e de método engana.
+6. **"Não sei" e "não verifiquei" são respostas válidas** e preferíveis a preencher com o que parece plausível. ✅ sem citação não vale.
+
+Conferência mecânica das citações: `python -I mods/TRL-Cortex/scripts/checar_citacoes.py <doc> --fonte <pasta do código>` (a opção `--prova` exige trecho citado em método de corpo longo). Hierarquia de fontes: ver [AGENTS.md](../AGENTS.md) → "Hierarquia de evidência".
+
 ## Validação manual de headers
 
 ```bash

@@ -24,6 +24,16 @@ Sempre seguir as instruções de versionamento do [.claude/commands/compile-mod.
    - Manter todos os artefatos compilados **exclusivamente dentro da pasta do mod** (`mods/<mod>/builds/` ou `mods/<mod>/modded/bin/Release/`).
    - A proposta é trabalhar estritamente com controle de versionamento e histórico local dentro do repositório/workspace do mod.
 
+## Regras de Prova (Gemini)
+
+Regra completa em [.agents/conventions.md](.agents/conventions.md) → "Prova e honestidade nas análises". Resumo do que mais falhou em entregas anteriores:
+
+- **Copie do código, nunca de memória:** assinatura, valor de constante e trecho vêm do arquivo (`sed -n '<N>p'`) ou do `il-index source`. Texto plausível não é prova.
+- **Descreva o que o código faz, não o que o nome sugere.** Leia o corpo inteiro antes de escrever.
+- **Não atribua gravidade nem proponha correção** sem medição. "Grave", "pesado", "vazamento" são 🔶 ou ❓ até haver prova.
+- **Antes de chamar algo de defeito**, confira `memory/sessions.md` e o backlog do mod: pode ser decisão deliberada.
+- **"Não sei" é resposta válida.** Marque ❓ e diga o que falta, em vez de preencher.
+
 ## Regras de Backlog (Gemini)
 
 **Antes de escrever qualquer código** em `mods/<mod>/modded*/` (`modded/`, `modded-V2/` etc.), abra ou identifique o item correspondente em `mods/<mod>/backlog/NNN-slug/` e siga o ciclo completo descrito em [WORKFLOW.md](WORKFLOW.md) — spec funcional → spec técnica → review técnica → código → code-review → as-built. Isso vale mesmo quando o pedido do usuário for só "investiga" ou "diagnostica": um documento de diagnóstico não é licença para já implementar a correção sem passar pelo ciclo.

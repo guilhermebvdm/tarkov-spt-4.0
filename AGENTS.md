@@ -75,7 +75,7 @@ GIT_AMEND=1 git commit --amend
 
 Antes de qualquer tarefa, leia:
 1. [.agents/workspace.md](.agents/workspace.md) — contexto técnico SPT 4.0
-2. [.agents/conventions.md](.agents/conventions.md) — regras do projeto
+2. [.agents/conventions.md](.agents/conventions.md) — regras do projeto, **inclusive "Prova e honestidade nas análises"** (✅ provado / 🔶 inferido / ❓ suposição: toda afirmação sobre código leva um nível e, se ✅, a linha)
 3. [.agents/resources.md](.agents/resources.md) — onde buscar informação (wiki local, APIs, DBs, deepwiki)
 
 A pasta [wiki/spt/](wiki/spt/) é um snapshot read-only do upstream (sincronizado via `.agents/hooks/sync-wiki.sh`) — **não editar**.
