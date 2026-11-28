@@ -550,7 +550,17 @@ namespace TRLImmersiveCombatMedicine.Trauma
                 TraumaLine to = _newLines[i];
                 TraumaChangeReason mask = rec.PendingReasons[i];
                 rec.PendingReasons[i] = TraumaChangeReason.None; // zerada após consolidar (mesmo sem diff)
-                if (from == to) continue;
+                if (from == to)
+                {
+                    // Fratura NOVA numa perna que já estava na mesma linha (ex.: perna zerada → N1, depois quebra):
+                    // a linha não muda, mas a queda única de 1 perna quebrada ainda é devida.
+                    if (!establishing && region == TraumaRegion.Legs && brokenLegs == 1 && !pk && to != TraumaLine.None
+                        && (brokenLegs > rec.LastBrokenLegs || mask.HasFlag(TraumaChangeReason.FractureGained)))
+                    {
+                        TryPublishOneShot(p, TraumaOneShotKind.InvoluntaryProneOnce, to);
+                    }
+                    continue;
+                }
 
                 if (establishing) mask = TraumaChangeReason.InitialEvaluation; // não combina (doc do enum)
                 else if (mask == TraumaChangeReason.None) mask = TraumaChangeReason.Reconciliation; // diff sem evento = caminho de reconciliação

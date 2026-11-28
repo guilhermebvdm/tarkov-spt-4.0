@@ -284,7 +284,28 @@ namespace TRLImmersiveCombatMedicine.Medical
                 // do PACOTE (config do dono), nunca da config local deste processo.
                 if (packet.IsFainted)
                 {
-                    float duration = packet.DurationSeconds > 0f ? packet.DurationSeconds : 20f;
+                    // ref: item 026 — se o desmaio já terminou (duração zero ou negativa), descartar timer (não usar default arbitrário)
+                    if (packet.DurationSeconds <= 0f)
+                    {
+                        TraumaState.BlackoutTimers.Remove(packet.ProfileId);
+                        TraumaState.BlackoutStartTimes.Remove(packet.ProfileId);
+                        TraumaState.GraceTimers.Remove(packet.ProfileId);
+                        FikaBridge.UpdateFaintedList(packet.ProfileId, false);
+                        return;
+                    }
+
+                    // ref: item 026 — guard contra alvo morto no jogo nativo / FIKA
+                    var victimAlive = gameWorld.GetAlivePlayerByProfileID(packet.ProfileId);
+                    if (victimAlive != null && victimAlive.HealthController != null && !victimAlive.HealthController.IsAlive)
+                    {
+                        TraumaState.BlackoutTimers.Remove(packet.ProfileId);
+                        TraumaState.BlackoutStartTimes.Remove(packet.ProfileId);
+                        TraumaState.GraceTimers.Remove(packet.ProfileId);
+                        FikaBridge.UpdateFaintedList(packet.ProfileId, false);
+                        return;
+                    }
+
+                    float duration = packet.DurationSeconds;
                     float grace = packet.GraceSeconds > 0f ? packet.GraceSeconds : duration + 5f;
                     float now = UnityEngine.Time.time;
                     TraumaState.BlackoutTimers[packet.ProfileId] = now + duration;

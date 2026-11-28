@@ -21,7 +21,7 @@ namespace TRLImmersiveCombatMedicine
     // e os patches são dispensados em silêncio. Funcionava por acidente de ordenação até aqui.
     // Padrão já usado no repo por DiscordRaidMap e MOAR-Client.
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInPlugin("com.trl.immersivecombatmedicine", "TRL-ImmersiveCombatMedicine", "1.15.0")]
+    [BepInPlugin("com.trl.immersivecombatmedicine", "TRL-ImmersiveCombatMedicine", "1.15.2")]
     public class TRLImmersiveCombatMedicinePlugin : BaseUnityPlugin
     {
         public static TRLImmersiveCombatMedicinePlugin Instance;
@@ -529,6 +529,11 @@ namespace TRLImmersiveCombatMedicine
             // ref: spec 002 §2 — motor Trauma 2.0: reset idempotente + subscribe + avaliação
             // inicial estabelecedora; dispara de novo na chegada de transit (novo GameWorld)
             TraumaEngine.OnRaidStarted();
+            if (IsFikaInstalled)
+            {
+                // ref: item 026 — ativação de tracking de novos jogadores no mecanismo de desmaio Fika
+                Fika.FikaBridge.OnRaidStarted(Comfort.Common.Singleton<EFT.GameWorld>.Instance);
+            }
             TraumaState.Logger.LogInfo("TRL-ImmersiveCombatMedicine: Estado limpo para nova raid.");
 
             // ref: item 020 — confirma que a limpeza desta entrada zerou o estado TRANSITÓRIO
@@ -547,6 +552,12 @@ namespace TRLImmersiveCombatMedicine
             if (IsFikaInstalled)
             {
                 BandAidNetworkHandler.EnsurePacketsRegistered();
+                var gw = Comfort.Common.Singleton<EFT.GameWorld>.Instance;
+                if (gw != null)
+                {
+                    // ref: item 026 — garante subscrição ao OnPersonAdd mesmo se GameWorld surgir tardiamente (defesa N1)
+                    Fika.FikaBridge.EnsureTrackingActive(gw);
+                }
             }
 
             // Lógica unificada de Update aqui

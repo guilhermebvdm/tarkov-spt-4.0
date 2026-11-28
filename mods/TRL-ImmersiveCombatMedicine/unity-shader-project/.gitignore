@@ -1,0 +1,19 @@
+# Projeto Unity do shader da concussão (item 030): versiona só o que é nosso (Assets/ICM, ProjectSettings, Packages).
+# Dados temporários do Unity — nunca versionar:
+My project/Library/
+My project/Temp/
+My project/Logs/
+My project/UserSettings/
+My project/obj/
+My project/Build/
+My project/Builds/
+My project/*.csproj
+My project/*.sln
+My project/*.suo
+My project/*.user
+My project/.vs/
+My project/.vscode/
+My project/.idea/
+My project/*.pidb
+My project/*.userprefs
+My project/*.unitypackage

@@ -37,6 +37,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
         /// </summary>
         public static void ResetAll()
         {
+            Fika.FikaBridge.OnRaidEnded(); // ref: item 026 — desinscreve GameWorld.OnPersonAdd e limpa caches de tracking (AP-01/AP-04)
             FaintedPlayerIds.Clear();
             BlackoutTimers.Clear();
             BlackoutStartTimes.Clear();
