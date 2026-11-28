@@ -113,3 +113,6 @@ scripts/il-index/.cache/
 
 # graphify: cache de consulta/AST dentro de references/graphs (local, nao versionar)
 references/graphs/**/cache/
+
+# Python bytecode cache
+__pycache__/
