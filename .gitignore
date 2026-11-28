@@ -122,3 +122,6 @@ __pycache__/
 
 # Decompiled mod code stays local (public repo)
 mods/**/decompiled/
+
+# Private beta mod, local only (public repo)
+/mods/C11-ATAK-Beta/
