@@ -6,7 +6,7 @@ using TRLWeatherSync.Patches;
 
 namespace TRLWeatherSync;
 
-[BepInPlugin("trl.weathersync", "TRL-WeatherSync", "1.3.0")]
+[BepInPlugin("trl.weathersync", "TRL-WeatherSync", "1.3.1")]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.HardDependency)]
 public class TRLWeatherSyncPlugin : BaseUnityPlugin
 {

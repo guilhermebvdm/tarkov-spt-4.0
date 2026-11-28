@@ -164,9 +164,19 @@ public class WeatherSyncSession : MonoBehaviour
     {
         if (WeatherController.Instance == null) return;
 
+        // ref: 06-fix-02 — packet.TargetTime vem de DateTime.UtcNow do Source (relógio REAL), mas o eixo de tempo
+        // da WeatherCurve é o relógio de JOGO (WeatherCurve.cs:83-90, GameDateTime.Calculate().Ticks, acelerado
+        // pelo TimeFactor). Usar o tick do Source como Time fazia a transição durar horas (ou ser inválida) no
+        // receptor, que seguia com o próprio clima local. O horizonte agora é calculado aqui, no relógio local.
+        var gameDateTime = Singleton<GameWorld>.Instance?.GameDateTime;
+        if (gameDateTime == null) return;
+        var timeFactor = Mathf.Max(gameDateTime.TimeFactor, 1f);
+        var targetGameTicks = gameDateTime.Calculate().Ticks
+            + (long)(TRLWeatherSyncPlugin.SyncIntervalSeconds.Value * timeFactor * TimeSpan.TicksPerSecond);
+
         var target = new WeatherClass
         {
-            Time = packet.TargetTime,
+            Time = targetGameTicks,
             Cloudness = packet.Cloudness,
             Wind = packet.Wind,
             WindDirection = packet.WindDirection,
