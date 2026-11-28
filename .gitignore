@@ -116,3 +116,6 @@ references/graphs/**/cache/
 
 # Python bytecode cache
 __pycache__/
+
+# Throwaway decompiled third-party code
+/scratch_*/
