@@ -51,8 +51,8 @@ A primeira análise de engenharia reversa (feita pelo Gemini em 2026-10-26/27) d
 1. BigBrain
 2. **EFT — núcleo do cérebro** (nível 1)
 3. Waypoints
-4. LootingBots → ORBIT → QuestingBots
-5. SAIN (com leitura do EFT sob demanda — nível 2)
+4. SAIN original 4.4.3 (com leitura do EFT sob demanda — nível 2) — **antecipado pelo usuário em 2026-11-01**
+5. LootingBots → ORBIT → QuestingBots — só a superfície de interop com a IA (o que patcheiam, camadas e prioridades, API que o Cortex precisa respeitar)
 6. **Fika plugin + headless**
 7. **SPT server (bots)**
 8. EFT — catálogo raso (nível 3)
@@ -73,9 +73,13 @@ Fika e SPT vêm depois do SAIN porque aí já se sabe quais ações de bot preci
 ### 3.1 SAIN multithread
 
 O `original` define o comportamento esperado. Cada diferença do `modded-multithread` recebe um veredito:
-- ✅ **correto e melhor** → técnica candidata para o Cortex;
+- ✅ **otimização melhor** (mesmo comportamento, custa menos) → técnica candidata para o Cortex;
+- 🔧 **correção de comportamento** (conserta defeito do original) → o Cortex já nasce corrigido;
 - ➖ **correto sem ganho relevante**;
-- ⚠️ **arriscado** (ex.: API Unity — Transform, Physics, NavMesh — chamada fora da main thread, estado compartilhado sem sincronização).
+- ⚠️ **arriscado** (ex.: API Unity — Transform, Physics, NavMesh — chamada fora da main thread, estado compartilhado sem sincronização, efeito no comportamento não medido) → evitar ou medir antes;
+- ❌ **descartar** (não faz sentido ou é pior que o original: perde comportamento, custa mais, introduz defeito, premissa errada) → fica o original, com o motivo registrado.
+
+Vereditos 🔧 e ❌ acrescentados pelo usuário em 2026-11-01; formato da seção por bloco em [`SAIN/00b-divisao-blocos.md`](SAIN/00b-divisao-blocos.md).
 
 ## 4. Estrutura de arquivos
 
@@ -137,14 +141,17 @@ Cada etapa diz quem faz e **quem espera quem**. 🛑 marca um ponto de espera ob
    - **mods de base** (BigBrain, Waypoints): usar como está, envolver ou reimplementar;
    - **mods de comportamento:** acrescenta as linhas na `matriz-de-paridade.md`.
 3. Escreve `99-divergencias-gemini-v1.md` comparando com `_gemini-v1/`.
-4. Registra o fechamento em `memory/sessions.md`.
-5. 🛑 **Usuário aprova** o fechamento antes do próximo mod.
+4. Escreve `91-indice-achados.md` (pedido do usuário em 2026-10-28): uma linha por conclusão/achado dos blocos, com bloco + seção, `arquivo:linha` e temas (desempenho, memória, realismo, tática, Fika, SAIN, defeito), para consulta posterior sem reler os blocos. Estado: o do EFT núcleo começou antes do fechamento ([`EFT-NUCLEO/91-indice-achados.md`](EFT-NUCLEO/91-indice-achados.md), cobre N01–N12) e cresce a cada bloco aprovado.
+5. Registra o fechamento em `memory/sessions.md`.
+6. 🛑 **Usuário aprova** o fechamento antes do próximo mod.
 
 ## 6. Formato obrigatório de cada bloco
 
 Vale para o Gemini **e** para o Claude.
 
 - **Toda afirmação tem `arquivo:linha`.** Afirmação sem citação é tratada como inexistente na revisão.
+- **Cada membro é nomeado por extenso e com uma explicação curta.** Proibido resumir com intervalo ou "todos os membros" (`Float_1…Float_9`, "demais campos"): o script de cobertura procura cada nome do inventário no texto e acusa o que não está escrito, e um intervalo esconde o que cada campo faz.
+- **Proibido texto-padrão.** A mesma frase repetida trocando só o nome ("Campo de estado interno `X`", "Método auxiliar…") não conta como cobertura: o `checar_cobertura.py` acusa frases repetidas 5+ vezes e recusa marcar o bloco. Descrições geradas por regra genérica em script são tratadas como não escritas (lição da Revisão 01 do N09, 2026-10-28).
 - Para cada comportamento ou classe relevante, registrar:
   1. **O que faz**, em linguagem simples;
   2. **Onde está** (`arquivo:linha`);
@@ -169,25 +176,38 @@ Vale para o Gemini **e** para o Claude.
 | # | Mod | Executor | Inventário | Blocos | Revisão | Fechamento |
 |---|---|---|---|---|---|---|
 | 1 | BigBrain | Claude | 🟢 100% coberto | 🟢 01 e 02 aprovados | n/a | 🟢 [90-conclusao](BIGBRAIN/90-conclusao.md) · [99-divergencias](BIGBRAIN/99-divergencias-gemini-v1.md) |
-| 2 | EFT — núcleo do cérebro | Claude (profundo) + Gemini (catálogo) — *proposto* | 🟢 406 arquivos / ~69 mil linhas | 🟡 [divisão proposta](EFT-NUCLEO/00b-divisao-blocos.md), aguardando validação · il-index pronto e auditado; N01 liberado após a validação da divisão | ⚪ | ⚪ |
-| 3 | Waypoints | Claude | ⚪ | ⚪ | n/a | ⚪ |
-| 4 | LootingBots | Gemini | ⚪ | ⚪ | ⚪ | ⚪ |
-| 5 | ORBIT | Gemini | ⚪ | ⚪ | ⚪ | ⚪ |
-| 6 | QuestingBots | Gemini | ⚪ | ⚪ | ⚪ | ⚪ |
-| 7 | SAIN (+ EFT sob demanda) | Gemini + Claude (blocos críticos) | ⚪ | ⚪ | ⚪ | ⚪ |
-| 8 | Fika plugin + headless | a definir | ⚪ | ⚪ | ⚪ | ⚪ |
-| 9 | SPT server (bots) | a definir | ⚪ | ⚪ | ⚪ | ⚪ |
-| 10 | EFT — catálogo raso | a definir | ⚪ | ⚪ | ⚪ | ⚪ |
+| 2 | EFT — núcleo do cérebro | Claude (profundo) + Gemini (catálogo) | 🟢 406 arquivos / ~69 mil linhas | 🟡 [divisão aprovada](EFT-NUCLEO/00b-divisao-blocos.md) · N01 aprovado · N02 aprovado · N03 aprovado · N04a aprovado · N04b aprovado (mira e tiro + modelo antigo `GClass530` e comparativo; `BotLight` saiu do catálogo N11–N12) · N05 dividido em N05a (movimento, giro e portas; aprovado) e N05b (memória, tática e demais subsistemas; aprovado) · N06 dividido em N06a (percepção do inimigo, + `GClass474`; aprovado), N06b (cobertura; aprovado), N06c (caminhos + nota de portas; aprovado) e N06d (perigo, procura, corrida e deitar; aprovado), com vizinhos fora do escopo original (`GClass542`, `LookAllDataClass`, `BotCurrentEnemiesClass`, `LastSoundsController`, `PlaceForCheck`, `BotCurrentCoverInfoClass`, `PathControllerClass`, `GClass474`, e no N06b o motor de busca `GClass379`, `GClass380`, `GClass381`, `GClass391`, `GClass394`, `GClass368`, `CoverSearchData`, `GroupPoint`, `CustomNavigationPoint`, `GClass411`, `GClass531`) · N07 dividido em N07a (camadas de combate; aprovado), N07b (reações e grupo; aprovado) e N08 (paz, patrulha, loot e extração; aprovado) · blocos profundos concluídos · N09 aprovado (catálogo do Gemini, 3 rodadas de correção; [Revisão 03](EFT-NUCLEO/N09-cerebros.review-03.md)) · N10 aprovado (catálogo do Gemini, 1 correção + ajustes do revisor; [Revisão 02](EFT-NUCLEO/N10-nos.review-02.md)) · N11 aprovado (1ª entrega descartada; refeito sobre esqueleto gerado pelo `gerar_esqueleto.py`; [Revisão 02](EFT-NUCLEO/N11-subsistemas-combate.review-02.md)) · N12 aprovado (catálogo do Gemini corrigido pelo revisor, que o assumiu; [Revisão 01](EFT-NUCLEO/N12-subsistemas-paz-itens-grupo.review.md), [Revisão 02](EFT-NUCLEO/N12-subsistemas-paz-itens-grupo.review-02.md)) · **N13–N16 escritos pelo Claude em formato enxuto em 2026-11-01** (descrição por tipo, membros só com declaração; cobertura 100%, 2210 citações conferidas): [N13](EFT-NUCLEO/N13-bosses-goons-tagilla-killa.md), [N14](EFT-NUCLEO/N14-bosses-seguidores-partisan.md), [N15](EFT-NUCLEO/N15-bosses-zryachiy-kolontay.md), [N16](EFT-NUCLEO/N16-seitas-eventos-zumbis.md), aguardando ok do usuário · **rodadas de checagem 2026-11-01 (ver [90-conclusao §8 e §9](EFT-NUCLEO/90-conclusao.md)): N09 e N10 reescritos sobre o código; rodada 6 limpa** · **N17** (16 classes-mãe das camadas de boss que ficaram sem bloco, achadas na rodada de checagem de 2026-11-01): [N17](EFT-NUCLEO/N17-classes-mae-bosses.md) | ⚪ | 🟡 [90-conclusao](EFT-NUCLEO/90-conclusao.md) em rascunho (2026-11-01); tabela `00a` corrigida (411 ocorrências); índice cobre N01–N16 |
+| 3 | Waypoints | Claude | 🟢 [15 arquivos / 1340 linhas](WAYPOINTS/00-inventario.md), 100% coberto | 🟢 [W01](WAYPOINTS/W01-malha-caminho-ativacao.md) e [W02](WAYPOINTS/W02-portas-bloqueios-depuracao.md) aprovados | n/a | 🟢 [90-conclusao](WAYPOINTS/90-conclusao.md) · [91-indice](WAYPOINTS/91-indice-achados.md) · [99-divergencias](WAYPOINTS/99-divergencias-gemini-v1.md) aprovados (2026-11-01) |
+| 4 | LootingBots | Claude | 🟢 [39 arquivos / 6573 linhas](LOOTING-BOTS/00-inventario.md) | 🟡 [divisão L01–L03 aprovada](LOOTING-BOTS/00b-divisao-blocos.md) · [L01](LOOTING-BOTS/L01-entrada-integracao.md) aprovado · [L02](LOOTING-BOTS/L02-decidir-procurar.md) aprovado · [L03](LOOTING-BOTS/L03-inventario.md) aprovado | n/a | 🟢 [90](LOOTING-BOTS/90-conclusao.md), [91](LOOTING-BOTS/91-indice-achados.md) e [99](LOOTING-BOTS/99-divergencias-gemini-v1.md) aprovados |
+| 5 | ORBIT | Claude | 🟢 [77 arquivos / 18334 linhas](ORBIT/00-inventario.md) | 🟢 [divisão O01–O07](ORBIT/00b-divisao-blocos.md), todos aprovados | 🟢 [divergências](ORBIT/99-divergencias-gemini-v1.md) | 🟢 [conclusão](ORBIT/90-conclusao.md) · [índice](ORBIT/91-indice-achados.md) · matriz atualizada |
+| 6 | QuestingBots | Claude | 🟢 [283 arquivos / 28217 linhas](QUESTING-BOTS/00-inventario.md) | 🟢 [Q01 a Q09 aprovados](QUESTING-BOTS/00b-divisao-blocos.md) | 🟢 [conclusão](QUESTING-BOTS/90-conclusao.md), [índice](QUESTING-BOTS/91-indice-achados.md) e [divergências](QUESTING-BOTS/99-divergencias-gemini-v1.md) aprovados | 🟢 matriz |
+| 6a | Bloco curto de aprendizado: TRL-DynamicSpawn, ABPS 2.0.19 (`mods/botplacementsystem-csharp-2.0.19`) e APBS 2.2.1 (`mods/progressivebotsystem-csharp`), só no que afeta os bots | Claude | 🟢 [D01](SPAWN-6A/D01-inventario-membros.md), [B01](SPAWN-6A/B01-inventario-membros.md) e [P01](SPAWN-6A/P01-inventario-membros.md) | 🟢 [D01](SPAWN-6A/D01-dynamicspawn.md), [B01](SPAWN-6A/B01-abps.md) e [P01](SPAWN-6A/P01-apbs.md) aprovados | n/a | 🟢 [conclusão](SPAWN-6A/90-conclusao.md) · matriz atualizada |
+| 6b | BeltSlot 2.0.4, WTT-PackNStrap 2.0.4 e UseItemsFromAnywhere 1.3.2 (fonte descompilada em `gemini-investigacao`; `mods/BeltSlot/original` é a 1.0.1) | Claude | 🟢 [C01](CINTO-6B/C01-inventario-membros.md) | 🟢 [C01](CINTO-6B/C01-cinto.md) aprovado | n/a | 🟢 matriz atualizada |
+| 7 | SAIN original 4.4.3 (+ EFT sob demanda) | Claude (Gemini dispensado) | 🟢 [413 arquivos / 61 mil linhas](SAIN/00-inventario.md) | 🟡 [divisão S01–S15 aprovada](SAIN/00b-divisao-blocos.md) (2026-11-01) · [S01](SAIN/S01-entrada-registro-interop.md) aprovado · [S02](SAIN/S02-ciclo-de-vida-custo.md) aprovado · [S03](SAIN/S03-camadas.md) aprovado · [S04](SAIN/S04-visao-luz.md) aprovado (divisão S04–S06 ajustada) · [S05](SAIN/S05-audicao.md) aprovado · [S06](SAIN/S06-estado-por-inimigo.md) aprovado · [S07](SAIN/S07-cobertura.md) aprovado · [S08](SAIN/S08-movimento.md) aprovado · [S09](SAIN/S09-decisao-combate.md) aprovado · [S10](SAIN/S10-armas-tiro-granadas.md) aprovado · [S11](SAIN/S11-grupo-busca-fala.md) aprovado · [S12](SAIN/S12-medicina-extracao-ambiente.md) aprovado · [S13](SAIN/S13-patches-gerais-utilitarios.md) aprovado · [S14a](SAIN/S14a-config-global.md) e [S14b](SAIN/S14b-config-bot-personalidades.md) aprovados (S14 dividido) · [S15](SAIN/S15-editor-presets.md) aprovado · fechamento ([90](SAIN/90-conclusao.md), [91](SAIN/91-indice-achados.md), [99](SAIN/99-divergencias-gemini-v1.md)) aprovado | ⚪ | ⚪ |
+| 8 | Fika plugin 2.3.9 + headless 1.4.15 (`mods/FIKA/original`; fork `modded-V4-teste-sync` 2.10.6 como delta) | Claude | 🟢 [637 arquivos / 65448 linhas](FIKA/00-inventario.md) | 🟡 [divisão F01–F13](FIKA/00b-divisao-blocos.md) aprovada (2026-11-06) · [F01](FIKA/F01-entrada-config-api.md) aprovado (defeitos no item 034 do FIKA) · [F02](FIKA/F02-partida-raid.md) aprovado · [F03](FIKA/F03-bots-host.md) aprovado · [F04](FIKA/F04-jogador-host.md) aprovado · [F05a](FIKA/F05a-personagem-observado.md) aprovado (com errata no F04) · [F05b](FIKA/F05b-maos-inventario-observados.md) aprovado · [F06](FIKA/F06-convidado-maos.md) aprovado · [F07](FIKA/F07-rede.md) aprovado · [F08](FIKA/F08-pacotes-jogador-arma.md) aprovado · [F09](FIKA/F09-pacotes-mundo.md) aprovado · [F10](FIKA/F10-mundo.md) aprovado · [F11](FIKA/F11-serializacao-modelos.md) aprovado · [F12a](FIKA/F12a-interface.md), [F12b](FIKA/F12b-camera-voz-console.md) e [F13](FIKA/F13-headless.md) escritos · fechamento [90](FIKA/90-conclusao.md) e [91](FIKA/91-indice-achados.md) escritos, 106 linhas na matriz (2026-11-18), aguardam ok · delta contra o `modded-V4-teste-sync` 2.10.6, que é o instalado | ⚪ | ⚪ |
+| 9 | SPT server (bots) | Claude | ⚪ | ⚪ | ⚪ | ⚪ |
+| 10 | EFT — catálogo raso | Claude | ⚪ | ⚪ | ⚪ | ⚪ |
 | 11 | Investigação Jobs/Burst (PoC) | Claude | ⚪ | n/a | n/a | ⚪ |
 
 Legenda: ⚪ não iniciado · 🟡 em andamento · 🟢 concluído
+
+## 8.1 Formato enxuto para blocos de catálogo (decisão do usuário de poupar cota, 2026-11-01)
+
+Nos blocos de catálogo de baixo valor para o Cortex (bosses, eventos, zumbis) o revisor escreve **apelido, descrição, frequência e veredito por tipo**; os **membros** ficam só com a declaração copiada e os chamadores do il-index, sem descrição individual. O esqueleto vem do `gerar_esqueleto.py` e o preenchimento do `preencher_enxuto.py`; a cobertura (`checar_cobertura.py`) e as citações (`checar_citacoes.py`) continuam obrigatórias. Blocos profundos (N01–N08) e os mods de comportamento (SAIN) **não** usam este formato.
 
 ## 9. Decisões registradas (2026-10-27)
 
 - O Cortex **substitui** o SAIN; não é uma camada sobre ele.
 - A referência de paridade é o SAIN `original`; o `modded-multithread` entra como delta anotado (§3.1).
 - Os docs de engenharia reversa do Gemini serão **refeitos do zero** e os antigos movidos para `docs/_gemini-v1/`. Os docs de design ficam.
-- Ordem dos mods: BigBrain → Waypoints → LootingBots → ORBIT → QuestingBots → SAIN.
+- Ordem dos mods: BigBrain → Waypoints → LootingBots → ORBIT → QuestingBots → SAIN. **Revista em 2026-11-01:** BigBrain → EFT núcleo → Waypoints → **SAIN original** → LootingBots, ORBIT e QuestingBots só na superfície de interop. **Revista em 2026-11-04 (usuário):** LootingBots, ORBIT e QuestingBots serão **desmontados por completo**, e a base (FIKA, SPT server, EFT) também, porque esse material serve para outros mods e evita bugs. Executor: Claude.
+- **Código próprio (2026-11-04, usuário):** o Cortex não copia código de nenhum mod. Estudamos a lógica e escrevemos a nossa. Onde os blocos dizem "copiar", leia-se "aproveitar a ideia, com código próprio".
+- **Alvo de compatibilidade: os mods originais (2026-11-07, usuário).** O Cortex funciona com FIKA, SPT e demais mods na versão original, sem nenhum fork do usuário. Os forks entram só como extra:
+  - **fork que corrige defeito:** o Cortex não conta com a correção e se protege sozinho (ex.: repetir a inscrição de inimigo, item 014 do FIKA);
+  - **fork que acrescenta algo:** uso só opcional, detectado em tempo de execução, com caminho alternativo quando não existir (ex.: `ObservedMedsSpeedHook`, `ForceTeleport`);
+  - **fork que muda comportamento:** o Cortex funciona dos dois jeitos, e o ponto entra na lista de testes (ex.: bot ocupar arma fixa com a mão ocupada).
+  Testes em duas montagens: só originais e a do usuário com os forks (`E:\Tarkov Red Line`). O caminho contrário também vale: o Cortex nunca exige mudança num fork, e os defeitos achados nos mods (ex.: item 034 do FIKA) são correções para o jogo do usuário, não dependências do Cortex. Na matriz, a coluna "Depende de fork?" deve ser sempre "não".
+- **BotMeter sem prioridade (2026-11-04, usuário):** o foco é desmontar e planejar, não testar para comparar.
 - Modelo híbrido: Claude faz os mods pequenos como modelo e revisa o volume feito pelo Gemini.
 - **BigBrain fica como dependência, usado no mínimo** (uma camada hospedeira do Cortex por cérebro; gestor próprio dentro dela). Ver [`BIGBRAIN/90-conclusao.md`](BIGBRAIN/90-conclusao.md).
 - **Loot embutido vs. LootingBots: em aberto**, decidido ao fechar a análise do LootingBots (custo por frame, controle pela interop, resposta ao cancelamento, qualidade do código de inventário). Independe do BigBrain, que continua no jogo por UNTAR, MoreBotsAPI e TRL-ImmersiveCombatMedicine.

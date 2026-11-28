@@ -1,0 +1,15 @@
+Client/Components/BotQuestBuilder.cs
+Client/Components/QuestMinLevelFinder.cs
+Client/Components/QuestValidationComponent.cs
+Client/Controllers/BotJobAssignmentFactory.cs
+Client/Helpers/QuestHelpers.cs
+Client/Models/Questing/BotJobAssignment.cs
+Client/Models/Questing/JobAssignment.cs
+Client/Models/Questing/Quest.cs
+Client/Models/Questing/QuestItemObjective.cs
+Client/Models/Questing/QuestObjective.cs
+Client/Models/Questing/QuestObjectiveStep.cs
+Client/Models/Questing/QuestSpawnPointObjective.cs
+Client/Models/Questing/QuestZoneObjective.cs
+Client/Models/Questing/SptRawQuestClass.cs
+Client/Models/Questing/StoredQuestLocation.cs

@@ -78,7 +78,7 @@ Todos os métodos públicos são `static`, e nenhum tem trava de thread: devem s
 ### 2.2 IDs de camada e de lógica
 - `START_LAYER_ID = 9000` e `START_LOGIC_ID = 9000`. — `:16-17`
 - O ID de camada é um **contador estático global** (`_currentLayerId++`), sem reaproveitamento. — `:49`, `:150`
-- Os IDs a partir de 9000 servem para não colidir com os valores do enum `BotLogicDecision` da BSG. — ⚠️ HIPÓTESE (a confirmar no Bloco 02 / EFT núcleo, onde os IDs viram `(BotLogicDecision)logicId` em `CustomLayerWrapper.cs:52`).
+- Os IDs a partir de 9000 servem para não colidir com os valores do enum `BotLogicDecision` da BSG. — ~~⚠️ HIPÓTESE~~ **Confirmado em 2026-11-01:** o enum `BotLogicDecision` tem 93 membros sem valor explícito (0 a 92, `references/eft-decompiled/Assembly-CSharp/BotLogicDecision.cs`), bem abaixo de 9000 (`START_LAYER_ID`/`START_LOGIC_ID`, `Brains/BrainManager.cs:16-17`); os IDs viram `(BotLogicDecision)logicId` em `CustomLayerWrapper.cs:52`.
 
 ### 2.3 Adicionar camadas — `AddCustomLayer` / `AddCustomLayers`
 - **Assinaturas:**
@@ -153,7 +153,7 @@ Todos os métodos públicos são `static`, e nenhum tem trava de thread: devem s
 ### 3.1 Que bot uma regra afeta — `ExcludeLayerHelpers.IsAffectedBySettings`
 - Um bot é afetado se o **papel** (`Profile.Info.Settings.Role`, um `WildSpawnType`) estiver na lista **e** o **nome curto do cérebro** (`Brain.BaseBrain.ShortName()`) estiver na lista de cérebros. — `Internal/ExcludeLayerHelpers.cs:20-33`
 - **As duas chaves de filtro do BigBrain são, portanto, o cérebro (string) e o papel (enum).** Não há filtro por facção, lado, distância ou estado. Qualquer outra condição tem de ficar dentro do `IsActive()` da própria camada.
-- `ShortName()` é abstrato em `BaseBrain` (`references/eft-decompiled/Assembly-CSharp/BaseBrain.cs:78`). A **lista de nomes de cérebro** fica para o EFT núcleo.
+- `ShortName()` é abstrato em `BaseBrain` (`references/eft-decompiled/Assembly-CSharp/BaseBrain.cs:78`). A **lista de nomes de cérebro** está na tabela [`00a`](../EFT-NUCLEO/00a-tabela-cerebros-camadas.md) do EFT núcleo (50 cérebros; `ShortName` calculado em runtime em `GClass324` e `GClass331`, ver [N09](../EFT-NUCLEO/N09-cerebros.md)).
 - **Veredito para o Cortex:** para registrar camadas, o Cortex precisa do **mapa completo cérebro × papel** do EFT (levantar no EFT núcleo). Exemplo: os PMCs usam cérebros de outros tipos de bot, e isso é configurado no servidor SPT (conferir no bloco SPT).
 
 ### 3.2 Comparações de regras
@@ -195,7 +195,7 @@ Todos os métodos públicos são `static`, e nenhum tem trava de thread: devem s
 
 | Membro | Obrigatório? | Papel |
 |---|---|---|
-| `CustomLayer(BotOwner, int priority)` | sim | O construtor recebe o bot e a prioridade. **Uma instância por bot** (a confirmar no Bloco 02, `BotBaseBrainActivatePatch`). `:13-17` |
+| `CustomLayer(BotOwner, int priority)` | sim | O construtor recebe o bot e a prioridade. **Uma instância por bot** (confirmado no Bloco 02: a camada é criada uma vez por bot, no spawn; a lógica, uma vez por bot por tipo). `:13-17` |
 | `string GetName()` | abstrato | Nome da camada (o mesmo tipo de nome que `RemoveLayer` usa para as camadas vanilla). `:19` |
 | `bool IsActive()` | abstrato | "Quero o controle deste bot agora?" `:20` |
 | `Action GetNextAction()` | abstrato | Qual lógica executar e por quê. `:21` |
@@ -206,7 +206,7 @@ Todos os métodos públicos são `static`, e nenhum tem trava de thread: devem s
 | `BotOwner`, `Priority` | somente leitura | `:9-10` |
 
 - **`CustomLayer.Action`:** `Type` (tipo da `CustomLogic` a executar), `Reason` (texto) e `Data` (`ActionData`). — `:29-41`
-  - ⚠️ **Custo:** `Action` é uma **classe**. Se `GetNextAction` fizer `new Action(...)` a cada decisão, aloca. Com que frequência `GetNextAction` é chamado fica para o Bloco 02. Uma camada bem escrita pode **reusar instâncias de `Action`** pré-alocadas.
+  - ⚠️ **Custo:** `Action` é uma **classe**. Se `GetNextAction` fizer `new Action(...)` a cada decisão, aloca. `GetNextAction` é chamado só quando a decisão termina (Bloco 02 §4.1, `GetDecision`), não todo frame. Uma camada bem escrita pode **reusar instâncias de `Action`** pré-alocadas.
 - **`CustomLayer.ActionData`:** herda de `GClass26`, uma classe abstrata vazia da BSG (rótulo comunitário `CoreActionResultParams`). — `:43-46`; `references/eft-decompiled/Assembly-CSharp/GClass26.cs`
   - É o "envelope de parâmetros" que a camada passa à lógica (por exemplo, posição alvo e modo de avanço).
 
@@ -217,7 +217,7 @@ Todos os métodos públicos são `static`, e nenhum tem trava de thread: devem s
 |---|---|
 | `CustomLogic(BotOwner)` | Construtor. Instanciação e ciclo de vida no Bloco 02 (`BotBrainCreateLogicNodePatch`, `CustomLayerWrapper.GetLogicInstance`). |
 | `Start()` / `Stop()` | Início e fim da ação. |
-| `Update(CustomLayer.ActionData data)` | **Abstrato.** Executado a cada atualização do cérebro do bot. A frequência real fica para o Bloco 02. |
+| `Update(CustomLayer.ActionData data)` | **Abstrato.** Executado a cada atualização do cérebro do bot: **todo frame**, enquanto a decisão da lógica estiver ativa (Bloco 02 §1.1). |
 | `BuildDebugText(StringBuilder)` | Depuração. |
 
 ### 4.3 `CustomBrain`

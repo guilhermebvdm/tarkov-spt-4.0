@@ -1,0 +1,11 @@
+EnemyInfo.cs
+GClass542.cs
+LookAllDataClass.cs
+BotEnemiesController.cs
+BotEnemyChooser.cs
+BotEnemyLookData.cs
+BotHearingSensor.cs
+BotCurrentEnemiesClass.cs
+LastSoundsController.cs
+PlaceForCheck.cs
+GClass474.cs

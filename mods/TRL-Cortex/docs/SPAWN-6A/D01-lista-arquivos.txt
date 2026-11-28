@@ -1,0 +1,17 @@
+Client/Components/DynamicSpawnManager.cs
+Client/Components/BotDespawnManager.cs
+Client/Components/CorpseCleanupManager.cs
+Client/Patches/Patches.cs
+Client/Patches/SpawnGatePatches.cs
+Client/Patches/ZryachiyAggressivenessPatch.cs
+Client/Patches/PeerJoinPausePatches.cs
+Client/Patches/DynamicSpawnManagerPatch.cs
+Client/Patches/CorpseDeathPatch.cs
+Client/Patches/RaidLifecyclePatches.cs
+Client/Helpers/LoSCache.cs
+Client/Helpers/EliteFollowerMap.cs
+Client/Helpers/SpawnPointHelper.cs
+Client/Helpers/ZoneCache.cs
+Client/Helpers/FikaHelper.cs
+Client/Helpers/RaidLifecycle.cs
+Client/Helpers/Methods.cs

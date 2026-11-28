@@ -1,0 +1,351 @@
+{
+ "resumo": "Cinquenta cérebros (um por tipo de bot) mais sete fechamentos do compilador. Cada cérebro é uma estratégia de camadas (`BaseBrain`) criada uma vez por bot em `StandartBotBrain.Activate`: o construtor registra as camadas com `method_0(id, camada, activeOnStart)` e a tabela [00a](00a-tabela-cerebros-camadas.md) lista todas, com prioridade e `Name()`. **Nesta versão (reescrita na rodada de checagem 3, 2026-11-01) cada frase foi lida no código**; a versão anterior descrevia métodos que não existem. **O que importa para o Cortex:** o Cortex toma o cérebro padrão (`GClass355`) e os de PMC (`GClass348`/`349`/`350`) pela camada hospedeira; os demais ficam no vanilla. **Achados:** 1. ✅ Dez cérebros sobrescrevem `ManualUpdate` (roda por frame): `ExUsecBrainClass`, `GClass315`, `GClass316`, `GClass324`, `GClass330`, `GClass341`, `GClass354`, `GClass360`, `GClass361`, `GClass362`; os mais carregados são o Rogue (4 métodos por frame), os cultistas e o BTR (aponta a torre para a cabeça do alvo). 2. ✅ **`GClass348` (BEAR) e `GClass350` (USEC) assinam `BotEventHandler.OnBeingHit += method_6` e não têm `Dispose`**: todo PMC já criado (vivo ou morto) roda o callback a cada acerto da raid (`GClass348.cs:83`, `GClass350.cs:83`). O `OnKill` desses e de `GClass310`/`349` só é cancelado dentro do próprio callback (`GClass348.cs:113`, `GClass349.cs:99`, `GClass310.cs:86`). 3. ✅ **O `Dispose` do Rogue faz `+=` em vez de `-=`** nas zonas do mapa (`ExUsecBrainClass.cs:455-456`). 4. ✅ `GClass344` (Kolontay assaltante) assina `OnGoalEnemyChanged` da memória do próprio bot sem `Dispose` (`GClass344.cs:61`): sem vazamento. `GClass341` (Gluhar batedor) assina `OnScoutWannaAttack` na lógica do chefe e nunca remove (`GClass341.cs:117`): o chefe segura o batedor até acabar a raid (mesmo padrão do I-18; poucos objetos). 5. ✅ O `ShortName` dos infectados (`GClass324`) e do seguidor do Boar (`GClass331`) é calculado em runtime; a tabela `00a` mostra `None` para os dois. 6. ✅ O Priest (`GClass362`) torna visíveis (`SetVisible(true)`) os inimigos a menos de 30 m a cada 5 s quando está em ambiente interno e sem alvo (`GClass362.cs:120-125`, `:147-160`); o Predvestnik (`GClass361`) tem a mesma rotina, mas nada no arquivo liga o flag (`Bool_0`, só lido em `GClass361.cs:110`). É um sentido do boss, não percepção normal. 7. ✅ Só `GClass316` (Partisan) chama `MinesData.CacheAllInRadius` entre os cérebros (`GClass316.cs:113`); a camada `GClass130` também. 8. ✅ **Cultistas (I-05):** `GClass360` cria um `CultistEventsClass` (`GClass360.cs:129`) e o atualiza por frame (`:200`), mas o `Dispose` do cérebro (`:318-345`) não chama o `Dispose` dele (nenhuma chamada em todo o código); `CultistEventsClass.method_2` (`CultistEventsClass.cs:46-51`) assina `BotEventHandler.OnBeingHit += method_4` toda vez que roda para um humano com o amuleto (a cada 5 s), sem cancelar a assinatura anterior.",
+ "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele",
+ "tipos": {
+  "BossKnightBrainClass": {
+   "apelido": "Cérebro Knight",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`BossKnightBrainClass` (BossKnightLayersStrategy). Papéis: bossKnight. `ShortName` `Knight`. 9 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). O `EventsPriority` devolve `GClass671(-1, 75, 55, 76)` (`BossKnightBrainClass.cs:67-70`); `ForceRecalcShootPos` (`:72`) repassa à camada de luta do Knight (`Gclass80_0.ForceRecalcShootPos()`, `:74`, N13).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "BossKojaniyBrainClass": {
+   "apelido": "Cérebro seguidor do Kojaniy",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`BossKojaniyBrainClass` (FollowerKojaniyLayersStrategy). Papéis: followerKojaniy. `ShortName` `FollowerKojaniy`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Guarda o chefe com `SetBossKojaniy` (`:64`) e propaga `SetCorePosition` (`:69`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "ExUsecBrainClass": {
+   "apelido": "Cérebro Rogue (ExUsec)",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`ExUsecBrainClass` (Rogue). Papéis: exUsec. `ShortName` `ExUsec`. 14 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (100), GroupAttackLayer (95), ExUsecPeacefulRequestLayer (80). No construtor assina `GetPlayer.BeingHitAction += method_26` (`:143`) e `BotEventHandler.OnBeingHit += method_17` (`:151`); `method_11` assina `OnPlayerEnter`/`OnPlayerExit` das zonas (`:209-210`) e `BotsGroup.OnEnemyRemove` (`:213`). O `ManualUpdate` (`:189-196`) chama a base e quatro métodos próprios (`method_16`, `method_19`, `method_23`, `method_20`) todo frame. **Defeito:** o `Dispose` (`:439`) cancela `OnBeingHit` e `BeingHitAction` (`:442-443`) e chama `method_27` (`:449`), que **assina de novo** `OnPlayerEnter`/`OnPlayerExit` com `+=` (`:455-456`) em vez de `-=`; só `OnEnemyRemove` sai com `-=` (`:459`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class233": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `ExUsecBrainClass`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado que devolve a posição atual do inimigo (`enemy.CurrPosition`, `ExUsecBrainClass.cs:12-19`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class234": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `ExUsecBrainClass`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado que devolve a posição atual do inimigo de um par chave-valor (`enemyInfo.Value.CurrPosition`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass310": {
+   "apelido": "Cérebro Arena",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass310` (ArenaFighterLayersStrategy). Papéis: arenaFighter. `ShortName` `ArenaFighter`. 10 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Se o bot é chefe (`Boss.IamBoss`), assina `OnKill += method_6` (`GClass310.cs:63`); a única desinscrição está dentro do próprio callback (`:86`), então só ocorre se o evento disparar.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass311": {
+   "apelido": "Cérebro assalto em grupo",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass311` (AssaultGroupLayersStrategy). Papéis: assaultGroup [withPursuit: true]. `ShortName` `PMC`. 14 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), ForcedForHelpAssaultLayer (75). O construtor recebe `withPursuit` (`GClass311.cs:49`); só com ele ligado cria a camada condicional de perseguição (`:70`). Não assina eventos.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass312": {
+   "apelido": "Cérebro Boar chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass312` (BossBoarLayersStrategy). Papéis: bossBoar. `ShortName` `BossBoar`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: BoarAvoidDangerLayer (100), WarnPlayerLayer (75), MalfunctionLayer (60). Só monta as camadas (`GClass312.cs:22`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass313": {
+   "apelido": "Cérebro Boar atirador",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass313` (BossBoarSniperLayersStrategy). Papéis: bossBoarSniper. `ShortName` `BoarSniper`. 4 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), BoarSniperEnemyLayer (30), BoarSniperTargetLayer (20). Só monta as camadas (`GClass313.cs:22`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass314": {
+   "apelido": "Cérebro Bully chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass314` (BossBullyLayersStrategy). Papéis: bossBully. `ShortName` `BossBully`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Só monta as camadas (`GClass314.cs:28`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass315": {
+   "apelido": "Cérebro Killa agressivo",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass315` (Killa agressivo, evento Labirinto). Papéis: bossKillaAgro. `ShortName` `KillaAgro`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Lê `BotsMinotaurLabirint.ControlPosition` (`GClass315.cs:57`) e mantém um `GClass25(10f, method_6)` (`:43`) que o `ManualUpdate` (`:70-74`) atualiza todo frame; `method_6` (`:76`) procura jogadores com inventário aberto a até 2 m dessa posição. **Não chama `BotsMinotaurLabirint.Init`** (só `GClass318` e `GClass364` chamam).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass316": {
+   "apelido": "Cérebro Partisan",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass316` (Partisan). Papéis: bossPartisan. `ShortName` `BossPartisan`. 13 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (130), MalfunctionLayer (120), PartisanFightManyLayer (110). Assina `Memory.OnGoalEnemyChanged += method_6` (`GClass316.cs:97`); `method_6` (`:109`) chama `MinesData.CacheAllInRadius(GoalEnemy.CurrPosition, 50f)` (`:113`) com intervalo de 180 s (`:111`). O `Dispose` cancela a inscrição (`:125`). O `ManualUpdate` (`:104`) só chama a base.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class231": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass316`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado estático em cache que devolve sempre `true` (`GClass316.cs:11-21`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass317": {
+   "apelido": "Cérebro Sanitar chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass317` (BossSanitarLayersStrategy). Papéis: bossSanitar. `ShortName` `BossSanitar`. 9 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Expõe `ForceRecalcShootPos` (`GClass317.cs:71`). Não assina eventos.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass318": {
+   "apelido": "Cérebro Tagilla agressivo",
+   "freq": "Criado uma vez por bot; eventos disparam na morte.",
+   "texto": "`GClass318` (Tagilla agressivo, Labirinto). Papéis: bossTagillaAgro. `ShortName` `TagillaAgro`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Chama `BotsMinotaurLabirint.Init(owner, BotsController)` (`GClass318.cs:34`) e assina `GetPlayer.OnIPlayerDeadOrUnspawn += method_6` (`:35`); `method_6` avisa `TagillaDeath` (`:54`); o `Dispose` cancela (`:59`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass319": {
+   "apelido": "Cérebro Tagilla",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass319` (BossTagillaLayersStrategy). Papéis: bossTagilla, infectedTagilla. `ShortName` `Tagilla`. 8 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Só monta as camadas (`GClass319.cs:31`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass320": {
+   "apelido": "Cérebro de teste",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass320` (BossTestLayersStrategy). Papéis: bossTest. `ShortName` `BossTest`. 3 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (180), TestLayer (100), TestSecondLayer (80). Cérebro de desenvolvimento (`BossTest`), com as camadas de teste do N16 (`GClass320.cs:16`).",
+   "cortex": "descartar (código de teste)"
+  },
+  "GClass321": {
+   "apelido": "Cérebro Zryachiy chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass321` (BossZryachiyLayersStrategy). Papéis: bossZryachiy. `ShortName` `BossZryachiy`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), WarnPlayerLayer (75), ZryachiyCloseFightLayer (50). Só monta as camadas (`GClass321.cs:28`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass322": {
+   "apelido": "Cérebro Scav amaldiçoado",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass322` (CursedAssaultLayersStrategy). Papéis: cursedAssault. `ShortName` `CursAssault`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Monta as camadas do `cursedAssault` (`GClass322.cs:46`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass324": {
+   "apelido": "Cérebro infectados (zumbis)",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass324` (infectados). Papéis: infectedAssault, infectedPmc, infectedCivil, infectedLaborant. `ShortName` `None`. 6 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: InfectedWaitLayer (90), InfectedFightRequestLayer (70), InfectedPeacefulRequestLayer (65). **`ShortName` calculado em runtime** (`GClass324.cs:171-180`): `InfectedSlow`, `InfectedFast`, `InfectedShooting` ou `Zombie[?]` conforme o modo do zumbi (por isso a tabela `00a` mostra `None`). A camada de ataque `GClass98` nasce com prioridade 61 (`:87`); chama `Loyalty.MarkAsCanBeFreeKilled()` (`:99`) e assina `HalloweenGameEvent.OnCallAction += method_7` (`:95`, cancelado em `:201`). O `ManualUpdate` (`:102-114`) troca para a arma branca quando o modo não é `Shooting` e a mão não segura o item da bainha. `method_7` (`:161`) recebe o chamado da horda: define a perseguição ativa (`SetActivePursuit`) e adiciona o ponto à busca do grupo (`AddPointToSearch(position, 1000f, Owner)`). `GetZombieModeByDifficulty` (`:150`) escolhe o modo pela dificuldade.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class232": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass324`.",
+   "texto": "Classe de fechamento gerada pelo compilador: dois filtros usados ao escolher ponto de spawn da horda: `method_0` aceita jogador que seja inimigo do bot (ou humano) e `method_1` aceita o ponto longe de todos os jogadores (`sDistTooClose`) e do ponto de referência (`GClass324.cs:14-41`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass325": {
+   "apelido": "Cérebro Obdolbos",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass325` (ObdolbosLayersStrategy). Papéis: crazyAssaultEvent. `ShortName` `Obdolbs`. 3 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), ObdolbosEventFightLayer (72), ObdolbosEventPatrolLayer (10). Só monta as camadas do evento (`GClass325.cs:19`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass329": {
+   "apelido": "Cérebro seguidor BigPipe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass329` (FollowerBigPipeLayersStrategy). Papéis: followerBigPipe. `ShortName` `BigPipe`. 8 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Só monta as camadas (`GClass329.cs:31`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass330": {
+   "apelido": "Cérebro seguidor BirdEye",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass330`. Papéis: followerBirdEye. `ShortName` `BirdEye`. 9 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). O `ManualUpdate` (`GClass330.cs:62`) apenas chama a base.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass331": {
+   "apelido": "Cérebro seguidor do Boar",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass331` (FollowerBoarLayersStrategy). Papéis: followerBoar [closePatrol: false], followerBoarClose1 [closePatrol: true], followerBoarClose2 [closePatrol: true]. `ShortName` `None`. 10 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: BoarAvoidDangerLayer (120), ExUsecPeacefulRequestLayer (80), MalfunctionLayer (78). O construtor recebe `closePatrol` (`GClass331.cs:37`) e o `ShortName` devolve o campo `String_0`, `\"FlBoarCl\"` ou `\"FlBoarSt\"` (`:57`, `:62`, `:70`): é por isso que a tabela `00a` mostra `None`.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass332": {
+   "apelido": "Cérebro seguidor Bully",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass332` (FollowerBullyLayersStrategy). Papéis: followerBully. `ShortName` `FollowerBully`. 10 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Só monta as camadas (`GClass332.cs:37`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass333": {
+   "apelido": "Cérebro seguidor Sanitar",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass333` (FollowerSanitarLayersStrategy). Papéis: followerSanitar. `ShortName` `FollowerSanitar`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Guarda o chefe com `SetBossSanitar` (`GClass333.cs:85`) e expõe `ForceRecalcShootPos` (`:80`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass334": {
+   "apelido": "Cérebro seguidor Tagilla",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass334` (FollowerTagillaLayersStrategy). Papéis: followerTagilla. `ShortName` `TagillaFollower`. 9 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Só monta as camadas (`GClass334.cs:34`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass335": {
+   "apelido": "Cérebro seguidor Zryachiy",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass335` (FollowerZryachiyLayersStrategy). Papéis: followerZryachiy. `ShortName` `Fl_Zraychiy`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), WarnPlayerLayer (75), ZryachiyCloseFightLayer (50). Só monta as camadas (`GClass335.cs:28`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass336": {
+   "apelido": "Cérebro Gifter (Natal)",
+   "freq": "Criado uma vez por bot; eventos disparam sob demanda.",
+   "texto": "`GClass336` (Gifter). Papéis: gifter. `ShortName` `Gifter`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), GifterLayer (70). Assina `ItemTaker.OnItemTaken += method_6` (`GClass336.cs:71`) e `BotEventHandler.OnKill += method_7` (`:72`); o `Dispose` cancela os dois (`:114-115`), e `method_7` também cancela `OnKill` (`:103`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass338": {
+   "apelido": "Cérebro Gluhar chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass338` (BossGluharLayersStrategy). Papéis: bossGluhar. `ShortName` `BossGluhar`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (90), MalfunctionLayer (88), BossGluharFightLayer (65). Só monta as camadas (`GClass338.cs:31`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass339": {
+   "apelido": "Cérebro Gluhar assaltante",
+   "freq": "Criado uma vez por bot; evento dispara uma vez.",
+   "texto": "`GClass339`. Papéis: followerGluharAssault. `ShortName` `FollowerGluharAssault`. 12 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). `method_6` (`GClass339.cs:100`), sem chefe guardado, usa `BossToFollow` se já existe (`SubFindBoss`, `:106`) ou assina `BotFollower.OnBossFinded += method_7` (`:110`); o callback se cancela (`:118`). `SetBoss` está em `:92`.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass340": {
+   "apelido": "Cérebro Gluhar segurança",
+   "freq": "Criado uma vez por bot; evento dispara uma vez.",
+   "texto": "`GClass340`. Papéis: followerGluharSecurity, followerGluharSnipe. `ShortName` `FollowerGluharProtect`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Mesmo mecanismo da `GClass339`: `OnBossFinded += method_7` (`GClass340.cs:93`) cancelado no próprio callback (`:101`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass341": {
+   "apelido": "Cérebro Gluhar batedor",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass341`. Papéis: followerGluharScout. `ShortName` `FollowerGluharScout`. 9 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). O `ManualUpdate` (`GClass341.cs:83-90`) roda `method_11` a cada 2 s: decide quando o batedor ataca pelas distâncias `GLUHAR_FOLLOWER_SCOUT_DIST_START_ATTACK` e `_END_ATTACK` (`:160`, `:176`) e consulta os seguidores do chefe (`:182`). Assina `OnScoutWannaAttack += method_8` no objeto do chefe (`:117`) **sem remover**; `OnBossFinded` sai no callback (`:136`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass342": {
+   "apelido": "Cérebro Killa",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass342` (KillaLayersStrategy). Papéis: bossKilla. `ShortName` `Killa`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), BossKillaLayer (60). Só monta as camadas (`GClass342.cs:25`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass343": {
+   "apelido": "Cérebro Kolontay chefe",
+   "freq": "Criado uma vez por bot; eventos disparam sob demanda.",
+   "texto": "`GClass343`. Papéis: bossKolontay. `ShortName` `BossKolontay`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (90), MalfunctionLayer (88), KolontayEnemyNoAtMyHouse (77). Assina `Memory.OnGoalEnemyChanged += method_8` (`GClass343.cs:55`), `Melee.OnTryHit += method_6` (`:56`) e `GetPlayer.BeingHitAction += method_9` (`:71`); o `Dispose` cancela os três (`:124-126`). `method_8` silencia as falas por 30 s (`BotTalk.SetSilence(30f)`, `:103`); o bot provoca com a fala `Toxic` (`:15`, `:92`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class235": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass343`.",
+   "texto": "Classe de fechamento gerada pelo compilador: ação que faz o bot falar `EPhraseTrigger.Toxic` imediatamente (`GClass343.cs:9-17`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass344": {
+   "apelido": "Cérebro Kolontay assaltante",
+   "freq": "Criado uma vez por bot.",
+   "texto": "`GClass344`. Papéis: followerKolontayAssault. `ShortName` `FlKlnAslt`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), KolontayEnemyNoAtMyHouse (77). Assina `Memory.OnGoalEnemyChanged += method_6` (`GClass344.cs:61`) e **não tem `Dispose`**; o publicador é a memória do próprio bot, então não vaza. `method_7` (`:108`) avisa a lógica do chefe (`MyAssaultCheckProtect`) quando o inimigo visto pessoalmente está a menos de 25 m; `SetProtect` (`:117`) repassa o modo de proteção às camadas `GClass115` e `GClass113`.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass345": {
+   "apelido": "Cérebro Kolontay segurança",
+   "freq": "Criado uma vez por bot; evento dispara sob demanda.",
+   "texto": "`GClass345`. Papéis: followerKolontaySecurity. `ShortName` `KolonSec`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), KolontayEnemyNoAtMyHouse (77). Assina `OnGoalEnemyChanged += method_6` (`GClass345.cs:46`), cancelado no `Dispose` (`:92`); `method_6` silencia as falas por 30 s (`:76`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass346": {
+   "apelido": "Cérebro atirador (Marksman)",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass346` (MarksmanLayersStrategy). Papéis: marksman. `ShortName` `Marksman`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MarksmanEnemyLayer (30), MarksmanTargetLayer (20). Só monta as camadas (`GClass346.cs:22`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass347": {
+   "apelido": "Cérebro Zryachiy em paz",
+   "freq": "Criado uma vez por bot; evento dispara sob demanda.",
+   "texto": "`GClass347`. Papéis: peacefullZryachiyEvent. `ShortName` `PeaceZryachiy`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), GifterLayer (70), AssaultHaveEnemyLayer (55). Assina `OnKill += method_6` (`GClass347.cs:40`); `method_6` (`:48`) só age se o morto é este bot: marca o assassino como atacante por lealdade (`SetAttackByLoyalityScav`) e o adiciona como inimigo em todos os grupos com a causa `EBotEnemyCause.gifterKill`. Cancela a inscrição no callback (`:63`) e no `Dispose` (`:74`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass348": {
+   "apelido": "Cérebro PMC BEAR",
+   "freq": "Criado uma vez por bot.",
+   "texto": "`GClass348`. Papéis: pmcBEAR [withPursuit: false]. `ShortName` `PmcBear`. 13 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), ExfiltrationLayer (79), MalfunctionLayer (78). **Assina `BotEventHandler.OnBeingHit += method_6` (`GClass348.cs:83`) sem nunca cancelar** (não tem `Dispose`): todo BEAR já criado, vivo ou morto, roda `method_6` a cada acerto da raid (I-03). `method_6` (`:91`) chama `Loyalty.TryAddDamagedScavToHashSet(victim)` (`:95`). Se o bot é chefe, também assina `OnKill += method_7` (`:81`), cancelado só dentro do callback (`:113`).",
+   "cortex": "ficar no vanilla; corrigir a inscrição `OnBeingHit` (I-03) se o Cortex assumir PMC"
+  },
+  "GClass349": {
+   "apelido": "Cérebro PMC genérico",
+   "freq": "Criado uma vez por bot.",
+   "texto": "`GClass349`. Papéis: pmcBot [withPursuit: false], arenaFighterEvent [withPursuit: false]. `ShortName` `PMC`. 12 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Se o bot é chefe, assina `OnKill += method_6` (`GClass349.cs:76`), cancelado só dentro do callback (`:99`). Não assina `OnBeingHit`.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass350": {
+   "apelido": "Cérebro PMC USEC",
+   "freq": "Criado uma vez por bot.",
+   "texto": "`GClass350`. Papéis: pmcUSEC [withPursuit: false]. `ShortName` `PmcUsec`. 13 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), ExfiltrationLayer (79), MalfunctionLayer (78). Idêntico ao BEAR: **`OnBeingHit += method_6` sem cancelamento** (`GClass350.cs:83`, sem `Dispose`) e `OnKill += method_7` só para chefe (`:81`, cancelado no callback `:113`). `method_6` (`:91`) chama `Loyalty.TryAddDamagedScavToHashSet(victim)` (`:95`).",
+   "cortex": "ficar no vanilla; corrigir a inscrição `OnBeingHit` (I-03) se o Cortex assumir PMC"
+  },
+  "GClass351": {
+   "apelido": "Cérebro Zryachiy vingativo",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass351` (RavangeZryachiyEventLayersStrategy). Papéis: ravangeZryachiyEvent. `ShortName` `RavangeZryachiy`. 3 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), RavangeZryachiyEnemy (15), PeaceZryachiyPatrol (1). Só monta as camadas (`GClass351.cs:25`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass352": {
+   "apelido": "Cérebro Priest (evento)",
+   "freq": "Criado uma vez por bot; evento dispara na saída de membros.",
+   "texto": "`GClass352`. Papéis: sectactPriestEvent. `ShortName` `Prst event`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), WarnPlayerLayer (75), SectantPriestSummoning (15). Assina `BotsGroup.OnMemberRemove += method_6` (`GClass352.cs:42`), cancelado no `Dispose` (`:58`); `method_6` chama `BotHalloweenEvent.FirstContact()` (`:53`). Lê o círculo do evento (`AIPlaceInfoHalloweenCircle`, `:43`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass353": {
+   "apelido": "Cérebro Oni",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass353` (SectantOniLayersStrategy). Papéis: sectantOni. `ShortName` `Oni`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), GroupAttackLayer (60). Só monta as camadas (`GClass353.cs:25`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass354": {
+   "apelido": "Cérebro BTR atirador",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass354` (atirador do BTR). Papéis: shooterBTR. `ShortName` `BTR`. 1 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: BaseBTRLayer (10). Chama `Loyalty.MarkAsCanBeFreeKilled()` no construtor (`GClass354.cs:32`). O `ManualUpdate` (`:59`) aponta a torre do BTR (`BTRTurret.targetPosition`) para a **cabeça do inimigo visível** e a zera sem alvo, todo frame; sem `BtrVehicle` marca `Bool_0` e para.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass355": {
+   "apelido": "Cérebro padrão (Assault)",
+   "freq": "Criado uma vez por bot; evento dispara na saída de membros.",
+   "texto": "`GClass355` (padrão de Scav e papéis sem cérebro próprio). Papéis: (default). `ShortName` `Assault`. 15 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), ForcedForHelpAssaultLayer (70). Assina `BotsGroup.OnMemberRemove += method_6` (`GClass355.cs:101`); `method_6` se cancela (`:106`) e o `Dispose` também (`:115`).",
+   "cortex": "cérebro de Scav e padrão: candidato a ser tomado pela camada hospedeira do Cortex (decisão do desenho, ver N07/N08)"
+  },
+  "GClass357": {
+   "apelido": "Cérebro Kojaniy chefe",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass357` (BossKojaniyLayersStrategy). Papéis: bossKojaniy. `ShortName` `BossKojaniy`. 6 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), WarnPlayerLayer (75). Propaga `SetCorePosition` (`GClass357.cs:57`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass360": {
+   "apelido": "Cérebro cultista guerreiro",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass360` (Sectant Warrior). Papéis: sectantWarrior. `ShortName` `SectantWarrior`. 11 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (200), MalfunctionLayer (198), WarnPlayerLayer (120). `Subscribe()` (`GClass360.cs:156-163`) assina seis eventos do bot (`OnGoalEnemyChanged`, `OnBulletNear`, `BeingHitAction`, `OnPeaceChange`, `OnSpottedByHit`, `ShootData.OnTriggerPressed`); `SetBoss` (`:166-170`) assina `DiedEvent` e `OnLeave` do sacerdote; o `Dispose` (`:318-341`) cancela todos. O `ManualUpdate` (`:184-202`) reativa o ataque com atraso, a cada 2 s recalcula se está em ambiente interno (`method_6`, `:225`), troca para o modo Ravange após 30 s de corre-e-ataca e chama `CultistEventsClass.ManualUpdate()` todo frame.",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class237": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass360`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado estático em cache que devolve sempre `true` (`GClass360.cs:11-21`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass361": {
+   "apelido": "Cérebro cultista Predvestnik",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass361`. Papéis: sectantPredvestnik. `ShortName` `SctPredvst`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (130), MalfunctionLayer (128), BossSanitarFightLayer (100). Assina `Boss.OnFollowerStatusChange += method_6` (`GClass361.cs:64`), cancelado no `Dispose` (`:130`). Quando o bot fica sem seguidores, `method_7` (`:96`) ativa a camada 1 se tem granada (`Grenades.HaveGrenade`) ou registra erro. O `ManualUpdate` (`:72`) roda `method_8` (`:108-125`): com o flag `Bool_0` ligado e sem inimigo-alvo, a cada 5 s tornaria visíveis (`SetVisible(true)`) os inimigos a menos de 30 m. **Nada neste arquivo escreve `Bool_0`** (campo público, só lido em `:110`), então a rotina parece inerte (⚠️ HIPÓTESE: pode ser ligada de fora).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass362": {
+   "apelido": "Cérebro cultista Priest",
+   "freq": "Criado uma vez por bot; o `ManualUpdate` sobrescrito roda a cada frame.",
+   "texto": "`GClass362` (Sectant Priest). Papéis: sectantPriest. `ShortName` `SectantPriest`. 8 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: HideAndSuicideLayer (150), AvoidDangerLayer (130), MalfunctionLayer (128). Assina `Boss.OnFollowerStatusChange += method_7` (`GClass362.cs:91`), cancelado no `Dispose` (`:169`); sem seguidores, `method_8` (`:135`) ativa a camada 1 se tem granada. O `ManualUpdate` (`:99-108`) roda `method_9` (`:147`) todo frame e `method_6` a cada 2 s (`:120`: marca `Bool_0` se está em ambiente interno e avisa as camadas). `method_9`: com `Bool_0` e sem inimigo-alvo, a cada 5 s torna visíveis os inimigos a menos de 30 m (`SetVisible(true)`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "Class236": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass362`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado estático em cache que devolve sempre `true` (`GClass362.cs:12-22`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass363": {
+   "apelido": "Cérebro cultista Prizrak",
+   "freq": "Criado uma vez por bot em `StandartBotBrain.Activate`; sem código por frame.",
+   "texto": "`GClass363` (SectantPrizrakLayersStrategy). Papéis: sectantPrizrak. `ShortName` `PrizrakSt`. 5 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), BirdEyeFightLayer (60). Guarda o chefe com `SetBoss` (`GClass363.cs:62`) e propaga `SetCorePosition` (`:52`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  },
+  "GClass364": {
+   "apelido": "Cérebro Tagilla ajudante",
+   "freq": "Criado uma vez por bot.",
+   "texto": "`GClass364` (ajudante agressivo, Labirinto). Papéis: tagillaHelperAgro. `ShortName` `HelperAgro`. 7 camadas próprias (as comuns 1000 e 501–507 vêm do `BaseBrain`); as de maior prioridade: AvoidDangerLayer (80), MalfunctionLayer (78), FightRequestLayer (70). Chama `BotsMinotaurLabirint.Init(owner, BotsController)` no construtor (`GClass364.cs:34`).",
+   "cortex": "ficar no vanilla (cérebro de boss/evento); o Cortex não toca nele"
+  }
+ },
+ "s4": "Sem briefing do Gemini. **(1) Quais cérebros têm código por frame?** Os dez do achado 1. **(2) Quais assinam eventos globais sem cancelar?** `GClass348` e `GClass350` (`OnBeingHit`) e o Rogue (`+=` no `Dispose`). **(3) Há cérebro com `ShortName` calculado?** `GClass324` e `GClass331`.",
+ "s5": "nenhuma",
+ "s6": "1. ✅ Reescrita: o texto anterior do N09 afirmava que `GClass361`/`GClass362` chamam `CacheAllInRadius` e `CalcActionNextFrame`, que `Class236` devolve `info.HaveSeenPersonal`, que `GClass311`/`347`/`348`/`349`/`350` chamam `Loyalty.MarkAsCanBeFreeKilled()` e que a camada de ataque dos infectados tem prioridade 80: nada disso está no código. 2. ⚠️ HIPÓTESE: as camadas e os subsistemas chamados pelos cérebros estão nos outros blocos; aqui só se descreve o cérebro. 3. ❓ Efeito em jogo de `SetVisible(true)` nos cultistas não testado."
+}

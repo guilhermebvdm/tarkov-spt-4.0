@@ -2,7 +2,7 @@
 title: EFT núcleo — Proposta de divisão em blocos
 date: 2026-10-27
 authors: [Saraiva, Claude]
-status: aguardando validação do usuário
+status: aprovado (2026-10-27)
 ---
 
 # EFT núcleo — Proposta de divisão em blocos

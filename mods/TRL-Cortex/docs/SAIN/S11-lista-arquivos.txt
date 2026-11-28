@@ -1,0 +1,13 @@
+SAIN/Classes/Bot/Search/SAINSearchClass.cs
+SAIN/Classes/Bot/Search/SearchDeciderClass.cs
+SAIN/Classes/Bot/Search/SearchPathFinder.cs
+SAIN/Classes/Bot/Search/SearchReasonsStruct.cs
+SAIN/Classes/Bot/Talk/EnemyTalkClass.cs
+SAIN/Classes/Bot/Talk/GroupTalk.cs
+SAIN/Classes/Bot/Talk/SAINBotTalkClass.cs
+SAIN/Classes/BotManager/BotSquads.cs
+SAIN/Classes/BotManager/MemberInfo.cs
+SAIN/Classes/BotManager/Squad.cs
+SAIN/Classes/BotManager/SquadPersonalityManager.cs
+SAIN/Classes/BotManager/SquadPersonalitySettings.cs
+SAIN/Patches/TalkPatches.cs

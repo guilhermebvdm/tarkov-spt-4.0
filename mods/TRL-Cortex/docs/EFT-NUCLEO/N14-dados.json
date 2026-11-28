@@ -1,0 +1,193 @@
+{
+ "resumo": "Trinta e dois tipos de camadas de **seguidores e bosses** de Gluhar, Sanitar, Bully, Kojaniy, Boar e **Partisan** (mais quatro fechamentos do compilador). A família do **Partisan** é a mais elaborada: ele classifica o inimigo (`EBossPartisanEnemyType`: `BadSavage`, `ZeroSavage`…) e escolhe uma camada por tipo e por número de inimigos — fica à espreita (`moveStealthy`), planta minas perto do alvo (`plantMine`), luta contra um ou vários e usa arma branca. Os outros bosses têm camadas finas que reaproveitam a lógica de PMC/Killa (`GClass142`, `GClass62`, `GClass65`). **O que importa para o Cortex:** (a) bosses ficam no vanilla; (b) o Partisan mostra padrões de **tática por tipo de inimigo** (`PartisanEnemyType`, `EnemiesAtClosestsZone`) e de movimento furtivo que o Cortex pode imitar sem copiar; (c) `GClass135` (`StayAtPos`) é a patrulha parada compartilhada por 9 cérebros, inclusive os de evento. **Achados:** 1. ✅ O Partisan tem 9 camadas com prioridades de 50 a 110 (`PrtFMN` 110, `PrtPst` 100, `PrtZrSvg` 95, `PrtFight` 90, `PrtBadTrg` 85, `PrtMany` 80, `PrtStalk` 70, `PartisanMine` 60, `PartMineAll` 50): todas acima das camadas comuns, então o Partisan nunca cai no comportamento de Scav. 2. ✅ Minas: a camada adia 30 s quando o bot está sob fogo (`GClass123.cs:214-218`) e limpa o cache de minas se o inimigo andou mais de 80 m (`:219`, 6400 = 80²). 3. ✅ Sem laços pesados: as camadas consultam `EnemyInfo`, `MinesData` e pontos do grupo. 4. ✅ Nenhum patch de mod conhecido incide nestas classes.",
+ "cortex": "ficar no vanilla (boss/evento); o Cortex não toca nesta camada",
+ "tipos": {
+  "GClass100": {
+   "apelido": "Segura ou cobre (alvo)",
+   "freq": "A cada frame. Prioridade 40, cérebro `BossPartisan`.",
+   "texto": "`HoldOrCoverTargetLayer` (`Name()` `HoldOrCoverT`, 66 linhas). Camada de baixa prioridade do Partisan quando há alvo e nenhum inimigo: fica em abrigo, cura se precisa (`heal`) e mantém a posição."
+  },
+  "GClass101": {
+   "apelido": "Segura ou cobre (luta)",
+   "freq": "A cada frame. Prioridade 47, cérebros `FollowerGluharAssault`, `SectantPriest`, `SectantWarrior`.",
+   "texto": "`HoldOrCoverFightLayer` (`Name()` `HoldOrCoverF`, 25 linhas, herda de `GClass100`). Mesma lógica de segurar ou cobrir, ativada em luta; só especializa a classe-mãe."
+  },
+  "GClass104": {
+   "apelido": "Kojaniy chefe: inimigo",
+   "freq": "A cada frame. Prioridade 60, cérebro `BossKojaniy`.",
+   "texto": "`BossKojaniyLayer` (`Name()` `KojaniyB_Enemy`, 87 linhas, herda de `GClass103`). Reação do chefe Kojaniy ao inimigo, delegada à classe-mãe `GClass103`; sem decisão própria."
+  },
+  "GClass105": {
+   "apelido": "Kojaniy seguidor: inimigo",
+   "freq": "A cada frame. Prioridade 60, cérebro `FollowerKojaniy`.",
+   "texto": "`FollowerKojaniyLayer` (`Name()` `FolKojEnemy`, 101 linhas, herda de `GClass103`). Mesma reação do chefe, para o seguidor."
+  },
+  "GClass106": {
+   "apelido": "Kojaniy alvo",
+   "freq": "A cada frame. Prioridade 40, cérebros `BossKojaniy` e `FollowerKojaniy`.",
+   "texto": "`KojaniyTargetLogicLayer` (`Name()` `Kojaniy Target`, 56 linhas, herda de `GClass102`). Quando há alvo e nenhum inimigo, segura posição ou corre ao abrigo (`holdPosition`, `runToCover`)."
+  },
+  "GClass121": {
+   "apelido": "Partisan vs. mau Scav",
+   "freq": "A cada frame. Prioridade 85, cérebro `BossPartisan`.",
+   "texto": "`PartisanBadSavageLayer` (`Name()` `PrtBadTrg`). Ativa quando há inimigo **fora da vista, não visto há 30 s** e o tipo de inimigo da lógica do chefe é `BadSavage` (`GClass121.cs:111-131`). Decisões: vai ao inimigo (`goToEnemy`), a um ponto (`goToPoint`), planta mina (`plantMine`), cura e corre ao abrigo."
+  },
+  "GClass123": {
+   "apelido": "Partisan planta mina (alvo)",
+   "freq": "A cada frame, com trava de 30 s se levou tiro. Prioridade 60, cérebro `BossPartisan`.",
+   "texto": "`PartisanPlantingTargetLayer` (`Name()` `PartisanMine`). Planta minas no caminho do inimigo: não ativa se está sob fogo (adia 30 s, `GClass123.cs:214-218`) e limpa o cache de minas quando o inimigo se afastou mais de 80 m do centro do cache (`:219`). Decisões: `goToPointTactical`, `plantMine`, `holdPosition`, `heal`."
+  },
+  "Class223": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass123`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro de ponto de grupo que aceita o ponto quando não há inimigo ou ele está a mais de 20 m (400 = 20², `GClass123.cs`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass124": {
+   "apelido": "Partisan planta mina (todas)",
+   "freq": "A cada frame, com trava de 30 s se levou tiro. Prioridade 50, cérebro `BossPartisan`.",
+   "texto": "`PartisanPlantingTargetManyLayer` (`Name()` `PartMineAll`). Variante para quando ainda há minas não plantadas (`MinesData.HaveUnplanted`): planta em pontos táticos mesmo sem alvo definido (`!Memory.HaveGoal` devolve verdadeiro, `GClass124.cs:192-195`)."
+  },
+  "Class224": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass124`.",
+   "texto": "Classe de fechamento gerada pelo compilador: mesmo filtro de ponto de grupo da `Class223` (aceita sem inimigo ou a mais de 20 m). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass126": {
+   "apelido": "Partisan luta (um)",
+   "freq": "A cada frame. Prioridade 90, cérebro `BossPartisan`.",
+   "texto": "`PartisanFightLayer` (`Name()` `PrtFight`, herda de `GClass125`). Ativa com inimigo se o bot levou tiro nos últimos 40 s, ou se viu o alvo há menos de 40 s, ou se o alvo está visível e atirável a menos de 200 m (`GClass126.cs:101-126`), e desliga se há mina em cache. Decisões: `attackMoving`, `dogFight`, `shootFromPlace`, `holdPosition`."
+  },
+  "GClass127": {
+   "apelido": "Partisan luta (vários)",
+   "freq": "A cada frame (`method_20` recalcula a cada chamada). Prioridade 110, a maior do Partisan.",
+   "texto": "`PartisanFightManyLayer` (`Name()` `PrtFMN`, 377 linhas). Luta contra vários inimigos: `ShallUseNow` roda `method_20()` e devolve o flag `Bool_4` (`GClass127.cs:321-333`). Decisões: `dogFight`, `holdPosition`, `runToCover`, `shootFromPlace`."
+  },
+  "Class222": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass127`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro que aceita o ponto a menos de 50 m (2500 = 50²) do inimigo, ainda não avistado e livre para este bot (`IsFreeById`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass128": {
+   "apelido": "Partisan corpo a corpo",
+   "freq": "A cada frame. Prioridade 95, cérebro `BossPartisan`.",
+   "texto": "`PartisanZeroSavageLayer` (`Name()` `PrtZrSvg`). Ativa com inimigo, sem ter levado tiro há 40 s, com arma branca disponível e tipo de inimigo `ZeroSavage` (`GClass128.cs:175-194`). Decisões: `oneMeleeAttack`, `goToEnemy`, tiro, cura."
+  },
+  "GClass129": {
+   "apelido": "Partisan persegue",
+   "freq": "A cada frame. Prioridade 100, cérebro `BossPartisan`.",
+   "texto": "`PartisanPersuitLayer` (`Name()` `PrtPst`). Persegue o inimigo cujo `Id` ficou guardado (`Int_1 == GoalEnemy.Person.Id`, `GClass129.cs:139-146`). Decisões: `dogFight`, `runToCover`, `runToCoverZigZag`, `shootFromPlace`."
+  },
+  "GClass130": {
+   "apelido": "Partisan espreita (um)",
+   "freq": "A cada frame. Prioridade 70, cérebro `BossPartisan`.",
+   "texto": "`PartisanStalkeringLayer` (`Name()` `PrtStalk`). Espreitar: ativa com inimigo e flag `Bool_4`, exceto se o inimigo está dentro do BTR (`BtrState != Inside`, `GClass130.cs:267-274`). Decisões: `moveStealthy` (movimento furtivo), `suppressFire`, `holdPosition`, cura."
+  },
+  "GClass131": {
+   "apelido": "Partisan espreita (vários)",
+   "freq": "A cada frame. Prioridade 80, cérebro `BossPartisan`.",
+   "texto": "`PartisanStalkeringManyLayer` (`Name()` `PrtMany`). Espreitar com vários inimigos: exige `EnemiesAtClosestsZone() > 1` e mantém a ativação por 20 s (`Float_3 = Time.time + 20f`, `GClass131.cs:175-178`). Decisões: `moveStealthy`, `suppressFire`, `shootFromPlace`, `goToCoverPoint`."
+  },
+  "GClass135": {
+   "apelido": "Patrulha parada (StayAtPos)",
+   "freq": "A cada frame. Prioridades 0, 5 e 11 conforme o cérebro; usada por 9 cérebros.",
+   "texto": "`PatrolStayAtPositionLayer` (`Name()` `StayAtPos`, 331 linhas). Patrulha parada compartilhada: o bot vai a um ponto de cobertura, cura se precisa e fica em `holdPosition`. Usada por Kojaniy (chefe e seguidor), Partisan, KillaAgro, `None`, Oni, Prizrak, Sectant Predvestnik e Priest; base de `GClass136` (N16)."
+  },
+  "GClass143": {
+   "apelido": "Seguidor Bully protege",
+   "freq": "A cada frame. Prioridade 60, cérebro `FollowerBully`.",
+   "texto": "`FollowerBullyProtectLayer` (`Name()` `Follower bully`, 31 linhas, herda de `GClass142`, a `PmcLayer`). Só especializa a lógica de PMC para o seguidor do Reshala."
+  },
+  "GClass144": {
+   "apelido": "Segurança do Gluhar",
+   "freq": "A cada frame. Prioridade 60, cérebros `BossGluhar` e `FollowerGluharProtect`.",
+   "texto": "`FollowerGluharFightProtectLayer` (`Name()` `SecurityGluhar`, 157 linhas, herda de `GClass142`). Segurança do Gluhar: ataca em movimento, segura posição e atira do lugar (`attackMoving`, `holdPosition`, `shootFromPlace`)."
+  },
+  "GClass147": {
+   "apelido": "Sanitar chefe luta",
+   "freq": "A cada frame. Prioridades 100 (`BossSanitar`) e 62 (`SctPredvst`).",
+   "texto": "`BossSanitarFightLayer` (`Name()` `BossSanitarFight`, 84 linhas, herda de `GClass146`). Dá a decisão `healAnotherTarget` (curar um aliado) além da lógica da classe-mãe."
+  },
+  "GClass148": {
+   "apelido": "Sanitar seguidor luta",
+   "freq": "A cada frame. Prioridade 62, cérebro `FollowerSanitar`.",
+   "texto": "`FollowerSanitarFightLayer` (`Name()` `FlSanFight`, 83 linhas, herda de `GClass146`). Versão do seguidor; sem decisão própria."
+  },
+  "GClass149": {
+   "apelido": "Sanitar alvo",
+   "freq": "A cada frame. Prioridade 22, cérebros `BossSanitar` e `FollowerSanitar`.",
+   "texto": "`SanitarTargetLayer` (`Name()` `SanitarGoal`, 93 linhas). Sem inimigo, cura (`heal`) e usa estimulantes (`healStimulators`)."
+  },
+  "GClass49": {
+   "apelido": "Boar evita granada",
+   "freq": "A cada frame. Prioridades 100 e 120, cérebros `BossBoar` e `None`.",
+   "texto": "`BoarAvoidDangerLayer` (`Name()` `BoarGrenadeDanger`, 76 linhas, herda de `GClass48`, a `AvoidDangerLayer`). Versão da fuga de granada do Boar; filtra pontos de cobertura marcados `forFollowers`."
+  },
+  "Class211": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass49`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro estático em cache que aceita o ponto de cobertura marcado `ECoverPointSpecial.forFollowers`. Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass54": {
+   "apelido": "Boar chefe patrulha",
+   "freq": "A cada frame. Prioridade 0, cérebro `BossBoar`.",
+   "texto": "`BossBoarPatrolLayer` (`Name()` `BsBoarPatrol`, 15 linhas, herda de `GClass53`). Só especializa a patrulha do Boar."
+  },
+  "GClass56": {
+   "apelido": "Boar chefe luta",
+   "freq": "A cada frame. Prioridade 50, cérebro `BossBoar`.",
+   "texto": "`BoarFightAbstractLayer` (`Name()` `BossBoarFight`, 173 linhas, herda de `GClass55`). Luta do Boar: ataca em movimento com supressão (`attackMovingWithSuppress`), suprime (`suppressFire`) e segura posição."
+  },
+  "GClass57": {
+   "apelido": "Boar atirador inimigo",
+   "freq": "A cada frame. Prioridade 30, cérebro `BoarSniper`.",
+   "texto": "`BoarSniperEnemyLayer` (`Name()` `BoarSnEn`, 148 linhas, herda de `GClass55`). Atirador de elite do Boar: `dogFight`, cobertura e tiro do lugar."
+  },
+  "GClass59": {
+   "apelido": "Boar atirador alvo",
+   "freq": "A cada frame. Prioridade 20, cérebro `BoarSniper`.",
+   "texto": "`BoarSniperTargetLayer` (`Name()` `Boar sn tg`, 51 linhas). Sem inimigo, corre ao abrigo e segura posição."
+  },
+  "GClass60": {
+   "apelido": "Bully chefe",
+   "freq": "A cada frame. Prioridade 60, cérebro `BossBully`.",
+   "texto": "`BossBullyLayer` (`Name()` `Bully Layer`, 71 linhas). Camada do chefe Reshala; não tem decisão própria no arquivo (delegadas à classe-mãe)."
+  },
+  "GClass64": {
+   "apelido": "Gluhar como Killa",
+   "freq": "A cada frame. Prioridade 55, cérebro `FollowerGluharAssault`.",
+   "texto": "`GluharAsKillaLayer` (`Name()` `GluharKilla`, 34 linhas, herda de `GClass62`, a `BossKillaLayer`). Faz o seguidor assaltante do Gluhar usar a lógica de luta do Killa."
+  },
+  "GClass66": {
+   "apelido": "Gluhar chefe luta",
+   "freq": "A cada frame. Prioridade 65, cérebro `BossGluhar`.",
+   "texto": "`BossGluharFightLayer` (`Name()` `BossGlFight`, 141 linhas, herda de `GClass65`). Luta do chefe Gluhar; decisões vêm da classe-mãe."
+  },
+  "GClass67": {
+   "apelido": "Gluhar assaltante luta",
+   "freq": "A cada frame. Prioridade 65, cérebro `FollowerGluharAssault`.",
+   "texto": "`FollowerGluharAssaultFightLayer` (`Name()` `GluhAssKilla`, 266 linhas, herda de `GClass65`). Luta do seguidor assaltante: ataca em movimento, atira da cobertura ou do lugar, segura posição."
+  },
+  "GClass68": {
+   "apelido": "Gluhar batedor luta",
+   "freq": "A cada frame. Prioridade 65, cérebro `FollowerGluharScout`.",
+   "texto": "`FollowerGluharScoutFightLayer` (`Name()` `FlGlScout`, 39 linhas, herda de `GClass65`). Versão do batedor; sem decisão própria."
+  },
+  "GClass90": {
+   "apelido": "Gluhar alvo",
+   "freq": "A cada frame. Prioridade 14, cérebro `FollowerGluharAssault`.",
+   "texto": "`GluharTargetLayer` (`Name()` `GlGoal`, 137 linhas). Sem inimigo: vai ao ponto de cobertura, cura e segura posição."
+  },
+  "GClass91": {
+   "apelido": "Fica perto do chefe",
+   "freq": "A cada frame. Prioridade 46, cérebro `FollowerGluharProtect`.",
+   "texto": "`HoldNearBossLayer` (`Name()` `HoldNearBoss`, 92 linhas). O seguidor-segurança fica perto do chefe, cura e corre ao abrigo."
+  }
+ },
+ "s4": "Sem briefing do Gemini (dispensado). Perguntas do bloco: **(1) Alguma camada de boss é alvo de patch de mod?** Não. **(2) Qual família traz ideias táticas?** O Partisan (tipo de inimigo, espreita furtiva, minas). **(3) Custo?** Nada relevante: consultas a `EnemyInfo`, `MinesData` e pontos de grupo, sem laços pesados nem física por frame.",
+ "s5": "nenhuma",
+ "s6": "1. ⚠️ HIPÓTESE: as classes-mãe `GClass102`, `GClass103`, `GClass125`, `GClass142`, `GClass146`, `GClass55`, `GClass65` ficam fora deste bloco; o que cada filha herda não foi lido aqui. 2. ❓ Partisan: o efeito em jogo da espreita e das minas não foi testado. 3. ✅ Nada vaza."
+}

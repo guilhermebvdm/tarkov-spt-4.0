@@ -1,0 +1,615 @@
+{
+ "resumo": "Os **92 nós concretos** (e 3 classes de parâmetro: `GClass29`, `GClass30`, `GClass31`) que executam as decisões do cérebro. Um nó é uma classe `BotNodeAbstractClass` (`UpdateNodeByMain`, `Dispose`) especializada em `GClass176<T>` (`Awake`, `UpdateNodeByBrain(T)` que converte o dado da decisão com `as T`), `GClass177<T>` (acrescenta `BotOwner_0`), `GClass178` (mira e tiro) e `GClass200<T>` (movimento: porta, mina e perigo). A fábrica `BotActionNodesClass` mapeia **93 decisões** para os nós: **67 são criadas no spawn** (`ActionsList`) e **26 sob demanda** (`CreateNode`); `GClass263` serve a `gesture` e `debugGestus`. **Esta versão (rodada de checagem 3, 2026-11-01) foi reescrita sobre o código**: a anterior trazia o nome da decisão errado em 22 dos 91 títulos e descrevia inicializações que não existem. **O que importa para o Cortex:** o Cortex escolhe uma `BotLogicDecision` e o jogo executa o nó; ele só precisa substituir o nó se quiser outro comportamento de execução. **Achados:** 1. ✅ **Os nós são finos:** dos 85 com `UpdateNodeByBrain` próprio, 27 têm no máximo dois comandos e só chamam um subsistema (`GClass194` suicídio com granada, `195` granada, `196` curar outro, `202` cadáveres, `204` seguir jogador, `230`/`231`/`232` fugir de artilharia/BTR/granada, `235` procurar, `246` machado, `261`/`262` comer e inclinar, `264`–`268` itens e paz, `271`, `273`, `282` espera, `291`, `292`…). O custo está nos subsistemas (N11, N12), não nos nós. 2. ✅ **Física e navegação direta nos nós é rara:** `GClass201` (`Linecast`, `GClass201.cs:34`), `GClass281` (`Linecast`, `GClass281.cs:215`) e os de depuração `GClass256`/`257` (`NavMesh.SamplePosition`, `:44`/`:56`); as classes-mãe `GClass208` (flanco, `NavMesh.CalculatePath`, `GClass208.cs:183`) e `GClass236` (movimento tático, `GClass236.cs:204`, `:376`) calculam caminho. 3. ✅ **`runToCover` com ponto dado só corre enquanto abre porta:** `GClass228` faz `Sprint(!flag)` com `flag = (porta != OpeningDoor)` (`GClass228.cs:17`, `:41`), o inverso dos outros nós de corrida; sem ponto, usa `BotRun.Run` com `flag` normal. Afeta quem usa `GClass31` (cobertura) com `runToCover`. 4. ✅ **`GClass191` (Natal) declara `Dispose` com `new`** (`GClass191.cs:66`): o agente chama o `Dispose` da base e o dele nunca roda. 5. ✅ **`GClass287`** assina `Grenades.OnGrenadeThrowComplete` com uma lambda uma única vez por bot (`Bool_1`, `GClass287.cs:50-55`): não acumula. 6. ✅ **Estado persiste entre usos:** os 67 nós do spawn vivem a raid inteira e a base não tem gancho de ativação (`BotNodeAbstractClass` só tem `UpdateNodeByMain` e `Dispose`); temporizadores e flags como `Float_0` ficam como estavam ao voltar à decisão. 7. ✅ **Teleporte como decisão:** `GClass258` (`teleportToCover`) chama `Mover.Teleport` (usado pelo Zryachiy); `StandBy` (`GClass282`) teleporta pelo subsistema. 8. ✅ **Código de depuração no jogo final:** a fábrica registra 24 decisões `debug*` (23 nós exclusivamente de depuração, de `GClass240` a `GClass308`, mais o `GClass263`, que também serve a `gesture`); alguns enchem a stamina (`Stamina.Current = 10000f`) ou usam `FindObjectOfType` (`GClass254`, `GClass256`).\n\n**Tabela Decisão → Nó** (gerada da fábrica `BotActionNodesClass.cs`, 93 linhas):\n\n| Decisão (`BotLogicDecision`) | Nó | `case` | Criação |\n|---|---|---|---|\n| `doorOpen` | `GClass259` | `BotActionNodesClass.cs:23` | spawn (`ActionsList`) |\n| `warnPlayer` | `GClass289` | `BotActionNodesClass.cs:25` | spawn (`ActionsList`) |\n| `shootToSmoke` | `GClass185` | `BotActionNodesClass.cs:27` | spawn (`ActionsList`) |\n| `holdPosition` | `GClass278` | `BotActionNodesClass.cs:29` | spawn (`ActionsList`) |\n| `runToCover` | `GClass228` | `BotActionNodesClass.cs:31` | spawn (`ActionsList`) |\n| `attackMoving` | `GClass205` | `BotActionNodesClass.cs:33` | spawn (`ActionsList`) |\n| `attackMovingWithSuppress` | `GClass206` | `BotActionNodesClass.cs:35` | spawn (`ActionsList`) |\n| `shootFromPlace` | `GClass276` | `BotActionNodesClass.cs:37` | spawn (`ActionsList`) |\n| `goToEnemy` | `GClass223` | `BotActionNodesClass.cs:39` | spawn (`ActionsList`) |\n| `heal` | `GClass197` | `BotActionNodesClass.cs:41` | spawn (`ActionsList`) |\n| `goToCoverPoint` | `GClass212` | `BotActionNodesClass.cs:43` | spawn (`ActionsList`) |\n| `repairMalfunction` | `GClass273` | `BotActionNodesClass.cs:45` | spawn (`ActionsList`) |\n| `goToCoverPointTactical` | `GClass238` | `BotActionNodesClass.cs:47` | spawn (`ActionsList`) |\n| `goToPointTactical` | `GClass239` | `BotActionNodesClass.cs:49` | spawn (`ActionsList`) |\n| `lay` | `GClass198` | `BotActionNodesClass.cs:51` | spawn (`ActionsList`) |\n| `search` | `GClass235` | `BotActionNodesClass.cs:53` | spawn (`ActionsList`) |\n| `shootFromCover` | `GClass277` | `BotActionNodesClass.cs:55` | spawn (`ActionsList`) |\n| `dogFight` | `GClass203` | `BotActionNodesClass.cs:57` | spawn (`ActionsList`) |\n| `turnAwayLight` | `GClass288` | `BotActionNodesClass.cs:59` | spawn (`ActionsList`) |\n| `standBy` | `GClass282` | `BotActionNodesClass.cs:61` | spawn (`ActionsList`) |\n| `suppressFire` | `GClass281` | `BotActionNodesClass.cs:63` | spawn (`ActionsList`) |\n| `suppressGrenade` | `GClass195` | `BotActionNodesClass.cs:65` | spawn (`ActionsList`) |\n| `throwGrenadeFromPlace` | `GClass287` | `BotActionNodesClass.cs:67` | spawn (`ActionsList`) |\n| `runAndThrowGrenadeFromPlace` | `GClass286` | `BotActionNodesClass.cs:69` | spawn (`ActionsList`) |\n| `runToEnemy` | `GClass227` | `BotActionNodesClass.cs:71` | spawn (`ActionsList`) |\n| `runToEnemyZigZag` | `GClass226` | `BotActionNodesClass.cs:73` | spawn (`ActionsList`) |\n| `goToEnemyZigZag` | `GClass225` | `BotActionNodesClass.cs:75` | sob demanda (`CreateNode`) |\n| `goToPoint` | `GClass219` | `BotActionNodesClass.cs:77` | spawn (`ActionsList`) |\n| `panicSitting` | `GClass260` | `BotActionNodesClass.cs:79` | spawn (`ActionsList`) |\n| `runToStationary` | `GClass234` | `BotActionNodesClass.cs:81` | spawn (`ActionsList`) |\n| `shootFromStationary` | `GClass280` | `BotActionNodesClass.cs:83` | spawn (`ActionsList`) |\n| `suppressStationary` | `GClass284` | `BotActionNodesClass.cs:85` | spawn (`ActionsList`) |\n| `healStimulators` | `GClass283` | `BotActionNodesClass.cs:87` | spawn (`ActionsList`) |\n| `axeTarget` | `GClass246` | `BotActionNodesClass.cs:89` | spawn (`ActionsList`) |\n| `healAnotherTarget` | `GClass196` | `BotActionNodesClass.cs:91` | spawn (`ActionsList`) |\n| `oneMeleeAttack` | `GClass242` | `BotActionNodesClass.cs:93` | spawn (`ActionsList`) |\n| `grenadeSuicide` | `GClass194` | `BotActionNodesClass.cs:95` | spawn (`ActionsList`) |\n| `leaveMap` | `GClass243` | `BotActionNodesClass.cs:97` | spawn (`ActionsList`) |\n| `deadBody` | `GClass202` | `BotActionNodesClass.cs:99` | spawn (`ActionsList`) |\n| `friendlyTilt` | `GClass262` | `BotActionNodesClass.cs:101` | spawn (`ActionsList`) |\n| `eatDrink` | `GClass261` | `BotActionNodesClass.cs:103` | spawn (`ActionsList`) |\n| `watchSecondWeapon` | `GClass271` | `BotActionNodesClass.cs:105` | spawn (`ActionsList`) |\n| `peaceHardAim` | `GClass267` | `BotActionNodesClass.cs:107` | spawn (`ActionsList`) |\n| `peaceLook` | `GClass268` | `BotActionNodesClass.cs:109` | spawn (`ActionsList`) |\n| `gesture` | `GClass263` | `BotActionNodesClass.cs:111` | spawn (`ActionsList`) |\n| `debugGestus` | `GClass263` | `BotActionNodesClass.cs:169` | sob demanda (`CreateNode`) |\n| `peaceful` | `GClass266` | `BotActionNodesClass.cs:113` | spawn (`ActionsList`) |\n| `botDropItem` | `GClass264` | `BotActionNodesClass.cs:115` | spawn (`ActionsList`) |\n| `botTakeItem` | `GClass265` | `BotActionNodesClass.cs:117` | spawn (`ActionsList`) |\n| `followerPatrol` | `GClass248` | `BotActionNodesClass.cs:119` | spawn (`ActionsList`) |\n| `alternativePatrol` | `GClass247` | `BotActionNodesClass.cs:121` | spawn (`ActionsList`) |\n| `simplePatrol` | `GClass250` | `BotActionNodesClass.cs:123` | spawn (`ActionsList`) |\n| `runAwayGrenade` | `GClass232` | `BotActionNodesClass.cs:125` | spawn (`ActionsList`) |\n| `runAwayArtillery` | `GClass230` | `BotActionNodesClass.cs:127` | sob demanda (`CreateNode`) |\n| `runAwayBTR` | `GClass231` | `BotActionNodesClass.cs:129` | spawn (`ActionsList`) |\n| `followMeRequest` | `GClass215` | `BotActionNodesClass.cs:131` | spawn (`ActionsList`) |\n| `runToCoverZigZag` | `GClass229` | `BotActionNodesClass.cs:133` | spawn (`ActionsList`) |\n| `flashed` | `GClass188` | `BotActionNodesClass.cs:135` | spawn (`ActionsList`) |\n| `teleportToCover` | `GClass258` | `BotActionNodesClass.cs:137` | spawn (`ActionsList`) |\n| `crawl` | `GClass207` | `BotActionNodesClass.cs:139` | spawn (`ActionsList`) |\n| `moveStealthy` | `GClass210` | `BotActionNodesClass.cs:141` | spawn (`ActionsList`) |\n| `plantMine` | `GClass272` | `BotActionNodesClass.cs:143` | spawn (`ActionsList`) |\n| `attackMovingFlank` | `GClass209` | `BotActionNodesClass.cs:145` | spawn (`ActionsList`) |\n| `deactivateMine` | `GClass201` | `BotActionNodesClass.cs:147` | spawn (`ActionsList`) |\n| `goToLootPointNode` | `GClass245` | `BotActionNodesClass.cs:149` | spawn (`ActionsList`) |\n| `goToExfiltrationPointNode` | `GClass244` | `BotActionNodesClass.cs:151` | spawn (`ActionsList`) |\n| `khorovodChristmasEvent` | `GClass191` | `BotActionNodesClass.cs:153` | spawn (`ActionsList`) |\n| `doGiftChristmasEvent` | `GClass192` | `BotActionNodesClass.cs:155` | spawn (`ActionsList`) |\n| `summon` | `GClass193` | `BotActionNodesClass.cs:157` | spawn (`ActionsList`) |\n| `followPlayer` | `GClass204` | `BotActionNodesClass.cs:159` | spawn (`ActionsList`) |\n| `debugMove` | `GClass252` | `BotActionNodesClass.cs:161` | sob demanda (`CreateNode`) |\n| `debugRun` | `GClass255` | `BotActionNodesClass.cs:163` | sob demanda (`CreateNode`) |\n| `debugDrop` | `GClass291` | `BotActionNodesClass.cs:165` | sob demanda (`CreateNode`) |\n| `debugTake` | `GClass292` | `BotActionNodesClass.cs:167` | sob demanda (`CreateNode`) |\n| `debugMeleeChange` | `GClass295` | `BotActionNodesClass.cs:171` | sob demanda (`CreateNode`) |\n| `debugGrenade` | `GClass296` | `BotActionNodesClass.cs:173` | sob demanda (`CreateNode`) |\n| `debugLay` | `GClass297` | `BotActionNodesClass.cs:175` | sob demanda (`CreateNode`) |\n| `debugMelee` | `GClass299` | `BotActionNodesClass.cs:177` | sob demanda (`CreateNode`) |\n| `debugShuttle` | `GClass253` | `BotActionNodesClass.cs:179` | sob demanda (`CreateNode`) |\n| `debugTacticalShuttle` | `GClass240` | `BotActionNodesClass.cs:181` | sob demanda (`CreateNode`) |\n| `debugRotateHead` | `GClass300` | `BotActionNodesClass.cs:183` | sob demanda (`CreateNode`) |\n| `debugRotate` | `GClass301` | `BotActionNodesClass.cs:185` | sob demanda (`CreateNode`) |\n| `debugRotateLay` | `GClass302` | `BotActionNodesClass.cs:187` | sob demanda (`CreateNode`) |\n| `debugRunToPoint` | `GClass256` | `BotActionNodesClass.cs:189` | sob demanda (`CreateNode`) |\n| `debugShoot` | `GClass304` | `BotActionNodesClass.cs:191` | sob demanda (`CreateNode`) |\n| `debugStationary` | `GClass305` | `BotActionNodesClass.cs:193` | sob demanda (`CreateNode`) |\n| `debugWeaponChange` | `GClass307` | `BotActionNodesClass.cs:195` | sob demanda (`CreateNode`) |\n| `debugStationaryInstantTake` | `GClass306` | `BotActionNodesClass.cs:197` | sob demanda (`CreateNode`) |\n| `debugRunToCloseCover` | `GClass254` | `BotActionNodesClass.cs:199` | sob demanda (`CreateNode`) |\n| `debugZigZagRunNode` | `GClass257` | `BotActionNodesClass.cs:201` | sob demanda (`CreateNode`) |\n| `debugMeds` | `GClass298` | `BotActionNodesClass.cs:203` | sob demanda (`CreateNode`) |\n| `debugtacticalMove` | `GClass241` | `BotActionNodesClass.cs:205` | sob demanda (`CreateNode`) |\n| `debugToggleLauncher` | `GClass308` | `BotActionNodesClass.cs:207` | sob demanda (`CreateNode`) |",
+ "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó",
+ "tipos": {
+  "GClass185": {
+   "apelido": "AimingToSmoke",
+   "freq": "A cada frame enquanto a decisão `shootToSmoke` dura; criado no spawn.",
+   "texto": "`GClass185` (AimingToSmoke), herda de `GClass178`; decisão `shootToSmoke` (`BotActionNodesClass.cs:27`), criado no spawn (`ActionsList`). Mira em direção ao lugar de onde o bot deve atirar a granada de fumaça: `GetTarget` devolve `SmokeGrenade.PlaceToShoot` (`GClass185.cs:14-17`). Sem corpo próprio além do alvo; o tiro é da classe-mãe de mira (`GClass178`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass188": {
+   "apelido": "FlashedNode",
+   "freq": "A cada frame enquanto a decisão `flashed` dura; criado no spawn.",
+   "texto": "`GClass188` (FlashedNode), herda de `GClass178`; decisão `flashed` (`BotActionNodesClass.cs:135`), criado no spawn (`ActionsList`). Reação a flashbang: a cada frame para o movimento (`Mover.Stop()`) e interpola (`Vector3.Lerp`, fração `Float_1`) entre dois pontos (`Vector3_1` e `Vector3_2`), que `method_2` renova quando o tempo `Float_2` vence; `GetTarget` devolve o ponto interpolado, então a mira varre entre esses pontos. Desenha cruzes de depuração (`DrawCross`) a cada frame (`GClass188.cs:44-63`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass191": {
+   "apelido": "BotKhorovodNode",
+   "freq": "A cada frame enquanto a decisão `khorovodChristmasEvent` dura; criado no spawn.",
+   "texto": "`GClass191` (BotKhorovodNode), herda de `GClass177<GClass26>`; decisão `khorovodChristmasEvent` (`BotActionNodesClass.cs:153`), criado no spawn (`ActionsList`). Evento de Natal (roda em volta da árvore): se não está perto do ponto da árvore (`ChristmasTreePoI_0`), vai a ele (`GoToSomePointData.SetPoint`/`UpdateToGo`, olhando na direção do movimento); perto, consulta o `KhorovodGameEvent`. Tem callbacks de dano (`method_0`) e de granada (`method_1`) e **declara `Dispose` com `new`** (`GClass191.cs:66`), então o `Dispose` que o agente chama é o da base e o dele nunca roda.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass192": {
+   "apelido": "GiftNode",
+   "freq": "A cada frame enquanto a decisão `doGiftChristmasEvent` dura; criado no spawn.",
+   "texto": "`GClass192` (GiftNode), herda de `GClass177<GClass26>`; decisão `doGiftChristmasEvent` (`BotActionNodesClass.cs:155`), criado no spawn (`ActionsList`). Entrega de presente (Natal): a cada frame faz gestos (`ComeWithMeGesture` ou `ThereGesture`), olha para o jogador-alvo do presente (`GiftData.GiftTarget`) e chama `method_0` quando o tempo `Float_4` passa; se o jogador está a 5 m ou menos e `Float_2` já passou, chama `method_1` (`GClass192.cs:55-77`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass193": {
+   "apelido": "SummonNode",
+   "freq": "A cada frame enquanto a decisão `summon` dura; criado no spawn.",
+   "texto": "`GClass193` (SummonNode), herda de `GClass177<GClass26>`; decisão `summon` (`BotActionNodesClass.cs:157`), criado no spawn (`ActionsList`). Invocação do Priest: para o movimento, agacha (`SetPose(1f)`), troca para arma branca se possível, e a cada 2 s define o peso 1 na camada de animação 17 e chama o evento `BotHalloweenEvent_0` (`GClass193.cs:21-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass194": {
+   "apelido": "GrenadeSuicideNode",
+   "freq": "A cada frame enquanto a decisão `grenadeSuicide` dura; criado no spawn.",
+   "texto": "`GClass194` (GrenadeSuicideNode), herda de `GClass177<GClass26>`; decisão `grenadeSuicide` (`BotActionNodesClass.cs:95`), criado no spawn (`ActionsList`). Chama `GrenadeSuicide.UpdateByNode()` a cada frame (`GClass194.cs:11-14`): todo o comportamento de suicídio com granada está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass195": {
+   "apelido": "GrenadeSuppressNode",
+   "freq": "A cada frame enquanto a decisão `suppressGrenade` dura; criado no spawn.",
+   "texto": "`GClass195` (GrenadeSuppressNode), herda de `GClass177<GClass26>`; decisão `suppressGrenade` (`BotActionNodesClass.cs:65`), criado no spawn (`ActionsList`). Chama `WeaponManager.Grenades.DoThrow()` a cada frame (`GClass195.cs:11-14`): o arremesso de granada de supressão está no subsistema de granadas.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass196": {
+   "apelido": "HealAnotherNode",
+   "freq": "A cada frame enquanto a decisão `healAnotherTarget` dura; criado no spawn.",
+   "texto": "`GClass196` (HealAnotherNode), herda de `GClass177<GClass26>`; decisão `healAnotherTarget` (`BotActionNodesClass.cs:91`), criado no spawn (`ActionsList`). Chama `HealAnotherTarget.ManualUpdate()` a cada frame (`GClass196.cs:11-14`): a cura de outro bot está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass197": {
+   "apelido": "HealNode",
+   "freq": "A cada frame enquanto a decisão `heal` dura; criado no spawn.",
+   "texto": "`GClass197` (HealNode), herda de `GClass177<GClass26>`; decisão `heal` (`BotActionNodesClass.cs:41`), criado no spawn (`ActionsList`). Cura própria: fica de pé (`SetPose(0f)`), para de correr, interrompe recarga, olha na direção do som e, se não está usando remédio, aplica o primeiro-socorro (sangramento primeiro, `FirstAid.TryApplyToCurrentPart`), o kit cirúrgico (`SurgicalKit`) ou o primeiro-socorro restante, nessa ordem (`GClass197.cs:11-38`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass198": {
+   "apelido": "LayNode",
+   "freq": "A cada frame enquanto a decisão `lay` dura; criado no spawn.",
+   "texto": "`GClass198` (LayNode), herda de `GClass177<GClass26>`; decisão `lay` (`BotActionNodesClass.cs:51`), criado no spawn (`ActionsList`). Atira deitado: para o movimento; se já está em pose prona liga `Bool_0`, senão tenta deitar (`BotLay.TryLay()`) a cada 2 s; a cada 6 s inverte `Bool_0`. O disparo é do sub-nó `GClass183`, criado no construtor (`GClass198.cs:23-26`, `:29-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass201": {
+   "apelido": "DeactivateMineNode",
+   "freq": "A cada frame enquanto a decisão `deactivateMine` dura; criado no spawn.",
+   "texto": "`GClass201` (DeactivateMineNode), herda de `GClass200<GClass26>`; decisão `deactivateMine` (`BotActionNodesClass.cs:147`), criado no spawn (`ActionsList`). Desarma mina: só age se `BewarePlantedMine.CanDeactivate()`; marca a mina como em desarme por este bot (`SetDeactivate(Id)`), mede a distância até ela e delega a `method_5`, `method_6` e `method_7` (`GClass201.cs:38-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass202": {
+   "apelido": "DeadBodiesWorkNode",
+   "freq": "A cada frame enquanto a decisão `deadBody` dura; criado no spawn.",
+   "texto": "`GClass202` (DeadBodiesWorkNode), herda de `GClass200<GClass26>`; decisão `deadBody` (`BotActionNodesClass.cs:99`), criado no spawn (`ActionsList`). Trabalho em cadáveres: chama o auxiliar de movimento `method_0()` da classe-mãe e `DeadBodyWork.ManualUpdate()` a cada frame (`GClass202.cs:11-15`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass203": {
+   "apelido": "DogFightNode",
+   "freq": "A cada frame enquanto a decisão `dogFight` dura; criado no spawn.",
+   "texto": "`GClass203` (DogFightNode), herda de `GClass200<GClass26>`; decisão `dogFight` (`BotActionNodesClass.cs:57`), criado no spawn (`ActionsList`). Luta corpo a corpo curta (dogFight): velocidade de movimento 1, `DogFight.Fight()`, pose 0,5, sem correr; se há alvo visível e atirável, passa para a arma de fogo caso estivesse com a branca e atira pelo sub-nó `GClass183`, criado no construtor (`GClass203.cs:16`, `:20-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass204": {
+   "apelido": "PlayerFollowNode",
+   "freq": "A cada frame enquanto a decisão `followPlayer` dura; criado no spawn.",
+   "texto": "`GClass204` (PlayerFollowNode), herda de `GClass200<GClass26>`; decisão `followPlayer` (`BotActionNodesClass.cs:159`), criado no spawn (`ActionsList`). Segue um jogador: chama o auxiliar de movimento `method_0()` e `PlayerFollowData.UpdateFromNode()` a cada frame (`GClass204.cs:11-15`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass205": {
+   "apelido": "AttackMoving",
+   "freq": "A cada frame enquanto a decisão `attackMoving` dura; criado no spawn.",
+   "texto": "`GClass205` (AttackMoving), herda de `GClass200<GClass26>`; decisão `attackMoving` (`BotActionNodesClass.cs:33`), criado no spawn (`ActionsList`). Avança atirando (attackMoving): a cada frame fixa velocidade 1, não corre, pose 1, e escolhe o ponto central do movimento conforme cobertura (`Memory.IsInCover`), distância de tiro (`LookSensor.EnoughDistToShoot`) e tática do grupo (`Tactic.IsCurTactic`); atira enquanto anda com o sub-nó de mira `GClass183` (`GetAiming`, `:152`; `AimingAndShoot`, `:157`) (`GClass205.cs:90-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass206": {
+   "apelido": "AttackMovingWithSuppress",
+   "freq": "A cada frame enquanto a decisão `attackMovingWithSuppress` dura; criado no spawn.",
+   "texto": "`GClass206` (AttackMovingWithSuppress), herda de `GClass205`; decisão `attackMovingWithSuppress` (`BotActionNodesClass.cs:35`), criado no spawn (`ActionsList`). Variante do `attackMoving` com supressão: herda de `GClass205` e só sobrescreve `GetAiming` (`GClass206.cs:19`) e `AimingAndShoot` (`:24`) para usar a mira de supressão (`GClass206.cs:14-37`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass207": {
+   "apelido": "CrawlNode",
+   "freq": "A cada frame enquanto a decisão `crawl` dura; criado no spawn.",
+   "texto": "`GClass207` (CrawlNode), herda de `GClass200<GClass26>`; decisão `crawl` (`BotActionNodesClass.cs:139`), criado no spawn (`ActionsList`). Rasteja: a cada frame chama o auxiliar `method_0()`; a cada 4 s chama `method_5()`; fixa a velocidade em 1, olha na direção do movimento e, ao chegar (`Mover.IsComeTo(REACH_DIST)`), avisa `Memory.ComeToPoint()` e para o movimento (`GClass207.cs:16-32`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass209": {
+   "apelido": "AttackMovingFlank",
+   "freq": "A cada frame enquanto a decisão `attackMovingFlank` dura; criado no spawn.",
+   "texto": "`GClass209` (AttackMovingFlank), herda de `GClass208`; decisão `attackMovingFlank` (`BotActionNodesClass.cs:145`), criado no spawn (`ActionsList`). Ataque pelo flanco: herda de `GClass208` (que recebe `GClass29` com o ponto de flanco), chama `base.UpdateNodeByBrain` e depois `AimingAndShoot` (`GClass209.cs:16-21`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass210": {
+   "apelido": "MoveStealthy",
+   "freq": "A cada frame enquanto a decisão `moveStealthy` dura; criado no spawn.",
+   "texto": "`GClass210` (MoveStealthy), herda de `GClass208`; decisão `moveStealthy` (`BotActionNodesClass.cs:141`), criado no spawn (`ActionsList`). Movimento furtivo: olha na direção do movimento e chama a base de movimento de `GClass208` (`GClass210.cs:11-15`). É o nó da decisão `moveStealthy` usada pelo Partisan.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass212": {
+   "apelido": "GoToCoverPoint",
+   "freq": "A cada frame enquanto a decisão `goToCoverPoint` dura; criado no spawn.",
+   "texto": "`GClass212` (GoToCoverPoint), herda de `GClass200<GClass31>`; decisão `goToCoverPoint` (`BotActionNodesClass.cs:43`), criado no spawn (`ActionsList`). Vai a um ponto de cobertura (goToCoverPoint): chama `method_0()`, não corre, a cada intervalo (`Float_0`) recalcula (`method_6`), olha na direção do som se `UseBaseLook`, agacha (`SetPose(1f)`) quando `Bool_0` está desligado e escolhe o ponto vindo de `GClass31` (`CustomNavigationPoint`) (`GClass212.cs:19-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass215": {
+   "apelido": "GoToFollowRequest",
+   "freq": "A cada frame enquanto a decisão `followMeRequest` dura; criado no spawn.",
+   "texto": "`GClass215` (GoToFollowRequest), herda de `GClass200<GClass26>`; decisão `followMeRequest` (`BotActionNodesClass.cs:131`), criado no spawn (`ActionsList`). Pedido de seguir (followMeRequest): lê o pedido atual do `BotRequestController` como `GClass592`; se existe, não corre, recalcula o destino a cada intervalo (`method_6`), olha na direção do som se `UseBaseLook`, agacha e fixa velocidade 1 (`GClass215.cs:16-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass219": {
+   "apelido": "GoToSomePoint",
+   "freq": "A cada frame enquanto a decisão `goToPoint` dura; criado no spawn.",
+   "texto": "`GClass219` (GoToSomePoint), herda de `GClass200<GClass30>`; decisão `goToPoint` (`BotActionNodesClass.cs:77`), criado no spawn (`ActionsList`). Vai a um ponto (goToPoint): chama `method_0()` e, se o dado `GClass30` ainda não foi usado, marca `Used = true`, define o ponto (`GoToSomePointData.SetPoint(data.Point)`) e manda andar (`UpdateToGo`, corrida permitida por `CAN_SPRINT_GO_TO_SOME_POINT`) (`GClass219.cs:11-20`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass223": {
+   "apelido": "GoToEnemy",
+   "freq": "A cada frame enquanto a decisão `goToEnemy` dura; criado no spawn.",
+   "texto": "`GClass223` (GoToEnemy), herda de `GClass222`; decisão `goToEnemy` (`BotActionNodesClass.cs:39`), criado no spawn (`ActionsList`). Vai até o inimigo (goToEnemy): não corre, verifica parada (`NotMovingCheck`), atualiza o caminho (`method_6`); se o alvo está visível e atirável, atira pelo sub-nó `Gclass178_0`; se perdeu a visão há pouco, continua com a lógica de procura (`GClass223.cs:17-`, `:70`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass225": {
+   "apelido": "GoToEnemyZigZag",
+   "freq": "A cada frame enquanto a decisão `goToEnemyZigZag` dura; criado sob demanda.",
+   "texto": "`GClass225` (GoToEnemyZigZag), herda de `GClass224`; decisão `goToEnemyZigZag` (`BotActionNodesClass.cs:75`), criado sob demanda (`CreateNode`). Vai ao inimigo em zigue-zague (goToEnemyZigZag): não corre, levanta se estava deitado, verifica parada, atualiza o caminho, olha na direção do movimento quando há caminho em andamento, velocidade 1, pose 1 (`GClass225.cs:11-`). Herda de `GClass224`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass226": {
+   "apelido": "RunToEnemyZigZag",
+   "freq": "A cada frame enquanto a decisão `runToEnemyZigZag` dura; criado no spawn.",
+   "texto": "`GClass226` (RunToEnemyZigZag), herda de `GClass224`; decisão `runToEnemyZigZag` (`BotActionNodesClass.cs:73`), criado no spawn (`ActionsList`). Corre até o inimigo em zigue-zague (runToEnemyZigZag): corre só se a porta permite (`method_0() == DoorInteractionStatus.CanRun`); levanta se estava deitado, verifica parada, atualiza o caminho, olha na direção do movimento, velocidade 1, pose 1 (`GClass226.cs:11-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass227": {
+   "apelido": "RunToEnemy",
+   "freq": "A cada frame enquanto a decisão `runToEnemy` dura; criado no spawn.",
+   "texto": "`GClass227` (RunToEnemy), herda de `GClass222`; decisão `runToEnemy` (`BotActionNodesClass.cs:71`), criado no spawn (`ActionsList`). Corre até o inimigo (runToEnemy): velocidade 1, pose 1; corre (`Sprint(true)`) quando a porta permite e há caminho em andamento, senão olha na direção do som (`LookData.SetLookPointByHearing`) (`GClass227.cs:11-33`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass228": {
+   "apelido": "RunToCover",
+   "freq": "A cada frame enquanto a decisão `runToCover` dura; criado no spawn.",
+   "texto": "`GClass228` (RunToCover), herda de `GClass200<GClass31>`; decisão `runToCover` (`BotActionNodesClass.cs:31`), criado no spawn (`ActionsList`). Corre à cobertura (runToCover): desliga a lanterna (`BotLight.TurnOff()`); se a tática do grupo é de ataque, mira o alvo (`CurrentEnemyTargetPosition`) enquanto corre; corre salvo enquanto abre porta (`method_0() != OpeningDoor`) (`GClass228.cs:15-`). Base de `GClass229`, `GClass230`, `GClass231` e `GClass232`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass229": {
+   "apelido": "RunToCoverZigZag",
+   "freq": "A cada frame enquanto a decisão `runToCoverZigZag` dura; criado no spawn.",
+   "texto": "`GClass229` (RunToCoverZigZag), herda de `GClass228`; decisão `runToCoverZigZag` (`BotActionNodesClass.cs:133`), criado no spawn (`ActionsList`). Corre à cobertura em zigue-zague (runToCoverZigZag): só o construtor (`GClass229.cs:8`); herda tudo de `GClass228`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass230": {
+   "apelido": "RunAwayArtillery",
+   "freq": "A cada frame enquanto a decisão `runAwayArtillery` dura; criado sob demanda.",
+   "texto": "`GClass230` (RunAwayArtillery), herda de `GClass228`; decisão `runAwayArtillery` (`BotActionNodesClass.cs:127`), criado sob demanda (`CreateNode`). Foge de artilharia: `method_0()` e `BewareArtillery.UpdateByNode()` a cada frame (`GClass230.cs:11-15`); a lógica está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass231": {
+   "apelido": "RunAwayBTR",
+   "freq": "A cada frame enquanto a decisão `runAwayBTR` dura; criado no spawn.",
+   "texto": "`GClass231` (RunAwayBTR), herda de `GClass228`; decisão `runAwayBTR` (`BotActionNodesClass.cs:129`), criado no spawn (`ActionsList`). Foge do BTR: `method_0()` e `BewareBTR.UpdateByNode()` a cada frame (`GClass231.cs:11-15`); a lógica está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass232": {
+   "apelido": "RunAwayGrenade",
+   "freq": "A cada frame enquanto a decisão `runAwayGrenade` dura; criado no spawn.",
+   "texto": "`GClass232` (RunAwayGrenade), herda de `GClass228`; decisão `runAwayGrenade` (`BotActionNodesClass.cs:125`), criado no spawn (`ActionsList`). Foge de granada: `method_0()` e `BewareGrenade.UpdateByNode()` a cada frame (`GClass232.cs:11-15`); a lógica está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass234": {
+   "apelido": "RunToStationary",
+   "freq": "A cada frame enquanto a decisão `runToStationary` dura; criado no spawn.",
+   "texto": "`GClass234` (RunToStationary), herda de `GClass200<GClass26>`; decisão `runToStationary` (`BotActionNodesClass.cs:81`), criado no spawn (`ActionsList`). Corre até a arma estacionária: desliga a lanterna, agacha, corre só se a porta permite e a distância à arma é maior que 3 m (`Stationary.LastDistToWeapon`), olha na direção do movimento e vai à posição do operador da arma (`method_5`) (`GClass234.cs:16-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass235": {
+   "apelido": "SearchInvisibleEnemy",
+   "freq": "A cada frame enquanto a decisão `search` dura; criado no spawn.",
+   "texto": "`GClass235` (SearchInvisibleEnemy), herda de `GClass200<GClass26>`; decisão `search` (`BotActionNodesClass.cs:53`), criado no spawn (`ActionsList`). Procura (search): `method_0()` e `SearchData.UpdateByNode()` a cada frame (`GClass235.cs:11-15`); a lógica está no subsistema.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass238": {
+   "apelido": "GoToCoverTactical",
+   "freq": "A cada frame enquanto a decisão `goToCoverPointTactical` dura; criado no spawn.",
+   "texto": "`GClass238` (GoToCoverTactical), herda de `GClass236`; decisão `goToCoverPointTactical` (`BotActionNodesClass.cs:47`), criado no spawn (`ActionsList`). Vai à cobertura em movimento tático (goToCoverPointTactical): herda de `GClass236` e sobrescreve só `LookSimple` (`GClass238.cs:30`) e `LookStaingAtSub` (`:36`), que definem para onde olhar enquanto anda (`GClass238.cs:25-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass239": {
+   "apelido": "GoToPointTacticalNode",
+   "freq": "A cada frame enquanto a decisão `goToPointTactical` dura; criado no spawn.",
+   "texto": "`GClass239` (GoToPointTacticalNode), herda de `GClass236`; decisão `goToPointTactical` (`BotActionNodesClass.cs:49`), criado no spawn (`ActionsList`). Vai a um ponto em movimento tático (goToPointTactical): herda de `GClass236` e sobrescreve `LookSimple` (`:14`), `MoveToMainTarget` (`:20`) e `MoverToMainTarget(CustomNavigationPoint)` (`:41`) (`GClass239.cs:9-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass240": {
+   "apelido": "DebugMoveShuttleTacticalNode",
+   "freq": "A cada frame enquanto a decisão `debugTacticalShuttle` dura; criado sob demanda.",
+   "texto": "`GClass240` (DebugMoveShuttleTacticalNode), herda de `GClass239`; decisão `debugTacticalShuttle` (`BotActionNodesClass.cs:181`), criado sob demanda (`CreateNode`). Nó de depuração do vaivém tático (debugTacticalShuttle): herda de `GClass239`; enquanto `Bool_6` está desligado chama `method_18` (`:52`) a cada 2 s e, ao chegar a menos de 1 m do ponto de `GoToSomePointData`, chama `method_19` (`GClass240.cs:87-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass241": {
+   "apelido": "DebugAttackMovingTactical",
+   "freq": "A cada frame enquanto a decisão `debugtacticalMove` dura; criado sob demanda.",
+   "texto": "`GClass241` (DebugAttackMovingTactical), herda de `GClass236`; decisão `debugtacticalMove` (`BotActionNodesClass.cs:205`), criado sob demanda (`CreateNode`). Nó de depuração do movimento tático (`debugtacticalMove`): herda de `GClass236`; define o ponto de movimento (`MoverToMainTarget`, `:29`), a mira (`LookSimple`, `:35`) e escolhe ponto de grupo com filtro (`method_19`, `method_20`) (`GClass241.cs:14-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass242": {
+   "apelido": "OneMeleeAttackNode",
+   "freq": "A cada frame enquanto a decisão `oneMeleeAttack` dura; criado no spawn.",
+   "texto": "`GClass242` (OneMeleeAttackNode), herda de `GClass200<GClass26>`; decisão `oneMeleeAttack` (`BotActionNodesClass.cs:93`), criado no spawn (`ActionsList`). Golpe corpo a corpo (oneMeleeAttack): se a porta permite correr (`method_0() == DoorInteractionStatus.CanRun`), chama `WeaponManager.Melee.RunToEnemyUpdate()` (`GClass242.cs:11-17`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass243": {
+   "apelido": "GoLeaveNode",
+   "freq": "A cada frame enquanto a decisão `leaveMap` dura; criado no spawn.",
+   "texto": "`GClass243` (GoLeaveNode), herda de `GClass200<GClass26>`; decisão `leaveMap` (`BotActionNodesClass.cs:97`), criado no spawn (`ActionsList`). Sair do mapa (leaveMap): `method_0()`, agacha (`SetPose(1f)`) e `LeaveData.UpdateByNode()` a cada frame (`GClass243.cs:11-16`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass244": {
+   "apelido": "GoToExfiltrationPointNode",
+   "freq": "A cada frame enquanto a decisão `goToExfiltrationPointNode` dura; criado no spawn.",
+   "texto": "`GClass244` (GoToExfiltrationPointNode), herda de `GClass200<GClass26>`; decisão `goToExfiltrationPointNode` (`BotActionNodesClass.cs:151`), criado no spawn (`ActionsList`). Vai ao ponto de extração: lê o ponto de extração em cache (`PatrollingData.ExfiltrationData.CachedExfiltrationPoint`), calcula a distância ao quadrado até a posição dele (`GClass856.SqrDistance`) e usa `method_5` (`GClass244.cs:29-`). Este nó chama `SetLeaveTime`/`ResetLeaveTime` do `BotExfiltrationData` (N12).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass245": {
+   "apelido": "GoToLootPointNode",
+   "freq": "A cada frame enquanto a decisão `goToLootPointNode` dura; criado no spawn.",
+   "texto": "`GClass245` (GoToLootPointNode), herda de `GClass200<GClass26>`; decisão `goToLootPointNode` (`BotActionNodesClass.cs:149`), criado no spawn (`ActionsList`). Vai a um ponto de loot: não corre, agacha, lê o ponto em cache (`PatrollingData.LootData.CachedLootPoint`) e, se a diferença de altura é menor que 1 m e a distância horizontal ao quadrado menor que 3, considera que chegou (`GClass245.cs:17-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass246": {
+   "apelido": "PatrolAxeTarget",
+   "freq": "A cada frame enquanto a decisão `axeTarget` dura; criado no spawn.",
+   "texto": "`GClass246` (PatrolAxeTarget), herda de `GClass200<GClass26>`; decisão `axeTarget` (`BotActionNodesClass.cs:89`), criado no spawn (`ActionsList`). Alvo do machado (axeTarget): `method_0()` e `PriorityAxeTarget.ManualUpdate()` a cada frame (`GClass246.cs:11-15`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass247": {
+   "apelido": "PatrollingAlternative",
+   "freq": "A cada frame enquanto a decisão `alternativePatrol` dura; criado no spawn.",
+   "texto": "`GClass247` (PatrollingAlternative), herda de `GClass200<GClass26>`; decisão `alternativePatrol` (`BotActionNodesClass.cs:121`), criado no spawn (`ActionsList`). Patrulha alternativa: `method_0()`; sem ponto de patrulha atual procura o próximo (`PatrollingData.FindNextPoint`); se o status é `go` e já chegou (`GClass510.IsCome`), chama `ComeToPoint` e `ReserveGoNextPoint` (`GClass247.cs:34-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass248": {
+   "apelido": "PatrollingFollower",
+   "freq": "A cada frame enquanto a decisão `followerPatrol` dura; criado no spawn.",
+   "texto": "`GClass248` (PatrollingFollower), herda de `GClass200<GClass26>`; decisão `followerPatrol` (`BotActionNodesClass.cs:119`), criado no spawn (`ActionsList`). Patrulha de seguidor: `method_0()`, agacha; se o seguidor tem dados de patrulha iniciados (`BotFollower.PatrolDataFollower.IsInited`) atualiza-os (`ManualUpdate`) e sai; senão não corre e segue a patrulha normal (`FindNextPoint`) (`GClass248.cs:11-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass250": {
+   "apelido": "PatrolSimpleNode",
+   "freq": "A cada frame enquanto a decisão `simplePatrol` dura; criado no spawn.",
+   "texto": "`GClass250` (PatrolSimpleNode), herda de `GClass200<GClass26>`; decisão `simplePatrol` (`BotActionNodesClass.cs:123`), criado no spawn (`ActionsList`). Patrulha simples: `method_0()`, agacha, levanta se deitado (`BotLay.GetUp(withCheck: true)`); sem ponto atual procura o próximo; senão `PatrollingData.ManualUpdate(Bool_0)`, `MoveUpdate()` e `Gclass395_0.Update` (`GClass250.cs:13-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass252": {
+   "apelido": "DebugMoveNode",
+   "freq": "A cada frame enquanto a decisão `debugMove` dura; criado sob demanda.",
+   "texto": "`GClass252` (DebugMoveNode), herda de `GClass200<GClass26>`; decisão `debugMove` (`BotActionNodesClass.cs:161`), criado sob demanda (`CreateNode`). Nó de depuração (debugMove): enche a stamina (`Stamina.Current = 10000f`), não corre, agacha e a cada 15 s pede um ponto novo ao `DebugCoversChecker`; vai ao ponto de cobertura atual (`GoToPoint`) (`GClass252.cs:19-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass253": {
+   "apelido": "DebugMoveShuttleNode",
+   "freq": "A cada frame enquanto a decisão `debugShuttle` dura; criado sob demanda.",
+   "texto": "`GClass253` (DebugMoveShuttleNode), herda de `GClass200<GClass26>`; decisão `debugShuttle` (`BotActionNodesClass.cs:179`), criado sob demanda (`CreateNode`). Nó de depuração do vaivém (debugShuttle): só roda com `Bool_3` ligado; atualiza o estado (`method_5`), usa uma referência de posição (`Transform_2`) e decide correr conforme `NoSprint` e a porta (`WithDoor`) (`GClass253.cs:84-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass254": {
+   "apelido": "DebugRunToCloseCoverNode",
+   "freq": "A cada frame enquanto a decisão `debugRunToCloseCover` dura; criado sob demanda.",
+   "texto": "`GClass254` (DebugRunToCloseCoverNode), herda de `GClass200<GClass26>`; decisão `debugRunToCloseCover` (`BotActionNodesClass.cs:199`), criado sob demanda (`CreateNode`). Nó de depuração (debugRunToCloseCover): procura o objeto de depuração `BotEventDebug` na cena (`FindObjectOfType`) para obter o alvo; usa `method_5`/`method_6` para correr à cobertura mais próxima (`GClass254.cs:18-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass255": {
+   "apelido": "DebugRunToCover",
+   "freq": "A cada frame enquanto a decisão `debugRun` dura; criado sob demanda.",
+   "texto": "`GClass255` (DebugRunToCover), herda de `GClass200<GClass26>`; decisão `debugRun` (`BotActionNodesClass.cs:163`), criado sob demanda (`CreateNode`). Nó de depuração (debugRun): enche a stamina, corre, e a cada 13 s monta uma lista de posições de pontos de cobertura sorteados (`List_0`) para correr entre eles (`GClass255.cs:32-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass256": {
+   "apelido": "DebugRunToPointNode",
+   "freq": "A cada frame enquanto a decisão `debugRunToPoint` dura; criado sob demanda.",
+   "texto": "`GClass256` (DebugRunToPointNode), herda de `GClass200<GClass26>`; decisão `debugRunToPoint` (`BotActionNodesClass.cs:189`), criado sob demanda (`CreateNode`). Nó de depuração (debugRunToPoint): procura `BotEventDebug` na cena para obter o destino, desconta `Time.deltaTime` de um contador e corre ao ponto (`GClass256.cs:21-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass257": {
+   "apelido": "DebugZigZagRunNode",
+   "freq": "A cada frame enquanto a decisão `debugZigZagRunNode` dura; criado sob demanda.",
+   "texto": "`GClass257` (DebugZigZagRunNode), herda de `GClass200<GClass26>`; decisão `debugZigZagRunNode` (`BotActionNodesClass.cs:201`), criado sob demanda (`CreateNode`). Nó de depuração (debugZigZagRunNode): enche a stamina, corre, e a cada 1 s confere a diferença de altura em relação ao ponto de destino (`GClass257.cs:27-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass258": {
+   "apelido": "TeleportNode",
+   "freq": "A cada frame enquanto a decisão `teleportToCover` dura; criado no spawn.",
+   "texto": "`GClass258` (TeleportNode), herda de `GClass177<GClass26>`; decisão `teleportToCover` (`BotActionNodesClass.cs:137`), criado no spawn (`ActionsList`). Teleporte à cobertura (teleportToCover): pede o ponto a `BotAttackManager.PointToGo()`, o define como cobertura atual, adia deitar por 1 s (`BotLay.DelayPosibleLayFor`), **teleporta o bot** (`Mover.Teleport`), avisa `Memory.ComeToPoint()` e para o movimento (`GClass258.cs:11-`). Decisão usada pelo Zryachiy.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass259": {
+   "apelido": "OpenDoorRequestDecision",
+   "freq": "A cada frame enquanto a decisão `doorOpen` dura; criado no spawn.",
+   "texto": "`GClass259` (OpenDoorRequestDecision), herda de `GClass177<GClass26>`; decisão `doorOpen` (`BotActionNodesClass.cs:23`), criado no spawn (`ActionsList`). Abre porta (doorOpen): se o bot está a menos de ~1,4 m da porta (distância ao quadrado < 2) chama `DoorOpener.Interact(porta, Open)`; senão delega ao sub-nó `Gclass214_0` para chegar até ela (`GClass259.cs:18-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass260": {
+   "apelido": "PanicSitNode",
+   "freq": "A cada frame enquanto a decisão `panicSitting` dura; criado no spawn.",
+   "texto": "`GClass260` (PanicSitNode), herda de `GClass177<GClass26>`; decisão `panicSitting` (`BotActionNodesClass.cs:79`), criado no spawn (`ActionsList`). Sentar em pânico (panicSitting): lê `DangerPointsData.PanicPower`, não corre, usa-o como nível de pose (`SetPoseLevel`), para o movimento e olha para o inimigo visível ou para outro ponto (`GClass260.cs:11-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass261": {
+   "apelido": "EatDrinkNode",
+   "freq": "A cada frame enquanto a decisão `eatDrink` dura; criado no spawn.",
+   "texto": "`GClass261` (EatDrinkNode), herda de `GClass177<GClass26>`; decisão `eatDrink` (`BotActionNodesClass.cs:103`), criado no spawn (`ActionsList`). Comer e beber (eatDrink): `EatDrinkData.ManualUpdate()` a cada frame (`GClass261.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass262": {
+   "apelido": "FriendlyTiltNode",
+   "freq": "A cada frame enquanto a decisão `friendlyTilt` dura; criado no spawn.",
+   "texto": "`GClass262` (FriendlyTiltNode), herda de `GClass177<GClass26>`; decisão `friendlyTilt` (`BotActionNodesClass.cs:101`), criado no spawn (`ActionsList`). Inclinar-se para amigo (friendlyTilt): `FriendlyTilt.ManualUpdate()` a cada frame (`GClass262.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass263": {
+   "apelido": "GestureNode",
+   "freq": "A cada frame enquanto a decisão `gesture` dura; criado no spawn.",
+   "texto": "`GClass263` (GestureNode), herda de `GClass177<GClass26>`; decisão `gesture` (`BotActionNodesClass.cs:111`), criado no spawn (`ActionsList`); decisão `debugGestus` (`BotActionNodesClass.cs:169`), criado sob demanda (`CreateNode`). Gestos (gesture e debugGestus): para o movimento e, se há pedido de gesto em execução (`Gesture.CurRequestExecuting()`), vira para o solicitante e inicia a segunda parte do gesto quando o ângulo bate (`GClass263.cs:9-`). É o único nó mapeado por duas decisões.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass264": {
+   "apelido": "PatrolDropItemsNode",
+   "freq": "A cada frame enquanto a decisão `botDropItem` dura; criado no spawn.",
+   "texto": "`GClass264` (PatrolDropItemsNode), herda de `GClass177<GClass26>`; decisão `botDropItem` (`BotActionNodesClass.cs:115`), criado no spawn (`ActionsList`). Largar item (botDropItem): `PlanDropItem.ManualUpdate()` a cada frame (`GClass264.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass265": {
+   "apelido": "PatrolTakeItemsNode",
+   "freq": "A cada frame enquanto a decisão `botTakeItem` dura; criado no spawn.",
+   "texto": "`GClass265` (PatrolTakeItemsNode), herda de `GClass177<GClass26>`; decisão `botTakeItem` (`BotActionNodesClass.cs:117`), criado no spawn (`ActionsList`). Pegar item (botTakeItem): `ItemTaker.ManualUpdate()` a cada frame (`GClass265.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass266": {
+   "apelido": "PeacefulNode",
+   "freq": "A cada frame enquanto a decisão `peaceful` dura; criado no spawn.",
+   "texto": "`GClass266` (PeacefulNode), herda de `GClass177<GClass26>`; decisão `peaceful` (`BotActionNodesClass.cs:113`), criado no spawn (`ActionsList`). Ação de paz (peaceful): `PeacefulActions.UpdateAction()` a cada frame (`GClass266.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass267": {
+   "apelido": "PeaceHardAimNode",
+   "freq": "A cada frame enquanto a decisão `peaceHardAim` dura; criado no spawn.",
+   "texto": "`GClass267` (PeaceHardAimNode), herda de `GClass177<GClass26>`; decisão `peaceHardAim` (`BotActionNodesClass.cs:107`), criado no spawn (`ActionsList`). Mira difícil em paz (peaceHardAim): `PeaceHardAim.ManualUpdate()` a cada frame (`GClass267.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass268": {
+   "apelido": "PeaceLookNode",
+   "freq": "A cada frame enquanto a decisão `peaceLook` dura; criado no spawn.",
+   "texto": "`GClass268` (PeaceLookNode), herda de `GClass177<GClass26>`; decisão `peaceLook` (`BotActionNodesClass.cs:109`), criado no spawn (`ActionsList`). Olhar em paz (peaceLook): `PeaceLook.ManualUpdate()` a cada frame (`GClass268.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass271": {
+   "apelido": "WatchSecondWeaponNode",
+   "freq": "A cada frame enquanto a decisão `watchSecondWeapon` dura; criado no spawn.",
+   "texto": "`GClass271` (WatchSecondWeaponNode), herda de `GClass177<GClass26>`; decisão `watchSecondWeapon` (`BotActionNodesClass.cs:105`), criado no spawn (`ActionsList`). Olhar a segunda arma (watchSecondWeapon): `SecondWeaponData.ManualUpdate()` a cada frame (`GClass271.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass272": {
+   "apelido": "PlantMineNode",
+   "freq": "A cada frame enquanto a decisão `plantMine` dura; criado no spawn.",
+   "texto": "`GClass272` (PlantMineNode), herda de `GClass177<GClass26>`; decisão `plantMine` (`BotActionNodesClass.cs:143`), criado no spawn (`ActionsList`). Planta mina (plantMine): agacha quase até o chão (`SetPose(0.1f)`), para o movimento e, se não está plantando e há mina ativa (`MinesData.CurrentActive`), vira para a posição dela quando a distância horizontal ao quadrado passa de 0,01 (`GClass272.cs:12-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass273": {
+   "apelido": "RepairMalfunctionNode",
+   "freq": "A cada frame enquanto a decisão `repairMalfunction` dura; criado no spawn.",
+   "texto": "`GClass273` (RepairMalfunctionNode), herda de `GClass177<GClass26>`; decisão `repairMalfunction` (`BotActionNodesClass.cs:45`), criado no spawn (`ActionsList`). Conserta pane da arma (repairMalfunction): `WeaponManager.Malfunctions.Update()` a cada frame (`GClass273.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass276": {
+   "apelido": "ShootFromPlace",
+   "freq": "A cada frame enquanto a decisão `shootFromPlace` dura; criado no spawn.",
+   "texto": "`GClass276` (ShootFromPlace), herda de `GClass177<GClass28>`; decisão `shootFromPlace` (`BotActionNodesClass.cs:37`), criado no spawn (`ActionsList`). Atira do lugar (shootFromPlace): `method_1(data)` e `method_0()` a cada frame (`GClass276.cs:45-49`); a lógica de escolher alvo e atirar está nesses métodos (`:51`, `:97`) e em `method_2`/`method_3` (`:178`, `:192`). Base de `GClass277`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass277": {
+   "apelido": "ShootFromCover",
+   "freq": "A cada frame enquanto a decisão `shootFromCover` dura; criado no spawn.",
+   "texto": "`GClass277` (ShootFromCover), herda de `GClass276`; decisão `shootFromCover` (`BotActionNodesClass.cs:55`), criado no spawn (`ActionsList`). Atira da cobertura (shootFromCover): herda de `GClass276`. Sem ponto de cobertura atual, usa o tiro do lugar (`method_1`); sem inimigo ou com o inimigo do lado da parede (produto escalar de `goalEnemy.Direction` com `ToWallVector` > 0) usa a cobertura (`UpdateUseCover`, `:60`); senão atira do lugar (`GClass277.cs:38-`). Base de `GClass278`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass278": {
+   "apelido": "HoldPosition",
+   "freq": "A cada frame enquanto a decisão `holdPosition` dura; criado no spawn.",
+   "texto": "`GClass278` (HoldPosition), herda de `GClass277`; decisão `holdPosition` (`BotActionNodesClass.cs:29`), criado no spawn (`ActionsList`). Segura posição (holdPosition): não corre, para o movimento; se o tempo da decisão (`data.FinishTime`) acabou, avisa `Memory.Spotted(byHit: false)` e sai; senão atualiza (`method_13`, `method_12`) e, com inimigo visível, pode deitar na cobertura se `Cover.CAN_LAY_TO_COVER` permite (`GClass278.cs:19-`). Herda de `GClass277`.",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass280": {
+   "apelido": "ShootFromStationary",
+   "freq": "A cada frame enquanto a decisão `shootFromStationary` dura; criado no spawn.",
+   "texto": "`GClass280` (ShootFromStationary), herda de `GClass177<GClass26>`; decisão `shootFromStationary` (`BotActionNodesClass.cs:83`), criado no spawn (`ActionsList`). Atira da arma estacionária (shootFromStationary): sem ligação (`Stationary.CurLink`) sai; se a arma não foi tomada, toma (`Take()`); com inimigo e munição, para o movimento e confere se o inimigo está no setor da arma (`IsEnemyAtSector`) (`GClass280.cs:16-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass281": {
+   "apelido": "ShootSuppressNode",
+   "freq": "A cada frame enquanto a decisão `suppressFire` dura; criado no spawn.",
+   "texto": "`GClass281` (ShootSuppressNode), herda de `GClass177<GClass27>`; decisão `suppressFire` (`BotActionNodesClass.cs:63`), criado no spawn (`ActionsList`). Supressão (suppressFire): obtém o ponto (`GetPoint`, `:37`), corrige-o por `method_2` e, se o lança-granadas sob o cano está ativo (`UnderbarrelLauncherController.IsActive`), atira com ele; há ainda `method_0` e `method_1` (`GClass281.cs:46-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass282": {
+   "apelido": "StandByNode",
+   "freq": "A cada frame enquanto a decisão `standBy` dura; criado no spawn.",
+   "texto": "`GClass282` (StandByNode), herda de `GClass177<GClass26>`; decisão `standBy` (`BotActionNodesClass.cs:61`), criado no spawn (`ActionsList`). Espera (standBy): `StandBy.UpdateNode()` a cada frame (`GClass282.cs:11-14`): o teleporte para a cobertura do sono está no subsistema (`BotStandBy`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass283": {
+   "apelido": "StimulatorsNode",
+   "freq": "A cada frame enquanto a decisão `healStimulators` dura; criado no spawn.",
+   "texto": "`GClass283` (StimulatorsNode), herda de `GClass177<GClass26>`; decisão `healStimulators` (`BotActionNodesClass.cs:87`), criado no spawn (`ActionsList`). Usa estimulantes (healStimulators): se não está usando remédio, `Medecine.Stimulators.TryApply()` (`GClass283.cs:11-16`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass284": {
+   "apelido": "SuppressStationaryNode",
+   "freq": "A cada frame enquanto a decisão `suppressStationary` dura; criado no spawn.",
+   "texto": "`GClass284` (SuppressStationaryNode), herda de `GClass177<GClass26>`; decisão `suppressStationary` (`BotActionNodesClass.cs:85`), criado no spawn (`ActionsList`). Supressão com metralhadora fixa (suppressStationary): sem ligação (`Stationary.CurLink`) não faz nada; senão toma a arma se preciso, para o movimento se há munição em processo (`CheckAmmonProcess`) e delega o tiro ao sub-nó `Gclass186_0` (`GClass284.cs:16-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass286": {
+   "apelido": "ThrowGrenadeFromPlaceNode",
+   "freq": "A cada frame enquanto a decisão `runAndThrowGrenadeFromPlace` dura; criado no spawn.",
+   "texto": "`GClass286` (ThrowGrenadeFromPlaceNode), herda de `GClass177<GClass26>`; decisão `runAndThrowGrenadeFromPlace` (`BotActionNodesClass.cs:69`), criado no spawn (`ActionsList`). Corre e arremessa granada do lugar (runAndThrowGrenadeFromPlace): não corre (`Mover.Sprint(false)`), atualiza o destino por intervalo (`method_3`), vai (`method_0`) e, ao chegar (`IsComeTo(REACH_DIST)`), chama `method_2` e `Grenades.DoThrow()` (`GClass286.cs:25-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass287": {
+   "apelido": "ThrowGrenadeRequestNode",
+   "freq": "A cada frame enquanto a decisão `throwGrenadeFromPlace` dura; criado no spawn.",
+   "texto": "`GClass287` (ThrowGrenadeRequestNode), herda de `GClass177<GClass26>`; decisão `throwGrenadeFromPlace` (`BotActionNodesClass.cs:67`), criado no spawn (`ActionsList`). Arremessa granada do lugar (throwGrenadeFromPlace): não corre, atualiza o plano por intervalo (`method_2`), vai ao `PlaceToThrow`; quando está a menos de 0,5 m (distância ao quadrado < 0,25), avisa `Memory.ComeToPoint()` e para o movimento para arremessar (`GClass287.cs:29-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass288": {
+   "apelido": "TurnAwayNode",
+   "freq": "A cada frame enquanto a decisão `turnAwayLight` dura; criado no spawn.",
+   "texto": "`GClass288` (TurnAwayNode), herda de `GClass177<GClass26>`; decisão `turnAwayLight` (`BotActionNodesClass.cs:59`), criado no spawn (`ActionsList`). Desviar da luz (turnAwayLight): se `BotTurnAwayLight.IsActive`, chama `BotTurnAwayLight.Update()` (`GClass288.cs:11-17`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass289": {
+   "apelido": "WarnPlayerDecision",
+   "freq": "A cada frame enquanto a decisão `warnPlayer` dura; criado no spawn.",
+   "texto": "`GClass289` (WarnPlayerDecision), herda de `GClass177<GClass26>`; decisão `warnPlayer` (`BotActionNodesClass.cs:25`), criado no spawn (`ActionsList`). Avisar jogador (warnPlayer): trabalha com um `WarnPlayerRequest` e sua máquina de estados `StateWarnPlayer` (`goTo` → `stay`…): enquanto está em `goTo`, vai até onde pode avisar e, quando `ShouldWarnFromCurrentPosition()`, marca o aviso como iniciado e passa a `stay` (`GClass289.cs:26-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass291": {
+   "apelido": "DebugBotDropItemNode",
+   "freq": "A cada frame enquanto a decisão `debugDrop` dura; criado sob demanda.",
+   "texto": "`GClass291` (DebugBotDropItemNode), herda de `GClass177<GClass26>`; decisão `debugDrop` (`BotActionNodesClass.cs:165`), criado sob demanda (`CreateNode`). Nó de depuração (debugDrop): para o movimento e roda o seu `ManualUpdate` (`GClass291.cs:16-`, `:22`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass292": {
+   "apelido": "DebugBotTakeItemNode",
+   "freq": "A cada frame enquanto a decisão `debugTake` dura; criado sob demanda.",
+   "texto": "`GClass292` (DebugBotTakeItemNode), herda de `GClass177<GClass26>`; decisão `debugTake` (`BotActionNodesClass.cs:167`), criado sob demanda (`CreateNode`). Nó de depuração (debugTake): `ItemTaker.ManualUpdate()` a cada frame (`GClass292.cs:11-14`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass295": {
+   "apelido": "DebugGetMeleeNode",
+   "freq": "A cada frame enquanto a decisão `debugMeleeChange` dura; criado sob demanda.",
+   "texto": "`GClass295` (DebugGetMeleeNode), herda de `GClass177<GClass26>`; decisão `debugMeleeChange` (`BotActionNodesClass.cs:171`), criado sob demanda (`CreateNode`). Nó de depuração (debugMeleeChange): a cada 10 s alterna entre arma principal (`ChangeToMain`) e arma branca (`ChangeToMelee`), registrando `Debug.LogError`, e para o movimento (`GClass295.cs:24-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass296": {
+   "apelido": "DebugGrenadeNode",
+   "freq": "A cada frame enquanto a decisão `debugGrenade` dura; criado sob demanda.",
+   "texto": "`GClass296` (DebugGrenadeNode), herda de `GClass177<GClass26>`; decisão `debugGrenade` (`BotActionNodesClass.cs:173`), criado sob demanda (`CreateNode`). Nó de depuração (debugGrenade): sem granada para o movimento; com granada prepara o arremesso (`method_1`) e arremessa (`Grenades.DoThrow()`) quando `ReadyToThrow` (`GClass296.cs:59-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass297": {
+   "apelido": "DebugLayNode",
+   "freq": "A cada frame enquanto a decisão `debugLay` dura; criado sob demanda.",
+   "texto": "`GClass297` (DebugLayNode), herda de `GClass177<GClass26>`; decisão `debugLay` (`BotActionNodesClass.cs:175`), criado sob demanda (`CreateNode`). Nó de depuração (debugLay): atualiza o temporizador `Gclass25_0`, para o movimento e, a cada 2–4 s sorteados, alterna entre deitar (`BotLay.TryLay`) e levantar (`GetUp`); com `Bool_0` ligado também atira pelo sub-nó `Gclass178_0` (`GClass297.cs:32-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass298": {
+   "apelido": "DebugMedsNode",
+   "freq": "A cada frame enquanto a decisão `debugMeds` dura; criado sob demanda.",
+   "texto": "`GClass298` (DebugMedsNode), herda de `GClass177<GClass26>`; decisão `debugMeds` (`BotActionNodesClass.cs:203`), criado sob demanda (`CreateNode`). Nó de depuração (debugMeds): se há inimigo a mais de 10 m, a cada 5 s manda ir à própria posição (`GoToPoint(Position)`), senão para o movimento; agacha e, a cada 10 s, sorteia uma parte do corpo para curar (`FirstAid.SetRandomPartToHeal`) e aplica o remédio (`TryApplyToCurrentPart`). O `Awake` (`:19`) só chama a base; `Float_0` é só o temporizador de 10 s do `UpdateNodeByBrain` (`GClass298.cs:24-53`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass299": {
+   "apelido": "DebugMeleeAttackNode",
+   "freq": "A cada frame enquanto a decisão `debugMelee` dura; criado sob demanda.",
+   "texto": "`GClass299` (DebugMeleeAttackNode), herda de `GClass177<GClass26>`; decisão `debugMelee` (`BotActionNodesClass.cs:177`), criado sob demanda (`CreateNode`). Nó de depuração (debugMelee): enche a stamina, liga o combo de depuração do corpo a corpo (`Melee.SetDebugCombo(true)`), troca para a arma branca se possível e chama `method_0` (`GClass299.cs:63-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass300": {
+   "apelido": "DebugRotateHeadNode",
+   "freq": "A cada frame enquanto a decisão `debugRotateHead` dura; criado sob demanda.",
+   "texto": "`GClass300` (DebugRotateHeadNode), herda de `GClass177<GClass26>`; decisão `debugRotateHead` (`BotActionNodesClass.cs:183`), criado sob demanda (`CreateNode`). Nó de depuração (debugRotateHead): só para o movimento (`StopMove`); a rotação da cabeça é da classe-mãe (`GClass300.cs:18-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass301": {
+   "apelido": "DebugRotateNode",
+   "freq": "A cada frame enquanto a decisão `debugRotate` dura; criado sob demanda.",
+   "texto": "`GClass301` (DebugRotateNode), herda de `GClass177<GClass26>`; decisão `debugRotate` (`BotActionNodesClass.cs:185`), criado sob demanda (`CreateNode`). Nó de depuração (debugRotate): a cada 5 s alterna uma direção (direita/esquerda, com ±20° de ruído), desenha uma seta (`DebugArrow`) e olha para essa direção (`Steering.LookToDirection`) (`GClass301.cs:17-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass302": {
+   "apelido": "DebugRotateLayNode",
+   "freq": "A cada frame enquanto a decisão `debugRotateLay` dura; criado sob demanda.",
+   "texto": "`GClass302` (DebugRotateLayNode), herda de `GClass301`; decisão `debugRotateLay` (`BotActionNodesClass.cs:187`), criado sob demanda (`CreateNode`). Nó de depuração (debugRotateLay): herda de `GClass301`; tenta deitar (`BotLay.TryLay()`) e chama a base (`GClass302.cs:11-15`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass304": {
+   "apelido": "DebugShootNode",
+   "freq": "A cada frame enquanto a decisão `debugShoot` dura; criado sob demanda.",
+   "texto": "`GClass304` (DebugShootNode), herda de `GClass177<GClass26>`; decisão `debugShoot` (`BotActionNodesClass.cs:191`), criado sob demanda (`CreateNode`). Nó de depuração (debugShoot): sem `Bool_0` roda `method_0` e sai; depois abre portas, agacha, velocidade 1 e, a cada 1 s, manda ir a `Vector3_1`; também mexe no lança-granadas sob o cano (`GClass304.cs:33-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass305": {
+   "apelido": "DebugStationaryNode",
+   "freq": "A cada frame enquanto a decisão `debugStationary` dura; criado sob demanda.",
+   "texto": "`GClass305` (DebugStationaryNode), herda de `GClass177<GClass26>`; decisão `debugStationary` (`BotActionNodesClass.cs:193`), criado sob demanda (`CreateNode`). Nó de depuração (debugStationary): guarda a posição inicial; sem ligação à arma estacionária chama `method_0`; com a arma tomada, atira pelo sub-nó `Gclass178_0`; senão vai até ela (`GoToStationary`, virtual) (`GClass305.cs:39-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass306": {
+   "apelido": "DebugStationaryInstantNode",
+   "freq": "A cada frame enquanto a decisão `debugStationaryInstantTake` dura; criado sob demanda.",
+   "texto": "`GClass306` (DebugStationaryInstantNode), herda de `GClass305`; decisão `debugStationaryInstantTake` (`BotActionNodesClass.cs:197`), criado sob demanda (`CreateNode`). Nó de depuração (debugStationaryInstantTake): herda de `GClass305` e sobrescreve só `GoToStationary` (`GClass306.cs:11`) (`GClass306.cs:6-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass307": {
+   "apelido": "DebugWeaponChangeNode",
+   "freq": "A cada frame enquanto a decisão `debugWeaponChange` dura; criado sob demanda.",
+   "texto": "`GClass307` (DebugWeaponChangeNode), herda de `GClass177<GClass26>`; decisão `debugWeaponChange` (`BotActionNodesClass.cs:195`), criado sob demanda (`CreateNode`). Nó de depuração (debugWeaponChange): para o movimento e, a cada 8 s, troca de arma (`Selector.TryChangeWeapon()`) (`GClass307.cs:16-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass308": {
+   "apelido": "CommonAssets.Scripts.AI.CustomBehaviourNodes.Debug.DebugUnderbarrelLauncherNode",
+   "freq": "A cada frame enquanto a decisão `debugToggleLauncher` dura; criado sob demanda.",
+   "texto": "`GClass308` (CommonAssets.Scripts.AI.CustomBehaviourNodes.Debug.DebugUnderbarrelLauncherNode), herda de `GClass177<GClass27>`; decisão `debugToggleLauncher` (`BotActionNodesClass.cs:207`), criado sob demanda (`CreateNode`). Nó de depuração (debugToggleLauncher): com dois marcadores na cena, avisa `Memory.ComeToPoint()`, agacha, para o movimento, teleporta o jogador ao primeiro marcador se estiver a mais de 1 m (`Teleport`) e mexe no lança-granadas sob o cano (`GClass308.cs:55-`).",
+   "cortex": "ficar no vanilla (executor de decisão); o Cortex só escolhe qual decisão pedir e, quando precisar, substitui o nó"
+  },
+  "GClass29": {
+   "apelido": "CoreActionResultParamsFlankMove",
+   "freq": "Criado pelas camadas a cada decisão que o usa.",
+   "texto": "`GClass29` (CoreActionResultParamsFlankMove), herda de `GClass26`; não é um nó: é um parâmetro de decisão. Parâmetro de decisão de flanco: guarda `FlankPoint` (`GClass29.cs:8`); herda de `GClass26`. Usado por `GClass208`/`209`/`210`.",
+   "cortex": "ficar no vanilla (dado de decisão)"
+  },
+  "GClass30": {
+   "apelido": "CoreActionResultGoToPoint",
+   "freq": "Criado pelas camadas a cada decisão que o usa.",
+   "texto": "`GClass30` (CoreActionResultGoToPoint), herda de `GClass26`; não é um nó: é um parâmetro de decisão. Parâmetro de decisão de ponto: guarda `Point` e o flag `Used` (`GClass30.cs:10`); herda de `GClass26`. Usado por `GClass219` (goToPoint).",
+   "cortex": "ficar no vanilla (dado de decisão)"
+  },
+  "GClass31": {
+   "apelido": "MoveToCoverActionResultData",
+   "freq": "Criado pelas camadas a cada decisão que o usa.",
+   "texto": "`GClass31` (MoveToCoverActionResultData), herda de `GClass26`; não é um nó: é um parâmetro de decisão. Parâmetro de decisão de cobertura: guarda `Point` (um `CustomNavigationPoint`, `GClass31.cs:6`); herda de `GClass26`. Criado pelas camadas (`GClass159.cs:179`, `GClass41.cs:72`) e lido por `GClass212` e `GClass228`.",
+   "cortex": "ficar no vanilla (dado de decisão)"
+  },
+  "Class114": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass192`.",
+   "texto": "Classe de fechamento gerada pelo compilador: dois filtros estáticos em cache sobre itens: `method_0` aceita item de raridade `Superrare` e `method_1` de raridade `Rare` (`GClass192.cs:15-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class115": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass205`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado estático em cache de uma ação vazia (`method_0` não faz nada) (`GClass205.cs:11-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class116": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass205`.",
+   "texto": "Classe de fechamento gerada pelo compilador: callback com os valores capturados `recalcTime` e `withShoot`: ao receber um ponto de navegação faz o bot falar `OnFight` com atraso de grupo (`BotTalk.TrySay`), grava o instante e reavalia o recálculo do destino (`GClass205.cs:23-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class119": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass296`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado que devolve a posição do objeto de cena capturado (`tr.transform.position`) (`GClass296.cs:11-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class120": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass299`.",
+   "texto": "Classe de fechamento gerada pelo compilador: callback que remove, do controlador de faca (`Melee.KnifeController.ComboPlanning`), o próprio delegado do combo de depuração (`GClass299.cs:10-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class1007": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass308`.",
+   "texto": "Classe de fechamento gerada pelo compilador: dois filtros estáticos em cache sobre marcadores de depuração: `method_0` aceita o marcador `BotShootPosition` (`GClass308.cs:12-`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  }
+ },
+ "s4": "Sem briefing do Gemini. **(1) Quais decisões existem e quem as executa?** A tabela acima. **(2) Algum nó é caro?** Não por conta própria (achados 1 e 2). **(3) Há defeito de execução?** `runToCover` com ponto (achado 3) e o `Dispose` com `new` (achado 4).",
+ "s5": "nenhuma",
+ "s6": "1. ✅ Reescrita: o texto anterior atribuía `Awake` e `BotOwner_0` à `BotNodeAbstractClass`, dizia que `GClass298` inicializa `Float_0` em `Awake`, e nomeava errado a decisão de 22 nós (por exemplo `searchInvisibleEnemy` no lugar de `search`, `peace` no lugar de `peaceful`, `dropItem` no lugar de `botDropItem`). 2. ⚠️ HIPÓTESE: os corpos de `GClass205`, `GClass276`, `GClass277`, `GClass281` e `GClass253` foram lidos só no início; a árvore completa não foi conferida. 3. ❓ Efeito em jogo do achado 3 (`runToCover` só correndo ao abrir porta) não testado."
+}

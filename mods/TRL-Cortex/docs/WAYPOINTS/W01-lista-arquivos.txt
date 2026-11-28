@@ -1,0 +1,8 @@
+WaypointsPlugin.cs
+Patches/WaypointPatch.cs
+Patches/FindPathPatch.cs
+Helpers/Settings.cs
+Helpers/DependencyChecker.cs
+Helpers/GameObjectHelper.cs
+VersionChecker/TarkovVersion.cs
+ConfigurationManagerAttributes.cs

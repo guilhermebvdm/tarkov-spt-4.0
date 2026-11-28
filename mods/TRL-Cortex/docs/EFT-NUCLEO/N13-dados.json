@@ -1,0 +1,114 @@
+{
+ "resumo": "Quinze camadas de combate de três famílias de boss: **Goons** (Knight, BirdEye, BigPipe), **Tagilla** (normal, agressivo e seguidor) e **Killa** (normal e agressivo). Todas herdam de `BaseLogicLayerSimpleAbstractClass` (direto ou por `GClass62`/`GClass76`/`GClass157`) e devolvem as mesmas decisões que o PMC/Scav usa (`shootFromPlace`, `runToCover`, `holdPosition`, `heal`…), executadas pelos nós do N10. Nenhuma tem custo próprio relevante: o custo está nos subsistemas que elas consultam (N06). **O que importa para o Cortex:** (a) bosses ficam no vanilla: o Cortex só precisa não derrubar essas camadas (o BigBrain remove camadas por nome; os nomes são literais, ver tabela 00a); (b) alguns padrões úteis aparecem aqui, sobretudo a **lógica por contagem de inimigos próximos** do Killa (`KILLA_DITANCE_TO_BE_ENEMY_BOSS` 45 m, `KILLA_Y_DELTA_TO_BE_ENEMY_BOSS` 5 m) e o pedido de ajuda a Scavs do Tagilla (`CallForSavages`). **Achados:** 1. ✅ `GClass80` (Knight) inscreve `OnLayerChanged` no cérebro uma vez e nunca remove (`GClass80.cs:317`; o `Dispose` em `:1553-1559` remove os outros quatro eventos, não este), mas o publicador (o `BaseBrain` do próprio bot) morre junto: 🔶 sem vazamento. 2. ✅ `GClass160` (Tagilla Ambush) percorre **todos os `BotOwners` da raid** a cada 4 s por boss quando não há alvo principal (`GClass160.cs:48-61`): O(N) por boss, irrelevante (1 a 2 bosses). 3. ✅ `GClass47` e `GClass78` são camadas finas que só especializam a classe-mãe. 4. ✅ Nenhum alvo de patch Harmony conhecido (SAIN, ORBIT, ICM, UNTAR) está nesta lista.",
+ "tipos": {
+  "GClass156": {
+   "apelido": "Killa agressivo (luta próxima)",
+   "freq": "A cada frame em que a camada ganha: `ShallUseNow` devolve `Memory.HaveEnemy`. Prioridade 50, só no cérebro `KillaAgro`.",
+   "texto": "`BossKillaAgroFightLayerClose` (`Name()` `KillaAgro`). Luta corpo a corpo do Killa em modo agressivo: prefere `dogFight` se há espaço, cura sozinho fora da vista do alvo, segura posição 5 s sem alvo e corre para o inimigo (`goToEnemy`) quando levou tiro. Usa uma lista `List<EnemyInfo>` própria e consulta `NavMesh.SamplePosition`/`CalculatePath` para escolher o ponto de aproximação (`GClass156.cs:413-417`)."
+  },
+  "GClass159": {
+   "apelido": "Tagilla agressivo (luta próxima)",
+   "freq": "A cada frame em que ganha: `ShallUseNow` = `Memory.HaveEnemy`. Prioridade 50, cérebro `TagillaAgro`.",
+   "texto": "`BossTagillaAgroFightLayerClose` (`Name()` `TagillaAgro`), herda de `GClass157` (base das lógicas de luta do Tagilla). Chama Scavs em ajuda (`CallForHelp.CallForSavages`) quando quer, cura fora da vista, e alterna entre `attackMoving`, `oneMeleeAttack` (marreta) e tiro conforme a quantidade de inimigos (`method_13(...) >= 2`). ⚠️ HIPÓTESE: a árvore completa de decisão não foi lida linha a linha."
+  },
+  "GClass160": {
+   "apelido": "Tagilla emboscada",
+   "freq": "`ShallUseNow` a cada frame; o laço sobre todos os bots só roda a cada 4 s (`Float_7 + 4f < Time.time`). Prioridade 60, cérebros `Tagilla` e `TagillaFollower`.",
+   "texto": "`BossTagillaAmbushLayer` (`Name()` `TagillaAmbush`). Entra quando o Tagilla **não tem chefe** e há um alvo principal sem inimigo à vista (esperando em emboscada) ou algum outro bot com inimigo a mais de 100 m (dist² > 10000, `GClass160.cs:53`): copia esse inimigo para si (`EnemiesController.SetSameEnemy`). Em emboscada cura, usa cobertura e atira fumaça (`shootToSmoke`) se `SmokeGrenade.ShallShoot()`."
+  },
+  "GClass161": {
+   "apelido": "Tagilla ajuda Killa",
+   "freq": "A cada frame (chama `method_14()` toda vez antes de decidir). Prioridade 65, cérebro `TagillaFollower`.",
+   "texto": "`BossTagillaHelpsKillaLayer` (`Name()` `TagillaFollower`), 919 linhas, herda de `GClass157`. É o Tagilla como **seguidor do Killa**: só ativa se o chefe (`BotOwner_1`) existe e não morreu **e** o bot tem alvo; do contrário, volta para a arma principal se estava com a marreta. Usa o mesmo conjunto de decisões da `GClass162` (tiro, fumaça, supressão, `suppressGrenade`, corrida em zigue-zague até o inimigo, marreta), exceto `goToCoverPoint`, que só a `GClass162` usa (conferido por diferença das listas de `BotLogicDecision` dos dois arquivos)."
+  },
+  "GClass162": {
+   "apelido": "Tagilla principal",
+   "freq": "A cada frame em que ganha. `ShallUseNow` roda por frame e também dispara `CallForSavages` quando há inimigo e nenhum chefe. Prioridade 50, cérebros `Tagilla` e `TagillaFollower`.",
+   "texto": "`BossTagillaMainLayer` (`Name()` `TagillaMain`), 957 linhas, herda de `GClass157`. Camada principal de luta do Tagilla (`ETagillaBattleLogic`: `Ambush`, `Default`, `MeleeAssault`). Com inimigo à vista chama a lógica de combate (`InFightLogic`, da classe-mãe); sem inimigo, segura 5 s. Cura fora da vista do alvo e pede ajuda de Scavs (`CallForSavages`) a cada ciclo."
+  },
+  "GClass163": {
+   "apelido": "Tagilla busca (agressivo)",
+   "freq": "A cada frame. Prioridade 9, cérebro `TagillaAgro`.",
+   "texto": "`TagillaSearchLayer` (`Name()` `ATag search`). Camada de busca de baixa prioridade do Tagilla agressivo: entra se há alvo principal ou se há inimigo \"perseguível\" dentro do raio possível do `PriorityAxeTarget`; se não precisa curar, decide `search`; se precisa, corre ao abrigo e cura."
+  },
+  "GClass42": {
+   "apelido": "Goons assaltam prédio",
+   "freq": "A cada frame. Prioridade 72, cérebros `Knight`, `BirdEye`, `BigPipe`.",
+   "texto": "`AssaultBuildingLayer` (`Name()` `Assault Building`, 81 linhas). Ativa só quando o grupo está em modo de assalto a prédio (`AssaultBuildingData.IsActive`), há inimigo e o inimigo está **dentro de uma construção** (`AIData.EnvironmentId > 0`): atira de onde está se enxerga e pode atirar; senão corre até ele."
+  },
+  "GClass43": {
+   "apelido": "Goons controlam prédio",
+   "freq": "A cada frame. Prioridade 70, cérebros `Knight`, `BirdEye`, `BigPipe`.",
+   "texto": "`ControlBuildingLayer` (`Name()` `Enemy Building`, 310 linhas). Ativa quando o inimigo atual ou o último está dentro de um prédio e foi visto há pouco: segura posição em cobertura (`holdPosition`, 5 s por rodada), atira se tem visão e corre ao abrigo se está exposto. É a contraparte defensiva da `GClass42`."
+  },
+  "GClass47": {
+   "apelido": "Killa agressivo busca",
+   "freq": "A cada frame. Prioridade 9, cérebro `KillaAgro`.",
+   "texto": "`BossKillaAgroSearchLayer` (`Name()` `Simple Target`, 19 linhas, herda de `GClass46`, a `AssaultTargetLayer` do PMC/Scav). Só restringe a ativação da classe-mãe a quando existe `Memory.LastEnemy`."
+  },
+  "GClass62": {
+   "apelido": "Killa lógica de luta",
+   "freq": "`ShallUseNow` = `GoalEnemy != null`, a cada frame. Prioridade 60 no `Killa`, 10 no evento `Prst event` e 100 (inativa no início) no `SectantWarrior`.",
+   "texto": "`BossKillaLayer` (`Name()` `Kill logic`, 704 linhas). Camada principal do Killa. A cada decisão percorre `EnemiesController.EnemyInfos` e conta os inimigos a menos de `KILLA_DITANCE_TO_BE_ENEMY_BOSS` (45 m) e com diferença de altura menor que `KILLA_Y_DELTA_TO_BE_ENEMY_BOSS` (5 m); se algum está a menos de `KILLA_ONE_IS_CLOSE`, muda o comportamento. Reusa uma lista `List_0` (limpa a cada chamada, sem alocar). É a **classe-mãe** de `GClass63` (BigPipe) e é chamada por `GClass66`/`GClass67` (seguidores do Killa)."
+  },
+  "GClass63": {
+   "apelido": "BigPipe luta",
+   "freq": "A cada frame. Prioridade 60, cérebro `BigPipe`.",
+   "texto": "`BigPipeFightLayer` (`Name()` `Kill logic`, herda de `GClass62`, 302 linhas). Reaproveita a lógica do Killa e acrescenta **supressão de granada**: quando a lista `List_1` tem pontos, chama `SuppressShoot.InitToPoints` e emite `ArtilleryStart` no `BotEventHandler` (aviso de artilharia aos outros bots) antes de decidir `suppressFire` (`GClass63.cs:55-65`), com intervalo de 60 s."
+  },
+  "GClass77": {
+   "apelido": "BirdEye luta",
+   "freq": "A cada frame. `ShallUseNow` = `HaveEnemy`. Prioridade 50 no `BirdEye` e 60 no `PrizrakSt` (evento).",
+   "texto": "`BirdEyeFightLayer` (nome não literal, herda de `GClass76`, 331 linhas). Luta do atirador BirdEye: primeiro tenta a lógica de combate comum, depois `dogFight`, cura, e conforme o último avistamento (menos de 10 s) atira do lugar, atira da cobertura (`shootFromCover`) ou corre ao inimigo."
+  },
+  "GClass78": {
+   "apelido": "BirdEye segura posição",
+   "freq": "A cada frame. Prioridade 55, cérebro `BirdEye`.",
+   "texto": "`BirdEyeHoldLayer` (`Name()` `BirdHold`, herda de `GClass76`, 236 linhas). Delega a decisão a `method_13(replaceShoot: true, ...)` da classe-mãe; só ativa quando há inimigo e o flag `Bool_4` (preso a um ponto de tiro) está ligado."
+  },
+  "GClass79": {
+   "apelido": "Goons patrulha",
+   "freq": "`ShallUseNow` sempre `true`, a cada frame. Prioridade 0 (a mais baixa), cérebros `Knight`, `BirdEye`, `BigPipe`.",
+   "texto": "`BirdEyePatrolLayer` (`Name()` `PtrlBirdEye`, 358 linhas). Camada de repouso dos Goons: escolhe pontos de cobertura (`CustomNavigationPoint`), recarrega se o carregador está abaixo de 60 % (no máximo a cada 30 s, `GClass79.cs:123-127`), cura, e fica em `holdPosition` quando chega ao ponto."
+  },
+  "GClass80": {
+   "apelido": "Knight luta",
+   "freq": "`ShallUseNow` a cada frame: ativa com inimigo e continua 8 s depois de perdê-lo (`Float_51 + 8f > Time.time`). Prioridade 62, cérebro `Knight`.",
+   "texto": "`BossKnightFightLayer` (`Name()` `KnightFight`, **1561 linhas**, a maior desta família). Luta do chefe dos Goons: ataca em movimento (`attackMoving`, ponto escolhido por `FindPointForFight`), deita (`lay`), usa estimulantes (`healStimulators`), atira da cobertura e responde a pedidos de cura de aliados (`HealAnotherTarget.OnHealAsked`). Inscreve quatro eventos ao ativar (`BeingHitAction`, `FirstAid.OnStartApply`/`OnEndApply`, `OnHealAsked`) e remove os quatro no `Dispose` (`GClass80.cs:280-286`, `:1555-1558`); o quinto (`OnLayerChangedTo`, `:317`) não é removido, mas o publicador é o cérebro do próprio bot."
+  },
+  "Class226": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass161.method_25`.",
+   "texto": "Classe de fechamento gerada pelo compilador para um laço que escolhe o ponto de cobertura mais próximo: captura a camada (`GClass161`), a distância limite `d`, o melhor ponto `p` e o flag `v`, e o método `method_0` guarda o ponto quando a distância ao quadrado até ele é menor que `d` (`GClass161.cs`, corpo curto). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class227": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass162.method_24`.",
+   "texto": "Classe de fechamento gerada pelo compilador para um laço que escolhe o ponto de cobertura mais próximo: captura a camada (`GClass162`), a distância limite `d`, o melhor ponto `p` e o flag `v`, e o método `method_0` guarda o ponto quando a distância ao quadrado até ele é menor que `d` (`GClass162.cs`, corpo curto). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class213": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass62.method_29`.",
+   "texto": "Classe de fechamento gerada pelo compilador para um laço que escolhe o ponto de cobertura mais próximo: captura a camada (`GClass62`), a distância limite `d`, o melhor ponto `p` e o flag `v`, e o método `method_0` guarda o ponto quando a distância ao quadrado até ele é menor que `d` (`GClass62.cs`, corpo curto). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "Class215": {
+   "apelido": "Fechamento de ponto de grupo",
+   "freq": "Criado por `GClass79.method_13`.",
+   "texto": "Classe de fechamento gerada pelo compilador: guarda a camada `GClass79` e o limite `maxFarDist`, e o método `method_0(GroupPoint)` aceita o ponto do grupo quando ele é do mesmo ponto-núcleo do bot (`StartCorePoint`) e está a menos de `maxFarDist` ao quadrado (`GClass79.cs:18-22`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação)"
+  },
+  "ETagillaBattleLogic": {
+   "apelido": "Modos de luta do Tagilla",
+   "freq": "Valor guardado em campo da camada; lido a cada decisão.",
+   "texto": "Enumeração com três modos de luta do Tagilla: `Ambush` (1), `Default` e `MeleeAssault` (`GClass162.cs:12-17`). A camada troca o modo conforme há inimigo, chefe ou aproximação com a marreta.",
+   "cortex": "ficar no vanilla (boss)"
+  }
+ },
+ "s4": "Não há briefing do Gemini (dispensado); as perguntas do bloco foram definidas na abertura. **(1) Os bosses usam camadas próprias?** Sim, e só vanilla; nenhum mod patcha essas classes. **(2) Há lógica reaproveitável?** A contagem de inimigos próximos por altura e distância (Killa) e o aviso de artilharia (BigPipe). **(3) Custo?** Nada relevante por frame; os laços são sobre `EnemyInfos` (poucos itens) ou a cada 4 s (Tagilla Ambush).",
+ "s5": "nenhuma",
+ "s6": "1. ✅ `OnLayerChangedTo` do Knight nunca é removido (`GClass80.cs:317`) e não vaza: publicador e assinante têm a mesma vida. 2. ⚠️ HIPÓTESE: a lógica de `GClass159`, `GClass161` e `GClass162` (Tagilla, ~2400 linhas) foi lida só no início de `ShallUseNow` e `GetDecision`; a árvore completa não foi conferida. Para o Cortex isso não importa (bosses ficam no vanilla). 3. ❓ Nada a confirmar em jogo.",
+ "cortex": "ficar no vanilla (boss); o Cortex não toca nesta camada"
+}

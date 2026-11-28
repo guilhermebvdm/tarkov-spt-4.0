@@ -1,0 +1,15 @@
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedBreachDoorState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedDoorInteractionState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedIdleStateClass.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedIdleZombieStateClass.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedJumpState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedMountedState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedMoveZombieStateClass.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedProneMoveStateClass.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedRunState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedSprintState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedStationaryState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/MovementStates/ObservedTransit2ProneStateClass.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/PlayerBridge/ObservedClientBridge.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/PlayerBridge/ObservedHostBridge.cs
+Fika-Plugin/Fika.Core/Main/Players/ObservedPlayer.cs

@@ -1,0 +1,10 @@
+Orbit/Systems/WaypointSystem.cs
+Orbit/Navigation/CoverPoint.cs
+Orbit/Navigation/DangerZoneCarver.cs
+Orbit/Navigation/NavJobExecutor.cs
+Orbit/Navigation/Waypoint.cs
+Orbit/Navigation/WaypointGatherer.cs
+Orbit/Patches/NavMesh.cs
+Orbit/Patches/CorpseRegistrationPatch.cs
+Orbit/Patches/InventoryChangePatch.cs
+Orbit/Patches/AirdropLandedPatch.cs

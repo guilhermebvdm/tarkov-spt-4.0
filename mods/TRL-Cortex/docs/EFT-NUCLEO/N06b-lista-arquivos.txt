@@ -1,0 +1,15 @@
+BotCoversData.cs
+CoverPointMaster.cs
+BotCoverSearchInfo.cs
+BotCurrentCoverInfoClass.cs
+GClass380.cs
+GClass379.cs
+GClass381.cs
+GClass391.cs
+GClass394.cs
+GClass531.cs
+GClass368-1.cs
+CoverSearchData.cs
+CustomNavigationPoint.cs
+GroupPoint.cs
+GClass411.cs

@@ -46,7 +46,7 @@ A análise do Gemini **chegou ao mesmo veredito** (usar o BigBrain), mas **por m
 | O12 | O TRL-ImmersiveCombatMedicine usa camada BigBrain prioridade 90 | A sugestão do Gemini de "Cortex com prioridade 85 a 95" colidiria com o ciclo de trauma do ICM | 90 O2 |
 
 ## 4. Afirmações não verificadas no Gemini v1
-- Exemplos de nomes de cérebro (`"PMC"`, `"Assault"`, `"BossBully"`): os `ShortName()` reais ainda não foram levantados (pendência do EFT núcleo).
+- ~~Exemplos de nomes de cérebro (`"PMC"`, `"Assault"`, `"BossBully"`): os `ShortName()` reais ainda não foram levantados.~~ **Conferido em 2026-11-01:** os três existem na tabela [`00a`](../EFT-NUCLEO/00a-tabela-cerebros-camadas.md) (`PMC` em `GClass311` e `GClass349`, `Assault` em `GClass355`, `BossBully` em `GClass314`); o Gemini acertou este ponto.
 - "O SAIN coloca cálculos pesados dentro de `IsActive()`/`Update()`": a conferir na análise do SAIN.
 - "LootingBots prioridade 30": a conferir na análise do LootingBots.
 
@@ -56,6 +56,7 @@ A análise do Gemini **chegou ao mesmo veredito** (usar o BigBrain), mas **por m
 - O `CustomLogicWrapper` herda `GClass200<GClass26>`.
 - Ideia de a camada do Cortex ser uma "casca leve" lendo estado pré-calculado (coincide com O1 do 90).
 - Veredito de usar o BigBrain pela coexistência.
+- Os exemplos de `ShortName` `PMC`, `Assault` e `BossBully` (conferido em 2026-11-01).
 
 ## 6. Avaliação de confiabilidade
 De ~25 afirmações técnicas checáveis, ~7 estão erradas ou imprecisas (E1–E7). Faltaram todos os achados de memória e ciclo de vida, e o achado central de desempenho (O2). **Uso dos docs Gemini v1 dos outros mods: só como lista de afirmações a conferir, nunca como fonte.**

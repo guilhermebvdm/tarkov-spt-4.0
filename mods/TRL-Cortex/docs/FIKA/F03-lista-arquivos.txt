@@ -1,0 +1,17 @@
+Fika-Plugin/Fika.Core/Main/BaseClasses/BaseInventoryController.cs
+Fika-Plugin/Fika.Core/Main/BotClasses/BotFirearmController.cs
+Fika-Plugin/Fika.Core/Main/BotClasses/BotHealthController.cs
+Fika-Plugin/Fika.Core/Main/BotClasses/BotInventoryController.cs
+Fika-Plugin/Fika.Core/Main/BotClasses/BotInventoryOperationHandlerBase.cs
+Fika-Plugin/Fika.Core/Main/BotClasses/BotPlayerBridge.cs
+Fika-Plugin/Fika.Core/Main/Components/BotStateManager.cs
+Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs
+Fika-Plugin/Fika.Core/Main/Custom/BotDifficulties.cs
+Fika-Plugin/Fika.Core/Main/HostClasses/HostInventoryController.cs
+Fika-Plugin/Fika.Core/Main/HostClasses/HostInventoryOperationHandler.cs
+Fika-Plugin/Fika.Core/Main/PacketHandlers/BotPacketSender.cs
+Fika-Plugin/Fika.Core/Main/Patches/AI/AIPlaceLogicPartisan_Dispose_Patch.cs
+Fika-Plugin/Fika.Core/Main/Patches/AI/BotReload_method_1_Patch.cs
+Fika-Plugin/Fika.Core/Main/Players/FikaBot.cs
+Fika-Plugin/Fika.Core/Networking/InventoryOperationHandler.cs
+Fika-Plugin/Fika.Core/Networking/Pooling/BotInventoryOperationHandlerPool.cs

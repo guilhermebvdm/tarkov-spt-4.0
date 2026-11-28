@@ -1,0 +1,12 @@
+Orbit/Systems/MovementSystem.cs
+Orbit/Systems/DoorSystem.cs
+Orbit/Systems/LookSystem.cs
+Orbit/Helpers/DoorNavMesh.cs
+Orbit/Helpers/DoorRoutingDiag.cs
+Orbit/Helpers/PathHelper.cs
+Orbit/Helpers/PositionHistory.cs
+Orbit/Helpers/SprintGate.cs
+Orbit/Helpers/PerfMonitor.cs
+Orbit/Helpers/MiscHelpers.cs
+Orbit/Patches/MovementFixes.cs
+Orbit/Patches/DoorUnlockTracePatch.cs

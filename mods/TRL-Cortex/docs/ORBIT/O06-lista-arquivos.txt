@@ -1,0 +1,8 @@
+Orbit/Looting/OrbitLootHandler.cs
+Orbit/Tasks/Actions/LootContainerAction.cs
+Orbit/Looting/HandbookPriceCache.cs
+Orbit/Looting/ILootHandler.cs
+Orbit/Looting/ItemPriceLookup.cs
+Orbit/Looting/LootConfig.cs
+Orbit/Looting/LootKind.cs
+Orbit/Looting/LootStats.cs

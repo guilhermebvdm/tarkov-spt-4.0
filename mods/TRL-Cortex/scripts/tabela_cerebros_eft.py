@@ -15,8 +15,9 @@ import sys
 
 RE_TIPO = re.compile(r"^(?:public|internal)?\s*(?:abstract |sealed |static |partial )*(?:class|struct|enum|interface)\s+(\w+)", re.M)
 # "Tipo var = new Tipo(owner, P" ou "Campo_0 = new Tipo(owner, P"
-RE_NEW = re.compile(r"(?:(\w+) )?(\w+) = new (\w+)\(owner(?:, (-?\d+|\w+(?:\.\w+)*))?")
-RE_INLINE = re.compile(r"method_0\((\d+), new (\w+)\(owner(?:, (-?\d+|\w+(?:\.\w+)*))?[^;]*, (?:activeOnStart: )?(true|false|\w+)\)")
+# [Oo]wner: alguns construtores usam o campo `Owner` (GClass360), outros o parâmetro `owner` (fechamento 2026-11-01)
+RE_NEW = re.compile(r"(?:(\w+) )?(\w+) = new (\w+)\([Oo]wner(?:, (-?\d+|\w+(?:\.\w+)*))?")
+RE_INLINE = re.compile(r"method_0\((\d+), new (\w+)\([Oo]wner(?:, (-?\d+|\w+(?:\.\w+)*))?[^;]*, (?:activeOnStart: )?(true|false|\w+)\)")
 RE_ADD = r"method_0\((\d+), {var}, (?:activeOnStart: )?(true|false|\w+)\)"
 
 
@@ -113,7 +114,7 @@ def main():
                 m = RE_NEW.search(l)
                 if m and m.group(3) in idx and m.group(3) not in papeis:
                     var = m.group(2)
-                    for j in range(i - 1, min(i + 8, len(corpo))):
+                    for j in range(i - 1, min(i + 20, len(corpo))):  # GClass315: o method_0 vem 13 linhas depois do new
                         mm = re.search(RE_ADD.format(var=re.escape(var)), corpo[j])
                         if mm:
                             achado = (mm.group(1), m.group(3), m.group(4) or "?", mm.group(2))

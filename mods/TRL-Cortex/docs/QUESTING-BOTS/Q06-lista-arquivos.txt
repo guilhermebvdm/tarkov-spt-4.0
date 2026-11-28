@@ -1,0 +1,13 @@
+Client/Components/LightkeeperIslandMonitor.cs
+Client/Components/LocationData.cs
+Client/Helpers/ItemHelpers.cs
+Client/Helpers/RaidHelpers.cs
+Client/Patches/AirdropLandPatch.cs
+Client/Patches/CanDeactivateMinePatch.cs
+Client/Patches/CheckLookEnemyPatch.cs
+Client/Patches/DisableLocalAvoidancePatch.cs
+Client/Patches/Lighthouse/LighthouseTraderZoneAwakePatch.cs
+Client/Patches/Lighthouse/LighthouseTraderZonePlayerAttackPatch.cs
+Client/Patches/Lighthouse/MineDirectionalShouldExplodePatch.cs
+Client/Patches/OnBeenKilledByAggressorPatch.cs
+Client/Patches/TriggerZoneBotPoliticPatch.cs

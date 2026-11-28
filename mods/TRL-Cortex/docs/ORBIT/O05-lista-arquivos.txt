@@ -1,0 +1,4 @@
+Orbit/Tasks/Strategies/GotoObjectiveStrategy.cs
+Orbit/Tasks/Actions/GotoObjectiveAction.cs
+Orbit/Tasks/Actions/GuardAction.cs
+Orbit/Tasks/Actions/ExtractAction.cs

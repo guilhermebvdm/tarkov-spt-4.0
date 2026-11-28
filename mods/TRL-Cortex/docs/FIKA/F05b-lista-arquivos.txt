@@ -1,0 +1,17 @@
+Fika-Plugin/Fika.Core/Main/ObservedClasses/FikaObservedGrenade.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedEmptyHandsController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedFirearmController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedGrenadeController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedKnifeController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedMedsController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedQuickGrenadeController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedQuickKnifeController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/HandsControllers/ObservedQuickUseItemController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedCorpseCulling.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedHealthController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedInventoryController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedMovementContext.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedQuestController.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedState.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedStatisticsManager.cs
+Fika-Plugin/Fika.Core/Main/ObservedClasses/ObservedViewFilter.cs

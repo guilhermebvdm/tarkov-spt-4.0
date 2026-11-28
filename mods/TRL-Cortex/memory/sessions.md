@@ -8,6 +8,44 @@
 - **BigBrain fechado:** fica como dependência, usado no mínimo (uma camada hospedeira do Cortex por cérebro, gestor próprio dentro dela). Ver [`docs/BIGBRAIN/90-conclusao.md`](../docs/BIGBRAIN/90-conclusao.md).
 - Docs de design (arquitetura, doutrina CQB, emboscadas, escalonamento, quests, diretrizes de desempenho, mapa de tópicos) continuam válidos como ideias do usuário; são ajustados conforme a reanálise.
 
+## 2026-11-06 (GMT-3) — Sessão 07: bloco 6a (spawn e equipamento) e 6b (cinto)
+
+**Entregas:** D01 (TRL-DynamicSpawn), B01 (ABPS), P01 (APBS) e 90 do bloco 6a aprovados. Matriz com 42 linhas novas (367 no total). C01 (cinto) aprovado, bloco 6b fechado. Próximo: FIKA (plugin e headless).
+**Decisões do usuário:** API "este bot pode ser movido?", mais detecção de salto (perguntas §18). Hostilidade no Cortex: BEAR e USEC inimigos por padrão, grupo acima da facção, opção "facção não ataca a mesma facção" (perguntas §19).
+**Fora do Cortex:** defeitos do DynamicSpawn anotados no item 023 do mod, para sessão separada.
+**Lição:** versão do mod vem do `Plugin.cs`, não do README (o D01 saiu com 3.1.2 e a real é 3.7.31).
+
+## 2026-11-06 (GMT-3) — Sessão 06: QuestingBots desmontado
+
+**Entregas:** Q01 a Q09, 90, 91 e 99 aprovados. Matriz com as linhas do QuestingBots. `simulacao-quests-e-objetivos-raid.md` corrigido.
+**Decisões do usuário:** motor de movimento próprio, único para paz e combate, usando o corpo do jogo, com saída no passo 1 (perguntas §15); salto até a malha conta como teleporte por enquanto; bot só sabe da armadilha que viu; campo minado conhecido, mas pisado por descuido ao recuar; porta sem energia ensina e vira requisito; animação de porta no host e no convidado; sem quests na ilha do Lightkeeper no começo (perguntas §16).
+**Licença:** Cortex livre; pontos gerados do mapa mais catálogo próprio pequeno, sem os dados do QuestingBots (perguntas §14).
+**Próximo passo:** 6a (APBS, ABPS, TRL-DynamicSpawn), 6b (BeltSlot), Fika e headless, servidor SPT e catálogo raso do EFT.
+
+## 2026-11-05 (GMT-3) — Sessão 05: LootingBots e ORBIT fechados
+
+**Entregas:** LootingBots (L01 a L03, 90, 91, 99) e ORBIT (O01 a O07, 90, 91, 99) aprovados. `matriz-de-paridade.md` com 201 linhas (100 SAIN, 24 LootingBots, 77 ORBIT). Itens 001, 004 e 005 no backlog do ORBIT, só anotação.
+**Decisões do usuário:** saque dentro do Cortex; unificar a decisão da IA, com API pública (resto em formação); convergência fica no DynamicSpawn, via API; sem teleporte de resgate, e último recurso validado vai a outro ponto de spawn; porta trancada abre por chance, só para saquear, moderada em sala marcada; bot usa V-Ex com as regras do jogador; alvo impossível tem limite de tentativas. Ver `perguntas-para-depois.md` §9 a §13.
+**Próximo passo:** QuestingBots, por completo, quando o usuário retomar. Depois 6a (APBS, ABPS, TRL-DynamicSpawn), 6b (BeltSlot), Fika e headless, servidor SPT e catálogo raso do EFT.
+
+## 2026-11-04 (GMT-3) — Sessão 04: SAIN fechado
+
+**Entregas:** blocos S01 a S15 aprovados; `SAIN/90-conclusao.md`, `91-indice-achados.md` e `99-divergencias-gemini-v1.md` aprovados; `matriz-de-paridade.md` criada com 100 linhas do SAIN. Waypoints também fechado nesse intervalo.
+**Decisões do usuário:** painel do usuário final simples ou nenhum (perguntas §7); BotMeter sem prioridade; desmontar tudo, inclusive a base, porque serve a outros mods; nada de copiar código, só estudar a lógica e escrever a nossa.
+**LootingBots fechado (2026-11-04):** L01 a L03, 90, 91 e 99 aprovados; 24 linhas na matriz.
+**Pendências:** [P-4.1] 🔴 próximo da ordem: ORBIT e QuestingBots, por completo. [P-4.2] 🟡 base completa depois deles (Fika, SPT server, catálogo raso), com Claude como executor; Jobs/Burst a decidir. [P-4.3] 🟡 definir as fases A, B e C e revisar a coluna de decisão da matriz (classificada por script). [P-3.4] segue aberta: o orçamento pode partir do custo total já medido.
+
+---
+
+## 2026-11-01 (GMT-3) — Sessão 03: Medições do BotMeter, virada de rumo e fechamento do EFT núcleo
+
+**Decisões do usuário:** (1) a passividade da IA vinha da **config personalizada** do SAIN, não do código do fork (fork 4.8.0 com config padrão se comporta como o original); (2) mesmo assim, **seguir com a reanálise completa e criar o mod de IA**, usando os dados já medidos e sem mais testes por ora; (3) formato **enxuto** nos blocos de catálogo de baixo valor.
+**Dados (BotMeter 0.1.4, host Ryzen 7 3800X, Customs):** a IA medida custa 1 a 2,5% do frame, mas o SAIN custa 8 a 10 FPS (16 a 23%) com o mesmo número de bots acordados contra o vanilla (~0,4 ms por bot acordado), fora dos métodos medidos; rede do FIKA com 1 convidado = 0,6% do frame no host. Detalhes: `docs/protocolo-teste-ab-sain.md` §8 a §13.
+**Entregas:** N13–N16 (91 camadas de boss/evento/zumbi, formato enxuto, cobertura 100%, citações sem divergência); índice de achados até N16 (seção 9, IDs `Z-`); tabela `00a` corrigida (411 ocorrências: `Owner` maiúsculo e janela de 13 linhas); `EFT-NUCLEO/90-conclusao.md` (rascunho, aguarda ok).
+**Pendências:** [P-3.1] 🔴 ok do usuário para N13–N16 e o fechamento do EFT núcleo. [P-3.2] 🔴 próximo mod da ordem: Waypoints (Claude). [P-3.3] 🟡 lista estática `GClass628.List_0` é correção independente do Cortex. [P-3.4] 🟡 definir o orçamento de CPU do Cortex contra o custo medido do SAIN.
+
+---
+
 ## Pendências / próximos passos conhecidos
 
 - [P-2.1] (aberta 2026-10-27) 🔴 Próximo item da reanálise: **EFT — núcleo do cérebro** (inventário + divisão em blocos para validação). Perguntas de entrada em [`BIGBRAIN/02-bloco-integracao-eft.md`](../docs/BIGBRAIN/02-bloco-integracao-eft.md) §9.

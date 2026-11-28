@@ -1,0 +1,113 @@
+{
+ "resumo": "Dezesseis tipos de camadas de **Kolontay** (chefe e seguranças), **Zryachiy** (chefe, seguidor, paz e Ravange), o evento **Gifter** e quatro fechamentos do compilador. O Kolontay trata a invasão da área do chefe como caso à parte (`Kln_NIMH`: inimigo dentro da `AreaId` do chefe). O Zryachiy é o único boss que **deita e rasteja** (`lay`, `crawl`) e **se teletransporta entre coberturas** (`teleportToCover`). **O que importa para o Cortex:** (a) tudo fica no vanilla; (b) `teleportToCover` e `crawl` são decisões do jogo que o Cortex poderia reaproveitar em eventos; (c) a regra do Kolontay de reagir diferente ao inimigo dentro da área do chefe é um bom exemplo de **tática por zona**. **Achados:** 1. ✅ `GClass173` (Zryachiy verifica vizinhos) varre `BotsGroup.Neutrals` a cada 3 s (`GClass173.cs:40-`): custo pequeno (poucos neutros). 2. ✅ Nenhum patch de mod nestas classes.",
+ "cortex": "ficar no vanilla (boss/evento); o Cortex não toca nesta camada",
+ "tipos": {
+  "GClass110": {
+   "apelido": "Kolontay luta",
+   "freq": "A cada frame. Prioridade 65, cérebro `BossKolontay`.",
+   "texto": "`BossKolontayFightLayer` (`Name()` `KolontayFight`, 410 linhas, herda de `GClass109`). Luta do chefe Kolontay (`ShallUseNow` = `HaveEnemy`): vai ao inimigo ou atira da cobertura."
+  },
+  "GClass111": {
+   "apelido": "Kolontay sozinho",
+   "freq": "A cada frame. Prioridade 75, cérebro `BossKolontay`.",
+   "texto": "`BossKolontaySoloFight` (`Name()` `KlnSolo`, 176 linhas, herda de `GClass109`). Só ativa com inimigo **e sem seguidores** (`Boss.Followers.Count == 0`, `GClass111.cs:112-118`): vai ao inimigo, corre até ele ou atira."
+  },
+  "GClass112": {
+   "apelido": "Segurança do Kolontay",
+   "freq": "A cada frame (chama `FindBoss`). Prioridade 60, cérebro `KolonSec`.",
+   "texto": "`FollowerKolontayFightProtectLayer` (`Name()` `SecurityKln`, 393 linhas, herda de `GClass108`). Segurança do Kolontay: procura o chefe a cada frame (`Gclass453_0.FindBoss()`, `GClass112.cs:229`) e, com inimigo e lógica de chefe, ataca em movimento, suprime e corre ao inimigo."
+  },
+  "GClass113": {
+   "apelido": "Kolontay assalto protege",
+   "freq": "A cada frame. Prioridade 59, cérebro `FlKlnAslt`.",
+   "texto": "`KolontayAssaultProtectLayer` (`Name()` `KolontayAP`, 28 linhas). Camada fina do seguidor assaltante; sem decisão própria."
+  },
+  "GClass114": {
+   "apelido": "Kolontay: inimigo em casa",
+   "freq": "A cada frame. Prioridade 77, cérebros `BossKolontay`, `FlKlnAslt`, `KolonSec`.",
+   "texto": "`KolontayEnemyNoAtMyHouse` (`Name()` `Kln_NIMH`, 151 linhas, herda de `GClass108`). Ativa quando o inimigo está **na área do chefe**: exige lógica de chefe, `BossLogic.AreaId` e `PlaceInfo.AreaId` do inimigo igual a ela (`GClass114.cs:92-`). Prioridade alta (77), acima da luta comum."
+  },
+  "GClass115": {
+   "apelido": "Kolontay força ataque",
+   "freq": "A cada frame. Prioridade 60, cérebro `FlKlnAslt`.",
+   "texto": "`KolontayForceAttackLayer` (`Name()` `KlnForceAtk`, 226 linhas, herda de `GClass108`). O assaltante só ativa se viu o inimigo nos últimos 5 s e, quando há chefe, se `BossLogic.AssaultCanKill` permite (`GClass115.cs:33-`): ataca em movimento, com supressão, ou vai ao inimigo."
+  },
+  "GClass116": {
+   "apelido": "Kolontay alvo",
+   "freq": "A cada frame. Prioridades 45 e 9, três cérebros do Kolontay.",
+   "texto": "`KolontayTargetLayer` (`Name()` `KlnTrg`, 91 linhas, herda de `GClass108`). Camada de alvo/posição sem inimigo, sem decisão própria no arquivo."
+  },
+  "GClass169": {
+   "apelido": "Zryachiy luta próxima",
+   "freq": "A cada frame. Prioridade 50, cérebros `BossZryachiy` e `Fl_Zraychiy`.",
+   "texto": "`ZryachiyCloseFightLayer` (`Name()` `CloseZrFight`, 79 linhas, herda de `GClass168`). Luta de perto: corre ao inimigo e atira do lugar."
+  },
+  "GClass170": {
+   "apelido": "Zryachiy luta (rastejando)",
+   "freq": "A cada frame (`HaveEnemy`). Prioridade 40, cérebro `BossZryachiy`.",
+   "texto": "`ZryachiyFightLayer` (`Name()` `ZryachiyFight`, 278 linhas, herda de `GClass168`). Luta do chefe: **deita** (`lay`), **rasteja** (`crawl`), cura, corre ao abrigo e **se teletransporta para outra cobertura** (`teleportToCover`). Escolhe o ponto entre os do mesmo `PlaceId` e acima de uma distância mínima (`Class229`)."
+  },
+  "Class229": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass170`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro que aceita o ponto do mesmo `PlaceId` guardado e mais distante que `sD` ao quadrado do bot. Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass171": {
+   "apelido": "Zryachiy seguidor luta",
+   "freq": "A cada frame. Prioridade 40, cérebro `Fl_Zraychiy`.",
+   "texto": "`ZryachiyFollowerFightLayer` (`Name()` `FlZryachFight`, 104 linhas, herda de `GClass168`). O seguidor deita, rasteja e corre ao abrigo."
+  },
+  "GClass172": {
+   "apelido": "Zryachiy patrulha deitado",
+   "freq": "Sempre ativa (`ShallUseNow` = `true`). Prioridade 0, cérebros `BossZryachiy` e `Fl_Zraychiy`.",
+   "texto": "`ZryachiyPatrolLayer` (`Name()` `LayingPatrol`, 216 linhas, herda de `GClass168`). Patrulha de repouso: deita, rasteja, teletransporta entre coberturas e cura."
+  },
+  "Class230": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass172`.",
+   "texto": "Classe de fechamento gerada pelo compilador: cache estático de um `Action` vazio (`method_0` não faz nada). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass173": {
+   "apelido": "Zryachiy confere vizinhos",
+   "freq": "`ShallUseNow` a cada frame; varre `Neutrals` a cada 3 s. Prioridade 30.",
+   "texto": "`ZryachiyCheckCloseEnemiesLayer` (`Name()` `CheckZryachiy`, 112 linhas). A cada 3 s verifica os neutros do grupo a menos de 30 m (`GClass173.cs:40-`) e faz um gesto (`gesture`) para avisar."
+  },
+  "GClass89": {
+   "apelido": "Gifter (evento de Natal)",
+   "freq": "A cada frame. Prioridade 70, cérebros `Gifter` e `PeaceZryachiy`.",
+   "texto": "`GifterLayer` (`Name()` `Gifter`, 64 linhas). Evento de Natal: pega item (`botTakeItem`) e entrega presente (`doGiftChristmasEvent`)."
+  },
+  "GClass92": {
+   "apelido": "Kolontay fica perto do chefe",
+   "freq": "A cada frame. Prioridade 46, cérebro `KolonSec`.",
+   "texto": "`KolontayHoldNearBossLayer` (`Name()` `HoldNearBoss`, 25 linhas, herda de `GClass91`). Mesma ideia da `GClass91`, para o Kolontay."
+  },
+  "GClass93": {
+   "apelido": "Zryachiy paz patrulha",
+   "freq": "A cada frame. Prioridades 0 e 1, cérebros `PeaceZryachiy` e `RavangeZryachiy`.",
+   "texto": "`PeaceZryachiyPatrol` (`Name()` `Peace Zrch Prtl`, 134 linhas). Patrulha em paz: vai a pontos de cobertura não avistados (`!IsSpotted`) e segura posição."
+  },
+  "Class217": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass93`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro estático em cache que aceita pontos ainda não avistados (`!point.IsSpotted`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass94": {
+   "apelido": "Ravange Zryachiy",
+   "freq": "A cada frame (`HaveEnemy`). Prioridade 15, cérebro `RavangeZryachiy`.",
+   "texto": "`RavangeZryachiyEnemy` (`Name()` `RavangeZryachiy`, 267 linhas). Zryachiy vingativo: corre ao inimigo, ataca com arma branca (`oneMeleeAttack`) e atira; escolhe pontos entre 15 e 50 m do inimigo (`Class218`)."
+  },
+  "Class218": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass94`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro que aceita o ponto a mais de 15 m e a menos de 50 m do inimigo (`GClass94.cs`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  }
+ },
+ "s4": "Sem briefing do Gemini. **(1) Alguma camada é alvo de patch?** Não. **(2) O que há de reaproveitável?** Decisões do jogo pouco usadas: `teleportToCover`, `crawl`, `lay`; e a regra por zona do Kolontay. **(3) Custo?** Nada relevante (varredura de neutros a cada 3 s).",
+ "s5": "nenhuma",
+ "s6": "1. ⚠️ HIPÓTESE: as classes-mãe `GClass108`, `GClass109`, `GClass168`, `GClass91` ficam fora do bloco e não foram lidas aqui. 2. ✅ Nada vaza. 3. ❓ Efeito em jogo de `teleportToCover` não testado."
+}

@@ -1,0 +1,14 @@
+Patches/GenerateBot.cs
+Patches/GenerateBotLevel.cs
+Patches/GenerateInventory.cs
+Patches/GeneratePlayerScav.cs
+Patches/PlayerScavGeneratorGenerate.cs
+Patches/GetRandomizedMaxArmorDurability.cs
+Helpers/BotQuestHelper.cs
+Helpers/TierHelper.cs
+Helpers/BotActivityHelper.cs
+Helpers/BotEquipmentHelper.cs
+Models/ApbsQuesting.cs
+Models/ApbsBotData.cs
+Models/RaidInformation.cs
+Generators/CustomBotInventoryGenerator.cs

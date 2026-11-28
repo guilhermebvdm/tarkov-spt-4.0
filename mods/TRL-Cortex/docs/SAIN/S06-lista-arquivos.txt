@@ -1,0 +1,13 @@
+SAIN/Classes/Bot/EnemyClasses/Checkers/EnemyKnownChecker.cs
+SAIN/Classes/Bot/EnemyClasses/Enemy.cs
+SAIN/Classes/Bot/EnemyClasses/EnemyBase.cs
+SAIN/Classes/Bot/EnemyClasses/Other/EnemyEvents.cs
+SAIN/Classes/Bot/EnemyClasses/Path/SAINEnemyPath.cs
+SAIN/Classes/Bot/EnemyClasses/Position/EnemyKnownPlaces.cs
+SAIN/Classes/Bot/EnemyClasses/Position/EnemyPlace.cs
+SAIN/Classes/Bot/EnemyClasses/Shoot/EnemyAim.cs
+SAIN/Classes/Bot/EnemyClasses/Status/SAINEnemyStatus.cs
+SAIN/Classes/Bot/EnemyControllers/EnemyControllerEvents.cs
+SAIN/Classes/Bot/EnemyControllers/EnemyList.cs
+SAIN/Classes/Bot/EnemyControllers/EnemyListController.cs
+SAIN/Classes/Bot/EnemyControllers/SAINEnemyController.cs

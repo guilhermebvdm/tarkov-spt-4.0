@@ -1,0 +1,11 @@
+Orbit/Looting/WeaponSwap/ArmorScorer.cs
+Orbit/Looting/WeaponSwap/ArmorSwapper.cs
+Orbit/Looting/WeaponSwap/BackpackScorer.cs
+Orbit/Looting/WeaponSwap/BackpackSwapper.cs
+Orbit/Looting/WeaponSwap/HeadsetScorer.cs
+Orbit/Looting/WeaponSwap/HeadsetSwapper.cs
+Orbit/Looting/WeaponSwap/MapWeaponWeights.cs
+Orbit/Looting/WeaponSwap/RigScorer.cs
+Orbit/Looting/WeaponSwap/RigSwapper.cs
+Orbit/Looting/WeaponSwap/WeaponScorer.cs
+Orbit/Looting/WeaponSwap/WeaponSwapper.cs

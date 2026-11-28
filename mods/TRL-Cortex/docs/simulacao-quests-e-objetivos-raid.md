@@ -54,9 +54,9 @@ foreach (var trigger in Object.FindObjectsOfType<TriggerWithId>())
 ### 1.3 Decisão de Engenharia: Lista Real de Quests vs Simulação Inteligente
 Uma dúvida comum de projeto é: *o bot deve carregar a lista de 300 quests reais do banco da BSG (como faz o QuestingBots) ou devemos simular?*
 
-* **A Abordagem de Lista Real (QuestingBots):** Baixa via HTTP centenas de templates de `quests.json`, verifica pré-requisitos de traders, níveis de jogador e roda loops de busca síncronos com `Stopwatch` e LINQ a cada 250ms. **Impacto:** Gera alocações massivas no Heap do C#, resultando em *Garbage Collection Stutters* periódicos durante a partida, além de congelamento temporário de frames na Main Thread.
+* **A Abordagem de Lista Real (QuestingBots):** Baixa via HTTP os templates de quests do servidor uma vez, na carga da raid, lê nível e quest anterior, e soma 751 quests escritas à mão. A escolha roda inteira no frame em que o bot pede, com LINQ, e um laço pode repetir a busca por até 250 ms quando não há quest possível. **Impacto:** picos na escolha, não medidos (correção de 2026-11-06, [Q04](QUESTING-BOTS/Q04-quests-modelo-construcao.md) §7).
 * **A Ilusão de Gameplay:** O jogador humano **nunca** tem acesso ao menu de tarefas de um bot inimigo. O jogador avalia o realismo do bot exclusivamente através de **sinais visuais e sonoros no mundo**: se o bot viajou até a sala certa, se destrancou a porta com a chave, se deitou para plantar o marcador, se vigiou as costas e se o esquadrão cobriu os corredores.
-* **A Solução TRL-Cortex (Simulação Inteligente por Hotspots):** Criamos um catálogo leve e pré-compilado de **Hotspots Semânticos por Mapa** (15 a 25 POIs chave por cenário salvos em structs estáticas). O sorteio é instantâneo $O(1)$, com **Zero Alocação no GC ($\le 0.01\text{ms}$ de CPU)**, entregando 100% da imersão visual e corporal do QuestingBots sem nenhuma penalidade de desempenho.
+* **A Solução TRL-Cortex (Simulação Inteligente por Hotspots):** Criamos um catálogo leve e pré-compilado de **Hotspots Semânticos por Mapa** (15 a 25 POIs chave por cenário salvos em structs estáticas). O sorteio deve ser quase instantâneo, com **meta** de zero alocação no GC (meta sem medição), entregando 100% da imersão visual e corporal do QuestingBots sem nenhuma penalidade de desempenho.
 
 ---
 
@@ -247,8 +247,8 @@ A simulação de quests se conecta diretamente com a dinâmica de extração:
 | :--- | :--- | :--- | :--- | :--- |
 | **Navegação para Zonas de Quest** | ❌ Inexistente | ❌ Não gerencia quests | 🟡 Sim (via Waypoints/Orbit) | 🟢 **Nativo (Indexed TriggerWithId)** |
 | **Tática de Esquadrão no Ponto** | ❌ Não | ❌ Não | ❌ Não (aglomeração em fila) | 🟢 **1 Operador + N Sentinelas Overwatch** |
-| **Micro-Comportamento Humano** | ❌ Não | ❌ Não | 🟡 Parcial (temporizador de espera) | 🟢 **Planting Pose, Look-at item, Key sfx** |
-| **Emboscada em Quests (Camp)** | ❌ Não | ❌ Não | ❌ Não | 🟢 **Quest Camping intencional em quartos** |
+| **Micro-Comportamento Humano** | ❌ Não | ❌ Não | 🟡 QuestingBots: deita para plantar e olha de onde veio. ORBIT: vigia em cobertura | 🟢 **Planting Pose, Look-at item, Key sfx** |
+| **Emboscada em Quests (Camp)** | ❌ Não | ❌ Não | 🟢 QuestingBots: emboscada e tiro de longe | 🟢 **Quest Camping intencional em quartos** |
 | **Convergência Temporal (PvP)** | ❌ Aleatória | ❌ Não coordena mapa | 🟡 Colisão de células estática | 🟢 **Orquestração de Fricção no Blackboard** |
 | **Marcha Coordenada para Exfil** | ❌ Não extrai | ❌ Não extrai | 🟡 Sim (bee-line para exfil) | 🟢 **Bounding Overwatch até contagem final** |
 

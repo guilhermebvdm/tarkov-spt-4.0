@@ -1,0 +1,7 @@
+Patches/DoorLinkPatch.cs
+Patches/DoorLinkStateChangePatch.cs
+Patches/ExfilDoorBlockerPatch.cs
+Patches/SwitchDoorBlockerPatch.cs
+Patches/DebugPatch.cs
+Components/BotZoneDebugComponent.cs
+Components/NavMeshDebugComponent.cs

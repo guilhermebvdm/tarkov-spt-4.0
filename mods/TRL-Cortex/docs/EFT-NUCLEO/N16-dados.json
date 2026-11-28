@@ -1,0 +1,177 @@
+{
+ "resumo": "Trinta tipos de **seitas** (Sectant Warrior, Priest, Predvestnik), **eventos** (Obdolbos, Halloween com **infectados/zumbis**, Natal, invocação do Priest), **Boar seguidores**, **BTR**, camadas de **teste/debug** e quatro fechamentos mais a enumeração `EZombieMode`. **Zumbis:** `GClass98` (`InfectedAttackLayer`, prioridade 61) ataca com `EZombieMode` `Slow`, `Fast` ou `Shooting` e usa `attackMoving`, `goToEnemyZigZag`, `oneMeleeAttack`; `Class101` (`InfectedTargetLayer`, 30) procura alvos dentro do raio do evento Halloween; `GClass99` patrulha (sempre ativa, prioridade 11). **Seitas:** o Priest tem `GrenSuicide` (150: se não tem seguidores e há inimigo, decide `grenadeSuicide`) e `RunAndHide` (120); o Warrior tem melee (70), `Run&Strike` (90) e tiro de supressão (80). **O que importa para o Cortex:** (a) tudo isso é evento/boss e fica no vanilla; (b) o único ponto de atenção é o cérebro `None` (infectados): se o Cortex tomasse todos os cérebros por `ShortName`, não pode capturar os de evento. **Achados:** 1. ✅ `Class102` (`InfectedWaitLayer`, prioridade 90) devolve sempre `false` em `ShallUseNow` (`Class102.cs:51`): camada **morta**, nunca ativa. 2. ✅ `GClass164`/`GClass165` são camadas de **teste** (`TestLayer`, cérebro `BossTest`) e `GClass71` é a camada de **debug** (ID 1000, todas as decisões `debug*`) comum a todos os cérebros: código de desenvolvimento no jogo final. 3. ✅ Nenhum patch de mod conhecido nestas classes.",
+ "cortex": "ficar no vanilla (boss/evento); o Cortex não toca nesta camada",
+ "tipos": {
+  "Class100": {
+   "apelido": "Obdolbos luta",
+   "freq": "A cada frame (`HaveEnemy`). Prioridade 72, cérebro `Obdolbs`.",
+   "texto": "`ObdolbosEventFightLayer` (`Name()` `ObdolbosFight`, 137 linhas). Luta do evento Obdolbos: `dogFight`, corrida em zigue-zague até o abrigo, tiro do lugar e `grenadeSuicide`."
+  },
+  "Class101": {
+   "apelido": "Infectado: alvo",
+   "freq": "A cada frame. Prioridade 30, cérebro `None` (infectados).",
+   "texto": "`InfectedTargetLayer` (`Name()` `InfectedTarget`, 183 linhas). Zumbi sem inimigo à vista: se não tem alvo principal registra o último ponto visto para a busca do grupo (`AddPointToSearch`, `Class101.cs:82-`), e quando tem alvo vai ao ponto respeitando o raio `TargetPointSearchRadiusLimit` do evento Halloween (`BotHalloweenWithZombies`)."
+  },
+  "Class102": {
+   "apelido": "Infectado: espera (morta)",
+   "freq": "Nunca: `ShallUseNow` devolve `false` fixo (`Class102.cs:51`).",
+   "texto": "`InfectedWaitLayer` (`Name()` `InfectedWait`, prioridade 90, 101 linhas). Camada registrada para os infectados, mas **nunca ativa**; a lógica de ir a ponto e segurar posição existe só no código.",
+   "cortex": "descartar (código morto)"
+  },
+  "GClass136": {
+   "apelido": "StayAtPos derivada",
+   "freq": "A cada frame; mesma base da patrulha parada.",
+   "texto": "Camada sem `Name()` próprio (120 linhas, herda de `GClass135`, `StayAtPos`). Variante da patrulha parada com cura, cobertura e `holdPosition`."
+  },
+  "GClass138": {
+   "apelido": "StayAtPos em prédio",
+   "freq": "A cada frame. Prioridade 11, cérebro `SectantWarrior`.",
+   "texto": "`PatrolStayAtPositionLayerWithIndoor` (nome não literal, 103 linhas). Patrulha parada com tratamento para ambiente interno."
+  },
+  "GClass140": {
+   "apelido": "Infectado: pedido de paz",
+   "freq": "A cada frame. Prioridade 65, cérebro `None`.",
+   "texto": "`InfectedPeacefulRequestLayer` (nome não literal, 25 linhas, herda de `GClass139`, a `PeacefulRequestLayer` do PMC/Scav). Especializa o pedido de paz para infectados."
+  },
+  "GClass151": {
+   "apelido": "Priest: granada suicida",
+   "freq": "A cada frame. Prioridade 150, a maior desta família, cérebro `SectantPriest`.",
+   "texto": "`HideAndSuicideLayer` (`Name()` `GrenSuicide`, 156 linhas, herda de `GClass150`). Ativa com inimigo **e sem seguidores** (`Boss.Followers.Count == 0`, `GClass151.cs:59-`): `grenadeSuicide`, corre ao abrigo, segura e atira."
+  },
+  "GClass152": {
+   "apelido": "Priest: corre e esconde",
+   "freq": "A cada frame (`HaveEnemy`). Prioridade 120, cérebro `SectantPriest`.",
+   "texto": "`RunAndHideFightLayer` (nome não literal, 273 linhas). O Priest corre ao abrigo e segura posição."
+  },
+  "GClass153": {
+   "apelido": "Warrior: corpo a corpo",
+   "freq": "A cada frame. Prioridade 70, cérebro `SectantWarrior`.",
+   "texto": "`SectantMeleeLayer` (nome não literal, 556 linhas, herda de `GClass150`). Ativa com inimigo e arma branca disponível (`Melee.HaveMelee`): ataca com `oneMeleeAttack`, corre ao abrigo em zigue-zague e segura posição (`GClass153.cs:140-`)."
+  },
+  "GClass154": {
+   "apelido": "Warrior: corre e ataca",
+   "freq": "A cada frame (`GoalEnemy != null`). Prioridade 90, cérebro `SectantWarrior`.",
+   "texto": "`SectantRunAndStrikeLayer` (`Name()` `Run&Strike`, 135 linhas, herda de `GClass150`). Corre ao abrigo e atira do lugar."
+  },
+  "GClass155": {
+   "apelido": "Warrior: supressão e tiro",
+   "freq": "A cada frame (`method_14` decide). Prioridade 80, cérebro `SectantWarrior`.",
+   "texto": "`SectantSupSootLayer` (nome não literal, 277 linhas, herda de `GClass150`). Ataca em movimento, vai ao inimigo, atira do lugar ou usa arma branca."
+  },
+  "GClass164": {
+   "apelido": "Camada de teste 1",
+   "freq": "A cada frame. Prioridade 100, cérebro `BossTest`.",
+   "texto": "`TestLayer` (`Name()` `TestLayer`, 60 linhas). Camada de desenvolvimento: só decide `suppressFire`.",
+   "cortex": "descartar (código de teste)"
+  },
+  "GClass165": {
+   "apelido": "Camada de teste 2",
+   "freq": "A cada frame. Prioridade 80, cérebro `BossTest`.",
+   "texto": "`TestSecondLayer` (`Name()` `TestLayer`, 60 linhas). Camada de desenvolvimento: só decide `holdPosition`.",
+   "cortex": "descartar (código de teste)"
+  },
+  "GClass52": {
+   "apelido": "Boar patrulha próxima",
+   "freq": "A cada frame. Prioridade 20, cérebro `None`.",
+   "texto": "`BoarClosePatrolLayer` (`Name()` `BoarClPatrol`, 145 linhas, herda de `GClass51`). Patrulha curta do Boar."
+  },
+  "GClass53": {
+   "apelido": "Boar patrulha",
+   "freq": "A cada frame. Prioridade 20, cérebro `None`.",
+   "texto": "`BoarPatrolLayer` (`Name()` `BoarPatrol`, 154 linhas, herda de `GClass51`). Patrulha do Boar; base de `GClass54` (N14)."
+  },
+  "GClass58": {
+   "apelido": "Boar seguidor luta",
+   "freq": "A cada frame. Prioridade 50, cérebro `None`.",
+   "texto": "`FollowerBoarFigthLayer` (`Name()` `FBoarFght`, 212 linhas, herda de `GClass55`). Seguidor do Boar: ataca em movimento, `dogFight`, corre ao inimigo ou à arma estacionária (`runToStationary`)."
+  },
+  "GClass61": {
+   "apelido": "Bully derivada",
+   "freq": "A cada frame; sem `Name()` próprio.",
+   "texto": "Camada de 26 linhas, herda de `GClass60`; sem decisão nem nome próprios."
+  },
+  "GClass69": {
+   "apelido": "BTR base",
+   "freq": "A cada frame. Prioridade 10, cérebro `BTR`.",
+   "texto": "`BaseBTRLayer` (`Name()` `BaseBTR`, 50 linhas). O blindado BTR segura posição e atira do lugar."
+  },
+  "GClass71": {
+   "apelido": "Camada de debug (ID 1000)",
+   "freq": "Só com a chave de debug; comum a todos os cérebros (`BaseBrain.cs:17-28`).",
+   "texto": "Camada de **debug** (260 linhas, sem `Name()` literal): conjunto de decisões `debug*` (`debugMove`, `debugShoot`, `debugLay`, `debugMeds`, `debugGrenade`…) que o jogo registra com ID 1000 em todo cérebro.",
+   "cortex": "descartar (ferramenta de desenvolvimento)"
+  },
+  "GClass72": {
+   "apelido": "Seguir jogador",
+   "freq": "A cada frame enquanto segue.",
+   "texto": "Camada de 87 linhas, sem `Name()` literal: decisões `followPlayer` e `goToEnemy`. É a camada do bot que segue um jogador por sinalizador (ver N12, `BotPlayerFollowData`)."
+  },
+  "GClass73": {
+   "apelido": "Roda de Natal (khorovod)",
+   "freq": "A cada frame no evento.",
+   "texto": "Camada de 60 linhas, sem `Name()` literal: decisão `khorovodChristmasEvent` (dança em roda do evento de Natal)."
+  },
+  "GClass74": {
+   "apelido": "Obdolbos patrulha",
+   "freq": "A cada frame. Prioridade 10, cérebro `Obdolbs`.",
+   "texto": "`ObdolbosEventPatrolLayer` (`Name()` `Obd Ptrl`, 134 linhas). Patrulha do evento: vai a pontos de cobertura não avistados, corre ao abrigo em zigue-zague e segura posição."
+  },
+  "Class214": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass74`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro estático em cache que aceita pontos ainda não avistados (`!point.IsSpotted`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass82": {
+   "apelido": "Boar seguidor estacionário",
+   "freq": "A cada frame. Prioridade 70, cérebro `None`.",
+   "texto": "`FollowerBoarStationaryLayer` (`Name()` `BoarStationary`, 164 linhas, herda de `GClass81`). Seguidor que opera arma estacionária; usa a posição do inimigo (`Class212`)."
+  },
+  "Class212": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass82`.",
+   "texto": "Classe de fechamento gerada pelo compilador: delegado que devolve a posição atual do inimigo (`enemy.CurrPosition`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass85": {
+   "apelido": "Infectado: pedido de luta",
+   "freq": "A cada frame. Prioridade 70, cérebro `None`.",
+   "texto": "`InfectedFightRequestLayer` (nome não literal, 25 linhas, herda de `GClass84`, a `FightRequestLayer`). Especializa o pedido de luta para infectados."
+  },
+  "GClass96": {
+   "apelido": "Priest invoca",
+   "freq": "A cada frame (`ShouldCast`). Prioridade 15, cérebro `Prst event`.",
+   "texto": "`SectantPriestSummoning` (`Name()` `PrstSummon`, 75 linhas, herda de `GClass95`). Evento do Priest: ativa quando o gestor de invocação manda este bot lançar (`ShouldCast(BotOwner.Id)`, `GClass96.cs:62-`) e decide `summon`/`goToPoint`."
+  },
+  "GClass97": {
+   "apelido": "Priest invocador patrulha",
+   "freq": "A cada frame. Prioridade 0, cérebro `Prst event`.",
+   "texto": "`SummoningPriestPatrol` (`Name()` `PriestPatrol`, 99 linhas, herda de `GClass95`). Patrulha de repouso do Priest do evento."
+  },
+  "Class219": {
+   "apelido": "Fechamento do compilador",
+   "freq": "Criado sob demanda por `GClass97`.",
+   "texto": "Classe de fechamento gerada pelo compilador: filtro estático em cache que aceita pontos ainda não avistados (`!point.IsSpotted`). Não é lógica de decisão.",
+   "cortex": "descartar (artefato de compilação; não há o que copiar)"
+  },
+  "GClass98": {
+   "apelido": "Infectado ataca (zumbi)",
+   "freq": "A cada frame com inimigo (`method_17` decide). Prioridade 61, cérebro `None` (infectados).",
+   "texto": "`InfectedAttackLayer` (nome não literal, 292 linhas). Camada de ataque do zumbi: usa `EZombieMode` (`Slow`, `Fast`, `Shooting`) e as decisões `attackMoving`, `goToEnemyZigZag`, `runToEnemyZigZag`, `oneMeleeAttack`, `shootFromPlace`, `holdPosition`."
+  },
+  "EZombieMode": {
+   "apelido": "Modos do zumbi",
+   "freq": "Valor guardado em campo; lido a cada decisão.",
+   "texto": "Enumeração com os três modos de zumbi: `Slow` (1), `Fast` e `Shooting` (`GClass98.cs`).",
+   "cortex": "ficar no vanilla (boss/evento); o Cortex não toca nesta camada"
+  },
+  "GClass99": {
+   "apelido": "Infectado patrulha",
+   "freq": "Sempre ativa (`ShallUseNow` = `true`). Prioridade 11, cérebro `None`.",
+   "texto": "`InfectedPatrolLayer` (`Name()` `InfectedPatrol`, 90 linhas). Zumbi sem alvo: vai a um ponto de cobertura e segura posição."
+  }
+ },
+ "s4": "Sem briefing do Gemini. **(1) Há camada de zumbi relevante?** Sim: `GClass98`, `Class101`, `GClass99`, `GClass140`, `GClass85`, todas do cérebro de `ShortName` `None`. **(2) Alguma camada morta?** `Class102`. **(3) Código de desenvolvimento?** `GClass164`, `GClass165`, `GClass71`. **(4) Custo?** Nada relevante.",
+ "s5": "nenhuma",
+ "s6": "1. ✅ `Class102.ShallUseNow` devolve `false` fixo (`Class102.cs:51`): camada morta. 2. ⚠️ HIPÓTESE: as classes-mãe `GClass95`, `GClass150`, `GClass51`, `GClass55`, `GClass81` ficam fora do bloco. 3. ❓ O comportamento em jogo dos infectados (Halloween) não foi testado."
+}

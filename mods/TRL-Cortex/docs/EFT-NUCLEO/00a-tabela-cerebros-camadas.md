@@ -139,6 +139,7 @@ Papéis: bossKillaAgro · arquivo `GClass315.cs`
 | 2 | `GClass156` | BossKillaAgroFightLayerClose | `KillaAgro` | 50 | true | 50 |  |
 | 6 | `GClass139` | PeacefulRequestLayer | *não literal* | 40 | true | 52 |  |
 | 4 | `GClass47` | BossKillaAgroSearchLayer | `Simple Target` | 9 | true | 54 |  |
+| 3 | `GClass135` | PatrolStayAtPositionLayer | `StayAtPos` | 0 | true | 56 |  |
 
 ## `BossKnightBrainClass` — BossKnightLayersStrategy — ShortName `Knight`
 
@@ -733,6 +734,7 @@ Papéis: sectantWarrior · arquivo `GClass360.cs`
 | 5 | `GClass48` | AvoidDangerLayer | `AvoidDanger` | 200 | true | 103 |  |
 | 12 | `GClass118` | MalfunctionLayer | `Malfunction` | 198 | true | 105 |  |
 | 11 | `GClass166` | WarnPlayerLayer | `Warn` | 120 | true | 107 |  |
+| 10 | `GClass62` | BossKillaLayer | `Kill logic` | 100 | false | 109 |  |
 | 6 | `GClass154` | SectantRunAndStrikeLayer | `Run&Strike` | 90 | false | 111 |  |
 | 8 | `GClass155` | SectantSupSootLayer | *não literal* | 80 | false | 113 |  |
 | 1 | `GClass153` | SectantMeleeLayer | *não literal* | 70 | true | 115 |  |
@@ -778,7 +780,7 @@ Papéis: tagillaHelperAgro · arquivo `GClass364.cs`
 | `Class99` | AdvAssaultTargetLayer | `AdvAssaultTarget` | 11 | 9, 47 | 120 |
 | `GClass132` | PatrolActionsLayer | `Utility peace` | 11 | 2, 3, 5, 6, 13 | 76 |
 | `GClass86` | FollowerPatrolLayer | `PatrolFollower` | 11 | 2 | 138 |
-| `GClass135` | PatrolStayAtPositionLayer | `StayAtPos` | 8 | 0, 5, 11 | 332 |
+| `GClass135` | PatrolStayAtPositionLayer | `StayAtPos` | 9 | 0, 5, 11 | 332 |
 | `Class105` | PursuitLayer | `Pursuit` | 6 | 25, 45 | 94 |
 | `Class103` | LeaveMapLayer | `Leave Map` | 5 | 4, 10, 12 | 105 |
 | `GClass142` | PmcLayer | `Pmc` | 4 | 60 | 535 |
@@ -789,6 +791,7 @@ Papéis: tagillaHelperAgro · arquivo `GClass364.cs`
 | `GClass117` | LootPatrolLayer | `LootPatrol` | 3 | 3, 4 | 613 |
 | `GClass42` | AssaultBuildingLayer | `Assault Building` | 3 | 72 | 82 |
 | `GClass43` | ControlBuildingLayer | `Enemy Building` | 3 | 70 | 311 |
+| `GClass62` | BossKillaLayer | `Kill logic` | 3 | 10, 60, 100 | 705 |
 | `GClass79` | BirdEyePatrolLayer | `PtrlBirdEye` | 3 | 0 | 359 |
 | `GClass87` | ForcedForHelpAssaultLayer | `Help` | 3 | 65, 70, 75 | 512 |
 | `GClass88` | GroupAttackLayer | `GroupForce` | 3 | 50, 60, 95 | 29 |
@@ -804,7 +807,6 @@ Papéis: tagillaHelperAgro · arquivo `GClass364.cs`
 | `GClass41` | PushAndSuppressLayer | `PushAndSup` | 2 | 50, 58 | 200 |
 | `GClass45` | AssaultEnemyFarLayer | `AssaultEnemyFar` | 2 | 59, 61 | 116 |
 | `GClass49` | BoarAvoidDangerLayer | `BoarGrenadeDanger` | 2 | 100, 120 | 77 |
-| `GClass62` | BossKillaLayer | `Kill logic` | 2 | 10, 60 | 705 |
 | `GClass75` | ExfiltrationLayer | `Exfiltration` | 2 | 79 | 91 |
 | `GClass77` | BirdEyeFightLayer | *não literal* | 2 | 50, 60 | 332 |
 | `GClass83` | ExUsecPeacefulRequestLayer | `ExURequest` | 2 | 80 | 100 |

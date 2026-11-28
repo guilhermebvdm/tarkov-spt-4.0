@@ -1,0 +1,13 @@
+SAIN/Classes/Bot/CurrentTargetClass.cs
+SAIN/Classes/Bot/Decision/BotDecisionManager.cs
+SAIN/Classes/Bot/Decision/DogFightDecisionClass.cs
+SAIN/Classes/Bot/Decision/EnemyDecisionClass.cs
+SAIN/Classes/Bot/Decision/SAINDecisionClass.cs
+SAIN/Classes/Bot/Decision/SAINSelfActionClass.cs
+SAIN/Classes/Bot/Decision/SelfActionDecisionClass.cs
+SAIN/Classes/Bot/Decision/SquadDecisionClass.cs
+SAIN/Classes/Bot/Info/BotDifficultyClass.cs
+SAIN/Classes/Bot/Info/BotProfile.cs
+SAIN/Classes/Bot/Info/BotSquadClass.cs
+SAIN/Classes/Bot/Info/BotWeaponInfoClass.cs
+SAIN/Classes/Bot/Info/SAINBotInfoClass.cs

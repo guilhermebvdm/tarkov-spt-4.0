@@ -1,0 +1,9 @@
+LootingBots/Components/LootFinder.cs
+LootingBots/Components/LootingBrain.cs
+LootingBots/Logic/FindLootLogic.cs
+LootingBots/Logic/LootingLogic.cs
+LootingBots/Logic/PeacefulLogic.cs
+LootingBots/Utilities/ColliderDistanceComparer.cs
+LootingBots/Utilities/LootCache.cs
+LootingBots/Utilities/NonLinqUtils.cs
+LootingBots/Utilities/ScanScheduler.cs

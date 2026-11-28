@@ -1,0 +1,14 @@
+packnstrap-src/PackNStrap/PackNStrap.cs
+packnstrap-src/PackNStrap.Core.Items/CustomBeltItemClass.cs
+packnstrap-src/PackNStrap.Helpers/Common.cs
+packnstrap-src/PackNStrap.Patches/FindSlotForPickupPatch.cs
+packnstrap-src/PackNStrap.Patches/GetPrioritizedGridsForUnloadedObjectPatch.cs
+packnstrap-src/PackNStrap.Patches/RegisterCustomItemTypesPatch.cs
+beltslot-src/BeltSlot.Patches/GetPrioritizedContainersPatch.cs
+beltslot-src/BeltSlot.Patches/GetPrioritizedContainersPackNStrapPatch.cs
+beltslot-src/BeltSlot.Patches/InventoryControllerPatch.cs
+beltslot-src/BeltSlot.Patches/ItemViewPatch.cs
+useitems-src/UseItemsAnywhere/Plugin.cs
+useitems-src/UseItemsAnywhere.Patches/ContainerSlotsPatch.cs
+useitems-src/UseItemsAnywhere.Patches/IsAtReachablePlace.cs
+useitems-src/UseItemsAnywhere.Patches/GetThrowablePriorityGrenadesListPatch.cs

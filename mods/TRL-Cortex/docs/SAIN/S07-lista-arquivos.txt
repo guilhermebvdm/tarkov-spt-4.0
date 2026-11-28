@@ -1,0 +1,10 @@
+SAIN/Classes/Bot/SAINCoverClass.cs
+SAIN/Classes/Coverfinder/CoverAnalyzer.cs
+SAIN/Classes/Coverfinder/CoverData.cs
+SAIN/Classes/Coverfinder/CoverHitCounts.cs
+SAIN/Classes/Coverfinder/CoverPoint.cs
+SAIN/Classes/Coverfinder/PathData.cs
+SAIN/Classes/Coverfinder/SainBotColliderData.cs
+SAIN/Classes/Coverfinder/SainBotCoverData.cs
+SAIN/Classes/Coverfinder/SpottedCoverPoint.cs
+SAIN/Components/CoverFinderComponent.cs

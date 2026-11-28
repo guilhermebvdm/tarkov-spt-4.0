@@ -1,0 +1,10 @@
+LootingBots/Actions/LootingAction.cs
+LootingBots/Actions/LootingMoveAction.cs
+LootingBots/Actions/LootingSwapAction.cs
+LootingBots/Actions/LootingThrowAction.cs
+LootingBots/Components/ItemAppraiser.cs
+LootingBots/Components/LootingInventoryController.cs
+LootingBots/Components/LootingTransactionController.cs
+LootingBots/Utilities/EquipmentTypes.cs
+LootingBots/Utilities/ListActionPool.cs
+LootingBots/Utilities/LootUtils.cs
