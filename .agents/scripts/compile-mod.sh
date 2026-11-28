@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# compile-mod.sh — compila um mod (client BepInEx, server C#, server TypeScript, ou híbrido) e instala em D:\SPT.
-# Uso: compile-mod.sh <mod-name> [--spt-path <path>] [--flat] [--clean] [--force-config] [--allow-same-version] [--check-version]
+# compile-mod.sh — compila um mod (client BepInEx, server C#, server TypeScript, ou híbrido) em mods/<mod>/builds/.
+# Por padrão NÃO instala no jogo (SPT_PATH só é lido para resolver References/). Instalar exige --install.
+# Uso: compile-mod.sh <mod-name> [--src <pasta>] [--install] [--spt-path <path>] [--flat] [--clean] [--force-config] [--allow-same-version] [--check-version]
+#   --install: além de compilar em builds/, copia para o SPT (BepInEx/plugins ou SPT/user/mods). Sem ele, nada é escrito no jogo
+#   --src <pasta>: pasta-fonte dentro de mods/<mod>/ (default: modded) — ex.: modded-testchannel
 #   --force-config: overwrite install config/ even when it diverges from the repo (guard rail, item 019)
 #   --allow-same-version: bypass do gate de versão (recompilar deliberadamente sem bump)
 #   --check-version: só resolve e imprime as versões do mod (sem compilar nem instalar)
@@ -11,6 +14,8 @@ set -euo pipefail
 MOD=""
 SPT_PATH="${SPT_PATH:-}"   # env tem precedência; senão .spt-path; senão default (resolvido após ROOT)
 FLAT_INSTALL=0
+INSTALL=0
+SRC_DIR="modded"
 CLEAN_BUILD=0
 FORCE_CONFIG=0
 CONFIG_SKIPPED=0
@@ -21,12 +26,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --spt-path)     SPT_PATH="${2:-}"; shift 2 ;;
     --flat)         FLAT_INSTALL=1; shift ;;
+    --install)      INSTALL=1; shift ;;
+    --src)          SRC_DIR="${2:-}"; shift 2 ;;
     --clean)        CLEAN_BUILD=1; shift ;;
     --force-config) FORCE_CONFIG=1; shift ;;
     --allow-same-version) ALLOW_SAME_VERSION=1; shift ;;
     --check-version)      CHECK_VERSION_ONLY=1; shift ;;
     -h|--help)
-      sed -n '2,6p' "$0" | sed 's|^# \{0,1\}||'
+      sed -n '2,10p' "$0" | sed 's|^# \{0,1\}||'
       exit 0 ;;
     -*) echo "Erro: flag desconhecida: $1" >&2; exit 1 ;;
     *)
@@ -50,7 +57,8 @@ fi
 SPT_PATH="${SPT_PATH:-D:/SPT}"
 
 MOD_DIR="$ROOT/mods/$MOD"
-MODDED="$MOD_DIR/modded"
+[[ -n "$SRC_DIR" && "$SRC_DIR" != */* && "$SRC_DIR" != *..* ]] || { echo "Erro: --src inválido: $SRC_DIR" >&2; exit 1; }
+MODDED="$MOD_DIR/$SRC_DIR"
 BUILDS="$MOD_DIR/builds"
 
 [[ -d "$MOD_DIR" ]] || { echo "Erro: mod não encontrado: $MOD_DIR" >&2; exit 1; }
@@ -472,7 +480,7 @@ if [[ "$MOD_TYPE" == "server-typescript" ]]; then
 
   echo "✓ Build OK: $BUILDS"
 
-  if [[ -d "$SPT_PATH" ]]; then
+  if [[ "$INSTALL" == "1" && -d "$SPT_PATH" ]]; then
     DEST_DIR="$SPT_PATH/SPT/user/mods/$MOD"
     mkdir -p "$DEST_DIR"
     rsync -a --delete --exclude='node_modules' --exclude='graphify-out' "$BUILDS/" "$DEST_DIR/" 2>/dev/null \
@@ -481,7 +489,7 @@ if [[ "$MOD_TYPE" == "server-typescript" ]]; then
   fi
 
   echo; echo "✓ Compilação concluída — $MOD ($MOD_TYPE)"; echo "  Build local: $BUILDS"
-  [[ -d "$SPT_PATH" ]] && echo "  Instalado em: ${DEST_DIR:-?}"
+  [[ "$INSTALL" == "1" && -d "$SPT_PATH" ]] && echo "  Instalado em: ${DEST_DIR:-?}" || echo "  (não instalado no jogo — use --install)"
   save_versions
   print_version_report
   exit 0
@@ -523,7 +531,7 @@ for CSPROJ in "${CSPROJS[@]}"; do
   done
   echo "  ✓ Build OK: $MAIN_DLL ($(stat -c%s "$MAIN_DLL" 2>/dev/null || stat -f%z "$MAIN_DLL") bytes); arquivada $ASM-$TS.dll"
 
-  [[ -d "$SPT_PATH" ]] || continue
+  [[ "$INSTALL" == "1" && -d "$SPT_PATH" ]] || continue
 
   if [[ "$KIND" == "client" ]]; then
     if [[ "$FLAT_INSTALL" == "1" ]]; then
@@ -567,8 +575,12 @@ cat <<EOF
 ✓ Compilação concluída — $MOD (csharp)
   Build local:  $BUILDS
 EOF
-[[ "$BUILT_CLIENT" == "1" ]] && echo "  Client → ${CLIENT_DEST_SHOWN:-?}"
-[[ "$BUILT_SERVER" == "1" ]] && echo "  Server → ${SERVER_DEST_SHOWN:-?}"
+if [[ "$INSTALL" == "1" ]]; then
+  [[ "$BUILT_CLIENT" == "1" ]] && echo "  Client → ${CLIENT_DEST_SHOWN:-?}"
+  [[ "$BUILT_SERVER" == "1" ]] && echo "  Server → ${SERVER_DEST_SHOWN:-?}"
+else
+  echo "  (não instalado no jogo — use --install)"
+fi
 if [[ "$CONFIG_SKIPPED" == "1" ]]; then
   echo "  ⚠ config/ NOT copied to the install (diverges from repo) — use /sync-classes or --force-config"
 fi

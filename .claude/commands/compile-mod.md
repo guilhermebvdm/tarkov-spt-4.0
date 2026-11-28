@@ -1,6 +1,6 @@
 # /compile-mod
 
-Compila um mod (client BepInEx ou server TypeScript) e instala automaticamente em `D:\SPT` no destino correto conforme o tipo.
+Compila um mod (client BepInEx ou server TypeScript) em `mods/<mod>/builds/`. **Por padrão NÃO instala no jogo** — só com `--install` copia para `D:\SPT` no destino correto conforme o tipo.
 
 ## Uso
 
@@ -10,7 +10,9 @@ Compila um mod (client BepInEx ou server TypeScript) e instala automaticamente e
 
 - `<ref>` — nome da pasta em `mods/`, path da pasta do mod, ou path de qualquer arquivo dentro.
 - `--spt-path <path>` — sobrescreve o path do SPT (default: `D:/SPT`, ou env var `SPT_PATH`).
-- `--flat` — (somente client) instala o `.dll` direto em `BepInEx/plugins/` sem subfolder.
+- `--install` — além de compilar em `builds/`, instala no SPT (`BepInEx/plugins/...` ou `SPT/user/mods/...`). Sem a flag nada é escrito na pasta do jogo (o SPT só é lido para resolver `References/`).
+- `--src <pasta>` — pasta-fonte dentro de `mods/<mod>/` (default `modded`), ex.: `--src modded-testchannel`.
+- `--flat` — (só vale com `--install`) (somente client) instala o `.dll` direto em `BepInEx/plugins/` sem subfolder.
 - `--clean` — apaga `mods/<mod>/builds/` antes de compilar, forçando rebuild completo (útil quando o cache do MSBuild gera artefatos stale).
 - `--allow-same-version` — bypassa o gate de versão (recompilar deliberadamente sem bump — ex.: rebuild idêntico para re-deploy). Nunca usar como atalho para não bumpar.
 - `--check-version` — só resolve e imprime as versões atuais do mod; não compila nem instala.
@@ -89,7 +91,7 @@ Não sobrescreve DLLs que já existem em `References/`. Se o SPT install não ex
   - Copia `modded/` (sem `node_modules`) para `mods/<mod>/builds/`.
   - Requer Node.js + npm.
 
-### Instalação no SPT
+### Instalação no SPT (somente com `--install`)
 
 | Tipo | Destino (default) | Destino (com `--flat`) |
 |---|---|---|
@@ -111,13 +113,13 @@ Não sobrescreve DLLs que já existem em `References/`. Se o SPT install não ex
 
 ```bash
 # Client mod com subfolder
-/compile-mod stancesAndCameraPositionSPT4.0.11
+/compile-mod TRL-StancesAndMobility
 
 # Mesmo, com instalação flat (DLL direto na raiz de plugins/)
-/compile-mod stancesAndCameraPositionSPT4.0.11 --flat
+/compile-mod TRL-StancesAndMobility --flat
 
 # Rebuild completo (limpa cache do MSBuild)
-/compile-mod stancesAndCameraPositionSPT4.0.11 --flat --clean
+/compile-mod TRL-StancesAndMobility --flat --clean
 
 # SPT em outro lugar
 /compile-mod meuModServer --spt-path E:/SPT-Dev
