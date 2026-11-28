@@ -7,6 +7,7 @@
 #   --force-config: overwrite install config/ even when it diverges from the repo (guard rail, item 019)
 #   --allow-same-version: bypass do gate de versão (recompilar deliberadamente sem bump)
 #   --check-version: só resolve e imprime as versões do mod (sem compilar nem instalar)
+#   --no-install: aceito por compatibilidade, sem efeito (não instalar já é o padrão)
 
 set -euo pipefail
 
@@ -32,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --force-config) FORCE_CONFIG=1; shift ;;
     --allow-same-version) ALLOW_SAME_VERSION=1; shift ;;
     --check-version)      CHECK_VERSION_ONLY=1; shift ;;
+    --no-install)         shift ;;  # no-op: not installing is already the default
     -h|--help)
       sed -n '2,10p' "$0" | sed 's|^# \{0,1\}||'
       exit 0 ;;

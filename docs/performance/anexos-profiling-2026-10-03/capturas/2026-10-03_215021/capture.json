@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "profilerVersion": "0.1.1",
+  "capture": {
+    "generation": 3,
+    "mode": "UpdateOnly",
+    "startUtc": "2026-10-04T00:47:46Z",
+    "durationNs": 30003953100,
+    "rootCallMeaning": "No managed caller was observed; this may be a Unity native invocation or a capture boundary.",
+    "percentilesApproximate": true
+  },
+  "configuration": {
+    "captureDescendants": false,
+    "temporalBucketMilliseconds": 250,
+    "worstFrameCount": 20,
+    "perFrameTopMethodCount": 50,
+    "perFrameTopEdgeCount": 50,
+    "fullFrameTimeThresholdMs": 25.0,
+    "fullManagedTimeThresholdMs": 10.0,
+    "assemblyFilter": "",
+    "namespaceFilter": "",
+    "typeFilter": "",
+    "methodFilter": ""
+  },
+  "diagnostics": {
+    "droppedEntries": 0,
+    "droppedFramePackets": 0,
+    "lateFramePackets": 457,
+    "droppedDeepFrames": 0,
+    "stackMismatches": 0
+  },
+  "environment": {
+    "targetSptVersion": "4.0.13",
+    "targetEftVersion": "0.16.9.40087",
+    "actualGameVersion": "1.0",
+    "detectedSptVersion": "4.0.13",
+    "capturedAtUtc": "2026-10-04T00:48:16.5359235Z"
+  },
+  "harmonyPatches": [],
+  "threads": [
+    {
+      "threadId": 1,
+      "osThreadId": 26352,
+      "name": "Main Thread",
+      "isMainThread": true
+    },
+    {
+      "threadId": 2,
+      "osThreadId": 2524,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 3,
+      "osThreadId": 17040,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 4,
+      "osThreadId": 45980,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 5,
+      "osThreadId": 49392,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 6,
+      "osThreadId": 48016,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 7,
+      "osThreadId": 33896,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 9,
+      "osThreadId": 41352,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 10,
+      "osThreadId": 17344,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 11,
+      "osThreadId": 17564,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 12,
+      "osThreadId": 16860,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 13,
+      "osThreadId": 10084,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 14,
+      "osThreadId": 30716,
+      "name": "Managed Thread",
+      "isMainThread": false
+    },
+    {
+      "threadId": 15,
+      "osThreadId": 42452,
+      "name": "Managed Thread",
+      "isMainThread": false
+    }
+  ],
+  "methods": [
+    {
+      "methodId": 1,
+      "assembly": "Assembly-CSharp",
+      "namespace": "",
+      "declaringType": "PhysicsCustomOverlapBoxSystemHandleResult",
+      "method": "Update",
+      "fullName": "PhysicsCustomOverlapBoxSystem/PhysicsCustomOverlapBoxSystemHandleResult:Update ()",
+      "stableKey": "Assembly-CSharp||PhysicsCustomOverlapBoxSystemHandleResult|PhysicsCustomOverlapBoxSystem/PhysicsCustomOverlapBoxSystemHandleResult:Update ()|0x6003695",
+      "metadataToken": 100677269,
+      "isPluginMethod": false,
+      "plugin": null
+    },
+    {
+      "methodId": 2,
+      "assembly": "com.nvidia.reflex.Runtime",
+      "namespace": "NVIDIA",
+      "declaringType": "Reflex",
+      "method": "Update",
+      "fullName": "NVIDIA.Reflex:Update ()",
+      "stableKey": "com.nvidia.reflex.Runtime|NVIDIA|Reflex|NVIDIA.Reflex:Update ()|0x600000a",
+      "metadataToken": 100663306,
+      "isPluginMethod": false,
+      "plugin": null
+    },
+    {
+      "methodId": 3,
+      "assembly": "UnityEngine

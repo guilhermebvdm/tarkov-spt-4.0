@@ -20,3 +20,4 @@
 | `012` | Reduzir Stuttering em Troca de Tiro com Muitos Bots (Auditoria de Performance) | 🟢 Entregue | 2026-10-23 | [`backlog/012-reduzir-stuttering-muitos-bots/`](backlog/012-reduzir-stuttering-muitos-bots/) |
 | `013` | Otimizações de Ciclo de Vida do PuppetMaster, Scalers, Corrotina de Atropelo e Limpeza de Rede | 🟢 Entregue | 2026-10-28 | [`backlog/013-otimizacoes-ciclo-vida-rede-cleanup/`](backlog/013-otimizacoes-ciclo-vida-rede-cleanup/) |
 | `014` | Corrigir Handshake em Servidor Headless e Suprimir DeathSetup sem Rig Visual | 🟢 Entregue | 2026-11-03 | [`backlog/014-corrigir-handshake-fika-headless-deathsetup/`](backlog/014-corrigir-handshake-fika-headless-deathsetup/) |
+| `010` | Tiro em Cenário Inicia a Sondagem de Corpo e Produz Frames Lentos a Cada 0,2 s (Evidência + Correção Proposta) | ⚪ Backlog | 2026-10-03 | [`backlog/010-tiro-cenario-inicia-sondagem/`](backlog/010-tiro-cenario-inicia-sondagem/) |

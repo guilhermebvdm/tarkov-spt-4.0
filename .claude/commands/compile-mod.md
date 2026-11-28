@@ -5,7 +5,7 @@ Compila um mod (client BepInEx ou server TypeScript) em `mods/<mod>/builds/`. **
 ## Uso
 
 ```
-/compile-mod <ref> [--spt-path <path>] [--flat] [--clean] [--allow-same-version] [--check-version]
+/compile-mod <ref> [--spt-path <path>] [--flat] [--clean] [--allow-same-version] [--check-version] [--no-install]
 ```
 
 - `<ref>` — nome da pasta em `mods/`, path da pasta do mod, ou path de qualquer arquivo dentro.
@@ -16,6 +16,7 @@ Compila um mod (client BepInEx ou server TypeScript) em `mods/<mod>/builds/`. **
 - `--clean` — apaga `mods/<mod>/builds/` antes de compilar, forçando rebuild completo (útil quando o cache do MSBuild gera artefatos stale).
 - `--allow-same-version` — bypassa o gate de versão (recompilar deliberadamente sem bump — ex.: rebuild idêntico para re-deploy). Nunca usar como atalho para não bumpar.
 - `--check-version` — só resolve e imprime as versões atuais do mod; não compila nem instala.
+- `--no-install` — aceito por compatibilidade, sem efeito: não instalar já é o padrão.
 
 ## O que fazer
 

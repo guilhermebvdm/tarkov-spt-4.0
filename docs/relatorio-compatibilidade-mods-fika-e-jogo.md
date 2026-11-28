@@ -259,3 +259,10 @@ Todas as fases do plano de implementação e as varreduras de compatibilidade fo
 | **`TRL-ImmersiveCombatMedicine`** | 1.13.5 | **1.13.6** | 🟢 Release OK (0 erros, 0 avisos) | • Registro antecipado de pacotes FIKA no Frame Zero via `FikaNetworkManagerCreatedEvent` no `Awake()` (elimina race condition do polling).<br>• Guarda de escada no desmaio (`HealthPatches.cs`): destrói `PlayerLadderController` e chama `MovementContext.ResetFlying()`, permitindo queda natural por gravidade antes de deitar. |
 | **`Climbable Ladders`** | 1.1.0 | 1.1.0 | 🟢 Inalterado / Compatível | Já possui suporte cooperativo e guarda nativa. Interoperabilidade atingida via componentes externos. |
 | **`UIFixes`** | 5.3.13 | **5.3.14** | 🟢 Release OK (0 erros, 0 avisos) | • Redirecionamento canônico de drag-and-drop de carregador sobre arma ativa em mãos em raid para `Player.FirearmController.ReloadMag` / `QuickReloadMag`.<br>• Eliminação de desincronização de rede no FIKA Headless (`HandleInventoryPacket ... Cannot merge`) e do estado de item piscando eternamente.<br>• Suporte a in-place swap com roll-back defensivo e recarga rápida automática se não houver slots disponíveis. |
+
+## Histórico
+
+| Data | Autor | Descrição |
+|---|---|---|
+| 2026-10-01 | Guilherme | fix(orbit-2.1): apply technical review 01 (20 points) to the spec, the checks and the code |
+| 2026-11-28 | rockettechnology-dev | chore: ignore scratch_* folders |
