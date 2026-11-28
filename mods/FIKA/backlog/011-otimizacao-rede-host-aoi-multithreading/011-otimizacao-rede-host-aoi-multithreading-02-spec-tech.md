@@ -1,7 +1,7 @@
 # 011 — Otimização de Rede do Host (AoI Culling & Multithreading) · Especificação Técnica
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Funcional:** [011-otimizacao-rede-host-aoi-multithreading-01-spec.md](011-otimizacao-rede-host-aoi-multithreading-01-spec.md)  
 **Status:** Em Validação  
 **Criado:** 2026-09-15  

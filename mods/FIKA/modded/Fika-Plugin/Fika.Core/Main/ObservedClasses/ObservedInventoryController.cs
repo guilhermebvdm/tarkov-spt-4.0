@@ -113,6 +113,10 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
 #if DEBUG
                         FikaGlobals.LogError($"Flag hit, gevent was {geventArgs.GetType().Name}");
 #endif
+                        // ref: INVESTIGAÇÃO-TEMP (carregador travado pra outro jogador) — sem gate
+                        // de #if DEBUG, de propósito. Remover junto com os outros logs da mesma tag.
+                        FikaGlobals.LogWarning($"[INVESTIGAÇÃO-UNLOAD] CheckItemAction (ramo CompoundItem) bloqueou {item?.Id} ({item?.LocalizedShortName()}) " +
+                            $"por {geventArgs.GetType().Name} pendente - controller={GetType().Name}#{GetHashCode()} itemSubItem={item2?.Id} eventItem={geventArgs.Item?.Id}");
                         return new GClass1561(item, ParentItem.GetRootItem());
                     }
                 }
@@ -133,6 +137,12 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
 #if DEBUG
                 FikaGlobals.LogError($"{item.LocalizedShortName()} was in a GEventArgs8");
 #endif
+                // ref: INVESTIGAÇÃO-TEMP (carregador travado pra outro jogador após unload num
+                // corpo compartilhado) — sem gate de #if DEBUG, de propósito (ver nota em
+                // RaiseUnloadEvent em BaseInventoryController.cs). Remover junto com aquele log.
+                FikaGlobals.LogWarning($"[INVESTIGAÇÃO-UNLOAD] CheckItemAction bloqueou {item?.Id} ({item?.LocalizedShortName()}) por GEventArgs8 pendente - " +
+                    $"controller={GetType().Name}#{GetHashCode()} status={geventArgs4.Status} fromItem={geventArgs4.FromItem?.Id} " +
+                    $"targetItem={geventArgs4.TargetItem?.Id} eventItem={geventArgs4.Item?.Id}");
                 flag = true;
             }
             if (geventArgs2 is GEventArgs2 geventArgs5 && item == geventArgs5.To.Container.ParentItem)
@@ -202,6 +212,11 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
 #if DEBUG
                 FikaGlobals.LogError($"Flag hit, gevent was {geventArgs2.GetType().Name}");
 #endif
+                // ref: INVESTIGAÇÃO-TEMP (carregador travado pra outro jogador) — sem gate de
+                // #if DEBUG, de propósito. Remover junto com os outros logs da mesma tag.
+                FikaGlobals.LogWarning($"[INVESTIGAÇÃO-UNLOAD] CheckItemAction bloqueou {item?.Id} ({item?.LocalizedShortName()}) " +
+                    $"por {geventArgs2.GetType().Name} pendente (status={geventArgs2.Status}) - controller={GetType().Name}#{GetHashCode()} " +
+                    $"eventItem={geventArgs2.Item?.Id} eventOwnerId={geventArgs2.OwnerId} location={location?.Container?.ID}");
                 return new GClass1561(item, ParentItem.GetRootItem());
             }
         }

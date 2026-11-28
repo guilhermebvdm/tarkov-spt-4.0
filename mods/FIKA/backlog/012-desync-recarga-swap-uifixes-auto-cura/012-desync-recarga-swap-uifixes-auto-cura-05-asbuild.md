@@ -1,7 +1,7 @@
 # 012 — Desync de Recarga Rápida (Swap UIFixes) e Auto-Cura de Slots de Inventário · As-Built
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Técnica:** [012-desync-recarga-swap-uifixes-auto-cura-02-spec-tech.md](012-desync-recarga-swap-uifixes-auto-cura-02-spec-tech.md)  
 **Versão Produzida:** `Fika.Core.dll` v2.4.2  
 **Data:** 2026-09-15  
@@ -10,11 +10,11 @@
 
 ## 1. Resumo da Entrega
 
-Formalização retroativa das correções que solucionaram o deadlock de recarga de carregadores na AK-12 com a tecla "R" (caso "Manodavis", servidor Headless Interchange), compiladas e entregues na versão **2.4.2** no fork `mods/FIKA/modded-V2`.
+Formalização retroativa das correções que solucionaram o deadlock de recarga de carregadores na AK-12 com a tecla "R" (caso "Manodavis", servidor Headless Interchange), compiladas e entregues na versão **2.4.2** no fork `mods/FIKA/modded-V2-instavel`.
 
 ---
 
-## 2. Arquivos Alterados no Fork `modded-V2`
+## 2. Arquivos Alterados no Fork `modded-V2-instavel`
 
 | Arquivo | Ação | Descrição Técnica |
 | :--- | :---: | :--- |
@@ -31,6 +31,6 @@ Formalização retroativa das correções que solucionaram o deadlock de recarga
 ## 3. Binários Produzidos (Release)
 
 - **Binário:** `Fika.Core.dll` (v2.4.2)
-- **Path:** `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`
+- **Path:** `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`
 - **Compilação:** `dotnet build -c Release` (0 erros).
 - **Isolamento:** Nenhuma DLL foi copiada para fora da pasta do mod.

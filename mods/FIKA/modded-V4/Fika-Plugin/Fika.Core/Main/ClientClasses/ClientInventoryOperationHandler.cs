@@ -1,3 +1,5 @@
+using System.Linq;
+using EFT.Interactive;
 using System;
 using Comfort.Common;
 using EFT;
@@ -67,6 +69,14 @@ public sealed class ClientInventoryOperationHandler : IDisposable
                     }
                 }
 
+                // ref: item 032 — Auto-cura: se a coleta falhou porque o dono no mundo não existe mais no Host,
+                // remove o modelo 3D fantasma local da cena para evitar tentativas repetidas de coleta.
+                if (Operation is MoveOperationClass failedMove && failedMove.From is GClass3390 &&
+                    serverStatus.Error != null && serverStatus.Error.IndexOf("Could not find item owner", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    CleanupWorldLootItemIfPresent(failedMove.Item?.Id);
+                }
+
                 HandleResultDelegate(new FailedResult(serverStatus.Error));
                 break;
             default:
@@ -109,6 +119,12 @@ public sealed class ClientInventoryOperationHandler : IDisposable
         {
             if (Operation != null)
             {
+                // ref: item 032 — Prevenção: ao concluir coleta bem-sucedida do chão, destrói o 3D residual imediatamente
+                if (Operation is MoveOperationClass moveOp && moveOp.From is GClass3390 &&
+                    (OperationResult?.Succeed == true || serverStatus == EOperationStatus.Succeeded))
+                {
+                    CleanupWorldLootItemIfPresent(moveOp.Item?.Id);
+                }
                 try
                 {
                     Operation.Dispose();
@@ -128,6 +144,35 @@ public sealed class ClientInventoryOperationHandler : IDisposable
         finally
         {
             InventoryController?.ReturnHandler(this);
+        }
+    }
+
+    
+    // ref: item 032 — Destruição explícita de LootItem no chão para evitar modelo 3D fantasma
+    private static void CleanupWorldLootItemIfPresent(string itemId)
+    {
+        if (string.IsNullOrEmpty(itemId) || !Singleton<GameWorld>.Instantiated)
+        {
+            return;
+        }
+
+        try
+        {
+            var gameWorld = Singleton<GameWorld>.Instance;
+            if (gameWorld?.LootList == null)
+            {
+                return;
+            }
+
+            var lootItem = gameWorld.LootList.OfType<LootItem>().FirstOrDefault(x => x != null && x.ItemId == itemId);
+            if (lootItem != null)
+            {
+                gameWorld.DestroyLoot(lootItem);
+            }
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError($"CleanupWorldLootItemIfPresent falhou para itemId {itemId}: {ex}");
         }
     }
 

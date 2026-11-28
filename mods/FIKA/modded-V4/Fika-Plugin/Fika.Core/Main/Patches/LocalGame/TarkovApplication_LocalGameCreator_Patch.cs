@@ -167,7 +167,18 @@ public sealed class TarkovApplication_LocalGameCreator_Patch : ModulePatch
             }
 
             raidSettings.MetabolismDisabled = raidSettingsResponse.MetabolismDisabled;
-            raidSettings.PlayersSpawnPlace = raidSettingsResponse.PlayersSpawnPlace;
+            // ref: item 025 Fix 01 — antes, a config da raid do host ("mesmo lugar", por padrão)
+            // sobrescrevia aqui o DifferentPlaces que o item 025 grava ao clicar em invadir, e o
+            // invasor voltava a pedir o ponto de spawn do host (ClientGameController.CheckSpawnTogether).
+            if (FikaBackendUtils.IsInvasion)
+            {
+                raidSettings.PlayersSpawnPlace = EPlayersSpawnPlace.DifferentPlaces;
+                Logger.LogInfo($"[Item025-Fix01] Invasão: mantendo spawn em lugar diferente (host usa {raidSettingsResponse.PlayersSpawnPlace}).");
+            }
+            else
+            {
+                raidSettings.PlayersSpawnPlace = raidSettingsResponse.PlayersSpawnPlace;
+            }
             timeAndWeather.HourOfDay = raidSettingsResponse.HourOfDay;
             timeAndWeather.TimeFlowType = raidSettingsResponse.TimeFlowType;
 

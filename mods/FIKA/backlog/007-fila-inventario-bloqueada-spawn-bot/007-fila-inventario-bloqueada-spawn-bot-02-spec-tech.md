@@ -1,7 +1,7 @@
 # 007 — ACK de Operação de Inventário Bloqueado por Spawn de Bots · Especificação Técnica
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Funcional:** [007-fila-inventario-bloqueada-spawn-bot-01-spec.md](007-fila-inventario-bloqueada-spawn-bot-01-spec.md)  
 **Status:** 🟢 Aprovado e Implementado  
 **Data:** 2026-09-15  

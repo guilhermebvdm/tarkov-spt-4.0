@@ -44,7 +44,7 @@
 
 **Sem rastro de diagnóstico quando a corrida acontece mas é resolvida pelo retry**
 
-**Local:** [`mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs:559-572`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L559-L572)
+**Local:** [`mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs:559-572`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L559-L572)
 
 **Problema:** O critério de aceite da spec funcional (`01-spec.md`) exige: "Nenhuma falha de registro fica completamente sem rastro — pelo menos em modo de diagnóstico, é possível confirmar que uma tentativa falhou e que uma nova tentativa aconteceu depois." O código implementado só loga em dois casos: o teto de 5s esgotado (`LogError` incondicional, linha 568) ou a falha da verificação final pós-`AddActivePLayer` (linha 598, pré-existente). Não existe nenhum log — nem em build `DEBUG` — para o caso em que a corrida **acontece e é corrigida pelo retry** (o laço das linhas 562-572 itera 1+ vezes e depois sai com sucesso). O log de sucesso já existente (`"Adding Client..."`, linha 575, `#if DEBUG`) dispara igual tanto se a corrida nunca ocorreu (0 iterações) quanto se ocorreu e foi resolvida — não dá pra diferenciar os dois casos pelos logs, nem em build de diagnóstico.
 
@@ -79,7 +79,7 @@ if (Time.time > aliveCheckStartTime)
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
 **Resolução:** Sugestão aplicada conforme proposto.
-**Aplicação:** `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs` — adicionado log `#if DEBUG` logo após o laço de espera, disparando só quando `Time.time > aliveCheckStartTime` (ou seja, quando a espera de fato iterou pelo menos um frame), mesclado no bloco `#if DEBUG` de sucesso já existente logo abaixo.
+**Aplicação:** `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs` — adicionado log `#if DEBUG` logo após o laço de espera, disparando só quando `Time.time > aliveCheckStartTime` (ou seja, quando a espera de fato iterou pelo menos um frame), mesclado no bloco `#if DEBUG` de sucesso já existente logo abaixo.
 
 ---
 

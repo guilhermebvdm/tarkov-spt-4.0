@@ -7,6 +7,12 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.InventoryLogic.Operations;
 using EFT.UI;
+using Fika.Core.Main.ClientClasses;
+using Fika.Core.Main.HostClasses;
+using Fika.Core.Main.Players;
+using Fika.Core.Main.Utils;
+using Fika.Core.Networking.Packets.Generic;
+using Fika.Core.Networking.Packets.Generic.SubPackets;
 
 namespace Fika.Core.Main.BaseClasses;
 
@@ -35,31 +41,70 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
         throw new NotImplementedException();
     }
 
-    public override Task<IResult> LoadMagazine(AmmoItemClass sourceAmmo, MagazineItemClass magazine, int loadCount, bool ignoreRestrictions)
+    public override async Task<IResult> LoadMagazine(AmmoItemClass sourceAmmo, MagazineItemClass magazine, int loadCount, bool ignoreRestrictions)
     {
-        if (_instantLoad)
+        // ref: item 023, Fix 02 — mesmo gap do Fix 01 (UnloadMagazine), agora pro Load: nenhum
+        // caminho verificava se outro jogador já estava carregando o MESMO carregador
+        // compartilhado antes de começar. Confirmado em log real (amigo do usuário): dois
+        // jogadores carregando o mesmo carregador ao mesmo tempo fazem o host rejeitar a
+        // segunda operação ("Could not find item with id: ...", a munição já tinha sido
+        // consumida pela primeira) — ver 023-...-06-fix-02.md §Causa raiz.
+        if (RemoteItemLockRegistry.TryGetLocker(magazine.Id, out var lockerNickname))
         {
-            if (Singleton<GUISounds>.Instantiated)
+            return new FailedResult($"{magazine.LocalizedShortName()} is currently in use by {lockerNickname}.", 0);
+        }
+
+        // ref: item 023, Fix 05 — confirmado em teste do usuário: enquanto A carrega um carregador
+        // vazio com munição solta de um corpo compartilhado, B conseguia pegar essa MESMA munição
+        // pro próprio inventário no meio da operação — o load continuava e passava a descontar do
+        // inventário de B (sem crash/travamento, mas incoerente: a munição já não estava mais onde
+        // o jogo "pensa" que está). A trava do Fix 04 protegia só o carregador, nunca a munição-
+        // fonte sendo consumida. Checa e trava a munição pela MESMA via, usando o MESMO token (um
+        // perdedor no desempate de qualquer um dos dois recursos cancela a sessão inteira).
+        if (RemoteItemLockRegistry.TryGetLocker(sourceAmmo.Id, out var ammoLockerNickname))
+        {
+            return new FailedResult($"{sourceAmmo.LocalizedShortName()} is currently in use by {ammoLockerNickname}.", 0);
+        }
+
+        var fikaPlayer = ResolveFikaPlayer();
+        var myNickname = fikaPlayer?.Profile?.GetCorrectedNickname();
+        // ref: item 023, Fix 03 — token de desempate pra quando os dois jogadores começam antes
+        // de qualquer aviso de rede chegar no outro (janela residual do Fix 01/02, "Opção 1" —
+        // ver 023-...-06-fix-03.md).
+        var myToken = LocalLockAttemptTracker.GenerateToken();
+        BroadcastItemLock(fikaPlayer, magazine.Id, locked: true, myNickname, myToken);
+        BroadcastItemLock(fikaPlayer, sourceAmmo.Id, locked: true, myNickname, myToken);
+        try
+        {
+            if (_instantLoad)
             {
-                Singleton<GUISounds>.Instance.PlayUILoadSound();
+                if (Singleton<GUISounds>.Instantiated)
+                {
+                    Singleton<GUISounds>.Instance.PlayUILoadSound();
+                }
+
+                var gstruct = ignoreRestrictions
+                    ? magazine.ApplyWithoutRestrictions(this, sourceAmmo, int.MaxValue, true)
+                    : magazine.Apply(this, sourceAmmo, int.MaxValue, true);
+
+                return await TryRunNetworkTransaction(gstruct, null);
             }
 
-            var gstruct = ignoreRestrictions
-                ? magazine.ApplyWithoutRestrictions(this, sourceAmmo, int.MaxValue, true)
-                : magazine.Apply(this, sourceAmmo, int.MaxValue, true);
+            if (_fastLoad)
+            {
+                return await QuickLoadMagazine(sourceAmmo, magazine, loadCount, ignoreRestrictions, myToken);
+            }
 
-            return TryRunNetworkTransaction(gstruct, null);
+            return await base.LoadMagazine(sourceAmmo, magazine, loadCount, ignoreRestrictions);
         }
-
-        if (_fastLoad)
+        finally
         {
-            return QuickLoadMagazine(sourceAmmo, magazine, loadCount, ignoreRestrictions);
+            BroadcastItemLock(fikaPlayer, magazine.Id, locked: false, myNickname, myToken);
+            BroadcastItemLock(fikaPlayer, sourceAmmo.Id, locked: false, myNickname, myToken);
         }
-
-        return base.LoadMagazine(sourceAmmo, magazine, loadCount, ignoreRestrictions);
     }
 
-    private async Task<IResult> QuickLoadMagazine(AmmoItemClass sourceAmmo, MagazineItemClass magazine, int loadCount, bool ignoreRestrictions)
+    private async Task<IResult> QuickLoadMagazine(AmmoItemClass sourceAmmo, MagazineItemClass magazine, int loadCount, bool ignoreRestrictions, uint myToken)
     {
         if (loadCount <= 0)
         {
@@ -87,32 +132,121 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
             return readinessResult;
         }
 
-        Interface19_0 = new CustomAmmoLoader(this, magazine, sourceAmmo, loadCount,
+        var loader = new CustomAmmoLoader(this, magazine, sourceAmmo, loadCount,
             Profile.Skills.MagDrillsLoadProgression, finalLoadSpeed, loadPerTick);
+        Interface19_0 = loader;
 
-        var executionResult = await Interface19_0.Start();
+        // ref: item 023, Fix 03 — registra a tentativa local pra o desempate de rede poder
+        // cancelar ESTA operação especificamente se eu perder pro outro jogador. Mesmo token pro
+        // carregador e pra munição-fonte (Fix 05): perder em QUALQUER um dos dois cancela a
+        // sessão inteira, já que são o mesmo load.
+        LocalLockAttemptTracker.Register(magazine.Id, myToken, loader.ForceLoss);
+        LocalLockAttemptTracker.Register(sourceAmmo.Id, myToken, loader.ForceLoss);
+        // ref: item 023, Fix 04 — acende a trava nativa pro carregador INTEIRO (não só pra
+        // munição individual) durante toda a sessão, pra CheckItemAction bloquear
+        // automaticamente mover/pegar/mexer no carregador enquanto eu estiver carregando.
+        // Fix 05 — mesma trava na munição-fonte, pra impedir outro jogador de pegar/mover a
+        // munição que estou consumindo enquanto carrego (ver LoadMagazine, nota do Fix 05).
+        NativeItemLockBridge.Lock(magazine.Id);
+        NativeItemLockBridge.Lock(sourceAmmo.Id);
 
-        Interface19_0 = null;
-
-        return executionResult;
+        try
+        {
+            return await Interface19_0.Start();
+        }
+        finally
+        {
+            // ref: item 023, Fix 02 — se Start() lançar (ex.: item concorrente removido por
+            // outro jogador no meio do loop), Interface19_0 ficava preso não-nulo pra sempre, e
+            // Player.cs:1293-1297 (method_30, await TasksExtensions.WaitUntil(() =>
+            // Interface19_0 == null)) nunca mais libera NENHUMA interação de load/unload neste
+            // controller — exatamente o travamento permanente relatado pelo usuário. Esse mesmo
+            // bug já existe no código nativo (Player.cs:1270-1273/1287-1290, sem try/finally
+            // ali também), mas só se manifesta no FIKA porque só aqui existe um segundo
+            // jogador que pode fazer o item sumir no meio da operação.
+            LocalLockAttemptTracker.Unregister(magazine.Id);
+            LocalLockAttemptTracker.Unregister(sourceAmmo.Id);
+            NativeItemLockBridge.Unlock(magazine.Id);
+            NativeItemLockBridge.Unlock(sourceAmmo.Id);
+            Interface19_0 = null;
+        }
     }
 
-    public override Task<IResult> UnloadMagazine(MagazineItemClass magazine, bool equipmentBlocked)
+    public override async Task<IResult> UnloadMagazine(MagazineItemClass magazine, bool equipmentBlocked)
     {
-        if (_instantLoad)
+        // ref: item 023, Fix 01 — nenhum caminho de UnloadMagazine (nem o nosso, nem o nativo,
+        // Player.cs:1276) checava se OUTRO jogador já estava descarregando o MESMO carregador
+        // compartilhado antes de começar — a única proteção nativa (method_30/Bool_2) é contra a
+        // PRÓPRIA concorrência do jogador, não contra outro ator. Esse aviso otimista via rede
+        // fecha a maior parte da janela (Opção 1, não é garantia 100% — ver
+        // 023-item-travado-permanente-corpo-compartilhado-06-fix-01.md).
+        if (RemoteItemLockRegistry.TryGetLocker(magazine.Id, out var lockerNickname))
         {
-            return UnloadAmmoInstantly(magazine, equipmentBlocked);
+            return new FailedResult($"{magazine.LocalizedShortName()} is currently in use by {lockerNickname}.", 0);
         }
 
-        if (_fastLoad)
+        var fikaPlayer = ResolveFikaPlayer();
+        var myNickname = fikaPlayer?.Profile?.GetCorrectedNickname();
+        // ref: item 023, Fix 03 — mesmo token de desempate do Load, ver comentário em LoadMagazine.
+        var myToken = LocalLockAttemptTracker.GenerateToken();
+        BroadcastItemLock(fikaPlayer, magazine.Id, locked: true, myNickname, myToken);
+        try
         {
-            return QuickUnloadMagazine(magazine);
-        }
+            if (_instantLoad)
+            {
+                return await UnloadAmmoInstantly(magazine, equipmentBlocked);
+            }
 
-        return base.UnloadMagazine(magazine, equipmentBlocked);
+            if (_fastLoad)
+            {
+                return await QuickUnloadMagazine(magazine, myToken);
+            }
+
+            return await base.UnloadMagazine(magazine, equipmentBlocked);
+        }
+        finally
+        {
+            BroadcastItemLock(fikaPlayer, magazine.Id, locked: false, myNickname, myToken);
+        }
     }
 
-    private async Task<IResult> QuickUnloadMagazine(MagazineItemClass magazine)
+    /// <summary>
+    /// Item 023, Fix 01 — resolve o FikaPlayer dono deste controller pra poder mandar o aviso de
+    /// rede. ClientInventoryController e HostInventoryController já expõem essa propriedade cada
+    /// um (padrão já existente no mod, não introduzido por este fix). BotInventoryController não
+    /// é coberto de propósito: CustomAmmoUnloader só roda pro jogador humano local (_instantLoad/
+    /// _fastLoad vêm de FikaPlugin.Instance.Settings, uma tela de configuração do jogador, não de
+    /// IA).
+    /// </summary>
+    private FikaPlayer ResolveFikaPlayer()
+    {
+        return this switch
+        {
+            ClientInventoryController client => client.FikaPlayer,
+            HostInventoryController host => host.FikaPlayer,
+            _ => null
+        };
+    }
+
+    private static void BroadcastItemLock(FikaPlayer fikaPlayer, string itemId, bool locked, string lockerNickname, uint tieBreakToken)
+    {
+        if (fikaPlayer == null || string.IsNullOrEmpty(itemId))
+        {
+            return;
+        }
+
+        try
+        {
+            fikaPlayer.PacketSender.NetworkManager.SendGenericPacket(EGenericSubPacketType.ItemLockNotify,
+                ItemLockNotifyPacket.FromValue(itemId, locked, lockerNickname, tieBreakToken), true);
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError($"BroadcastItemLock falhou pra item {itemId} (locked={locked}): {ex}");
+        }
+    }
+
+    private async Task<IResult> QuickUnloadMagazine(MagazineItemClass magazine, uint myToken)
     {
         StopProcesses();
         var unloadSpeed = 100f - Profile.Skills.MagDrillsUnloadSpeed + magazine.LoadUnloadModifier;
@@ -125,12 +259,27 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
             return awaitClear;
         }
 
-        Interface19_0 = new CustomAmmoUnloader(this, magazine, unloadPerTick, unloadOneAmmoSpeed, Profile.Skills.MagDrillsLoadProgression);
-        var result = await Interface19_0.Start();
+        var unloader = new CustomAmmoUnloader(this, magazine, unloadPerTick, unloadOneAmmoSpeed, Profile.Skills.MagDrillsLoadProgression);
+        Interface19_0 = unloader;
 
-        Interface19_0 = null;
+        // ref: item 023, Fix 03 — mesmo registro de desempate do Load, ver QuickLoadMagazine.
+        LocalLockAttemptTracker.Register(magazine.Id, myToken, unloader.ForceLoss);
+        // ref: item 023, Fix 04 — mesma trava nativa do Load, ver QuickLoadMagazine.
+        NativeItemLockBridge.Lock(magazine.Id);
 
-        return result;
+        try
+        {
+            return await Interface19_0.Start();
+        }
+        finally
+        {
+            // ref: item 023, Fix 02 — mesma proteção aplicada em QuickLoadMagazine, por simetria
+            // e defesa em profundidade (não há evidência confirmada de que este caminho específico
+            // já tenha travado, mas o risco estrutural é idêntico).
+            LocalLockAttemptTracker.Unregister(magazine.Id);
+            NativeItemLockBridge.Unlock(magazine.Id);
+            Interface19_0 = null;
+        }
     }
 
     /// <summary>
@@ -176,6 +325,7 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
 
         private CancellationTokenSource _cts;
         private float _currentLoadSpeed;
+        private volatile bool _forcedLossRequested;
 
         public bool IsCancelled => _cts?.IsCancellationRequested != false;
 
@@ -203,10 +353,41 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
             var cancellationHandlerSource = new TaskCompletionSource<IResult>();
             _cts.Token.Register(cancellationHandlerSource.Succeed);
             RaiseEvents(CommandStatus.Begin);
-            var result = await await Task.WhenAny(DoLoadLoopAsync(), cancellationHandlerSource.Task);
+
+            IResult result;
+            try
+            {
+                result = await await Task.WhenAny(DoLoadLoopAsync(), cancellationHandlerSource.Task);
+            }
+            catch (Exception ex)
+            {
+                // ref: item 023, Fix 02 — garante que a trava nativa (List_0/method_19, mesmo
+                // mecanismo do item 023 original) seja liberada mesmo se DoLoadLoopAsync lançar.
+                // Sem isso, o Begin já levantado em RaiseEvents acima nunca ganha o
+                // Succeed/Failed correspondente, e o item fica travado pra outros jogadores
+                // pelo resto da raid.
+                FikaGlobals.LogError($"[Fika-Inv] CustomAmmoLoader.Start: DoLoadLoopAsync lançou excecao, liberando trava — {ex}");
+                Proceed(false);
+                throw;
+            }
+
+            if (_forcedLossRequested)
+            {
+                // ref: item 023, Fix 03 — perdi o desempate pro outro jogador (LocalLockAttemptTracker).
+                // ForceLoss() já chamou Proceed(false) (liberando a trava nativa); aqui só garanto
+                // que o IResult devolvido reflita rejeição, não o "sucesso" que o cancelamento via
+                // token natural sempre produz.
+                result = new FailedResult($"{_magazine.LocalizedShortName()} is currently in use by another player.", 0);
+            }
 
             Proceed(result.Succeed);
             return result;
+        }
+
+        public void ForceLoss()
+        {
+            _forcedLossRequested = true;
+            Proceed(false);
         }
 
         public void Proceed(bool success = true)
@@ -346,6 +527,13 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
         private Item _currentAmmoItem;
         private Item _targetItem;
         private bool _isEventActive;
+        private volatile bool _forcedLossRequested;
+
+        // ref: item 023, Fix 03 — checagem null-safe (mesmo padrão de CustomAmmoLoader.IsCancelled).
+        // Necessária a partir deste fix: ForceLoss() pode zerar _cts externamente (reação a um
+        // aviso de rede) enquanto DoUnloadLoopAsync está em andamento; sem isso, a checagem direta
+        // de _cts.IsCancellationRequested lançaria NullReferenceException na iteração seguinte.
+        private bool IsCancelled => _cts?.IsCancellationRequested != false;
 
         public CustomAmmoUnloader(BaseInventoryController baseInventoryController, MagazineItemClass magazine, int unloadPerTick, float unloadOneAmmoSpeed, bool isElite)
         {
@@ -375,10 +563,33 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
 
             _cts.Token.Register(() => cancellationTcs.TrySetResult(SuccessfulResult.New));
 
-            var loopResult = await await Task.WhenAny(DoUnloadLoopAsync(), cancellationTcs.Task);
+            IResult loopResult;
+            try
+            {
+                loopResult = await await Task.WhenAny(DoUnloadLoopAsync(), cancellationTcs.Task);
+            }
+            catch (Exception ex)
+            {
+                // ref: item 023, Fix 02 — mesma proteção do CustomAmmoLoader.Start, por simetria.
+                FikaGlobals.LogError($"[Fika-Inv] CustomAmmoUnloader.Start: DoUnloadLoopAsync lançou excecao, liberando trava — {ex}");
+                Proceed(false);
+                throw;
+            }
+
+            if (_forcedLossRequested)
+            {
+                // ref: item 023, Fix 03 — mesma lógica do CustomAmmoLoader.Start, ver comentário lá.
+                loopResult = new FailedResult($"{_magazine.LocalizedShortName()} is currently in use by another player.", 0);
+            }
 
             Proceed(loopResult.Succeed);
             return loopResult;
+        }
+
+        public void ForceLoss()
+        {
+            _forcedLossRequested = true;
+            Proceed(false);
         }
 
         public void Cancel()
@@ -425,7 +636,7 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
 
             try
             {
-                while (!_cts.IsCancellationRequested)
+                while (!IsCancelled)
                 {
                     if (_magazine.Cartridges.Items.LastOrDefault() is not AmmoItemClass ammoItem)
                     {
@@ -472,7 +683,7 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
 
                     await delayTask;
 
-                    if (_cts.IsCancellationRequested)
+                    if (IsCancelled)
                     {
                         break;
                     }
@@ -530,6 +741,21 @@ public class BaseInventoryController : Player.PlayerOwnerInventoryController
         {
             var currentOwner = _magazine.Parent?.GetOwner();
             var owner = _initialOwner ?? currentOwner ?? _inventoryController;
+
+            // ref: INVESTIGAÇÃO-TEMP (carregador travado pra outro jogador após unload num
+            // corpo compartilhado) — log sem gate de #if DEBUG de propósito: o build Release
+            // instalado em raid real não compila blocos DEBUG, e é exatamente nesse build que
+            // precisamos capturar a divergência. Remover depois que a causa raiz for confirmada
+            // ou descartada (ver mods/FIKA/memory/sessions.md).
+            FikaGlobals.LogInfo($"[INVESTIGAÇÃO-UNLOAD] RaiseUnloadEvent({status}) magazine={_magazine?.Id} " +
+                $"owner={owner?.GetType().Name}#{owner?.GetHashCode()} currentOwner={currentOwner?.GetType().Name}#{currentOwner?.GetHashCode()} " +
+                $"inventoryController={_inventoryController?.GetType().Name}#{_inventoryController?.GetHashCode()}");
+            if (currentOwner != null && currentOwner != owner)
+            {
+                FikaGlobals.LogWarning($"[INVESTIGAÇÃO-UNLOAD] Divergência de dono em RaiseUnloadEvent({status}) - magazine {_magazine?.Id}: " +
+                    $"_initialOwner/owner={owner?.GetType().Name}#{owner?.GetHashCode()} != currentOwner={currentOwner.GetType().Name}#{currentOwner.GetHashCode()}");
+            }
+
             var unloadCount = Mathf.CeilToInt((float)_totalAmmoCount / _unloadPerTick);
 
             var eventArgs = new GEventArgs8(_currentAmmoItem, _targetItem, _magazine, _totalAmmoCount - _remainingAmmoCount, unloadCount,

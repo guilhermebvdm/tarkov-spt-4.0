@@ -1,7 +1,7 @@
 # 010 — Conexão em Raid em Andamento (Join In Progress / Invasão) e Sistema de Senha Opcional (Host & Headless)
 
 **Mod:** FIKA  
-**Target:** `mods/FIKA/modded-V2/`  
+**Target:** `mods/FIKA/modded-V2-instavel/`  
 **Status:** Em andamento  
 **Criado:** 2026-09-13  
 
@@ -25,10 +25,10 @@ Este item de backlog unifica duas capacidades estruturais complementares:
 ## Comportamento atual
 
 - **Janela de Criação de Sessão (`DediSelection`):** Na tela de MatchMaker, ao clicar em hospedar, abre-se a janela modal **"CONFIGURAÇÕES DE SESSÃO"** contendo apenas a opção "Usar Host Headless", a seleção de instância dedicada e o botão "INICIAR". Não há campo de senha nem configuração de privacidade.
-- **Bloqueio de Entrada em Raid em Andamento no MatchMaker:** Em [`MatchMakerUIScript.cs:619`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L619), quando uma partida está em `ELobbyStatus.IN_GAME`, caso o jogador local não estivesse registrado previamente na raid (`!localPlayerInRaid`), o botão de entrar é forçado para `button.enabled = false` e exibe o tooltip `LocaleUtils.UI_RAID_IN_PROGRESS` ("Raid em andamento").
-- **Bloqueio de Entrada pelo Menu de Jogadores Online:** Em [`MainMenuUIScript.cs:240-320`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240), ao clicar em "Entrar" na lista de jogadores online, o cliente tenta o ping direto sem checagem de senha e é barrado caso a raid já tenha iniciado.
-- **Bloqueio no Pinger de Descoberta UDP:** Em [`FikaServer.cs:822`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L822), caso a raid já tenha iniciado (`started && !reconnect`), o servidor responde `"fika.inprogress"`. O cliente receptor em [`FikaPingingClient.cs:309`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Networking/FikaPingingClient.cs#L309) marca `InProgress = true`, cancela o ping e aborta a conexão informando `"Session already in progress and you are not active in the session!"`.
-- **Bloqueio no Handshake LiteNetLib:** Em [`FikaServer.cs:843-857`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L843), no método `OnConnectionRequest`, se `RaidStarted == true` e a chave de conexão não for exatamente `"fika.reconnect"`, o servidor executa `request.Reject("Raid already started")`.
+- **Bloqueio de Entrada em Raid em Andamento no MatchMaker:** Em [`MatchMakerUIScript.cs:619`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L619), quando uma partida está em `ELobbyStatus.IN_GAME`, caso o jogador local não estivesse registrado previamente na raid (`!localPlayerInRaid`), o botão de entrar é forçado para `button.enabled = false` e exibe o tooltip `LocaleUtils.UI_RAID_IN_PROGRESS` ("Raid em andamento").
+- **Bloqueio de Entrada pelo Menu de Jogadores Online:** Em [`MainMenuUIScript.cs:240-320`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240), ao clicar em "Entrar" na lista de jogadores online, o cliente tenta o ping direto sem checagem de senha e é barrado caso a raid já tenha iniciado.
+- **Bloqueio no Pinger de Descoberta UDP:** Em [`FikaServer.cs:822`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L822), caso a raid já tenha iniciado (`started && !reconnect`), o servidor responde `"fika.inprogress"`. O cliente receptor em [`FikaPingingClient.cs:309`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Networking/FikaPingingClient.cs#L309) marca `InProgress = true`, cancela o ping e aborta a conexão informando `"Session already in progress and you are not active in the session!"`.
+- **Bloqueio no Handshake LiteNetLib:** Em [`FikaServer.cs:843-857`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L843), no método `OnConnectionRequest`, se `RaidStarted == true` e a chave de conexão não for exatamente `"fika.reconnect"`, o servidor executa `request.Reject("Raid already started")`.
 
 ---
 
@@ -90,9 +90,9 @@ Este item de backlog unifica duas capacidades estruturais complementares:
 ## Referências
 
 - [`references/eft-decompiled/Assembly-CSharp/EFT/UI/Matchmaker/`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/references/eft-decompiled/Assembly-CSharp/EFT/UI/Matchmaker/)
-- [`mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs)
-- [`mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs)
-- [`mods/FIKA/modded-V2/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs)
+- [`mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs)
+- [`mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs)
+- [`mods/FIKA/modded-V2-instavel/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs)
 - [`mods/FIKA/docs/ROADMAP.md`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/docs/ROADMAP.md) (§2 e §3)
 
 ## Histórico

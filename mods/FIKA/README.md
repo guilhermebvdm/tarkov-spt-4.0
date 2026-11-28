@@ -31,10 +31,13 @@ mods/FIKA/
 │   ├── Fika-Plugin/               # Builds estáveis (v2.3.x)
 │   ├── Fika-Server-CSharp/
 │   └── Fika-Headless/
-├── modded-V2/                     # [VALIDAÇÃO ATIVA] Branch experimental em testes de raids reais
-│   ├── Fika-Plugin/               # Features: Join In Progress, Inventário 2.4.2, Rede AoI/Threading 2.4.3
-│   ├── Fika-Server-CSharp/
-│   └── Fika-Headless/
+├── modded-V2-instavel/            # [HISTÓRICO] Fork abandonado — bug confirmado de item fantasma/rig
+│   │                              # duplicado ao destruir/recriar GameObject na sincronização (item 018)
+├── modded-V3-instavel/            # [HISTÓRICO] Fork parado na v2.3.25 — Watchdog Passivo (item 022) do
+│   │                              # Gemini, nunca validado em raid, desatualizado vs. modded atual
+├── modded-V4/                     # [DESENVOLVIMENTO] Fork ativo (Fika.Core 2.10.6): invasão de raid
+│   │                              # (Join In Progress, item 010) + itens 027–032, isolado do modded
+│   │                              # até validação. Absorveu o modded-V4-teste-sync em 2026-11-17
 ├── wiki/                          # Documentação e especificações de rede/API oficiais
 ├── assets/                        # Diagramas de arquitetura e recursos visuais
 ├── backlog/                       # Gestão de tarefas, issues e melhorias numeradas
@@ -50,11 +53,12 @@ mods/FIKA/
 └── README.md                      # Este documento
 ```
 
-> ⚠️ **Decisão Arquitetural de Coexistência de Forks:**
-> - `modded/` permanece como o **workspace de produção estável** em uso nas sessões de jogo e deve continuar sendo mantido.
-> - `modded-V2/` é o **branch de validação ativa**, onde residem as novas grandes implementações (Join In Progress com senhas no lobby [Item 010], correções estruturais de auto-cura de slots/desync de recarga [v2.4.2], otimização de rede do host com AoI Culling e Multithreading [Item 011 / v2.4.3] e isolamento de fila de spawn de bots [Item 007]).
-> - `modded-V2/` **NÃO substitui `modded/` imediatamente**. A transição oficial só ocorrerá após validação empírica exaustiva de estabilidade em múltiplas raids reais com jogadores humanos.
-> - Todo item de backlog novo deve explicitar no seu cabeçalho `Target / Fork: modded-V2` ou `modded` para garantir rastreabilidade.
+> ⚠️ **Decisão Arquitetural de Coexistência de Forks (atualizado 2026-10-13):**
+> - `modded/` permanece como o **workspace de produção estável** em uso nas sessões de jogo e deve continuar sendo mantido. Estado atual: v2.3.31, com todos os fixes do item 023 (trava permanente + concorrência de Load/Unload + desempate + trava nativa compartilhada) e o item 024 (desync visual de busca em corpo compartilhado).
+> - `modded-V2-instavel/` e `modded-V3-instavel/` são **histórico, não desenvolvimento ativo** — mantidos como referência do que foi tentado e por que foi abandonado/superado (ver `mods/FIKA/memory/sessions.md`).
+> - `modded-V4/` é o **fork ativo de desenvolvimento**, criado como cópia limpa do `modded` estável (v2.3.31) especificamente para a próxima grande feature: invasão de raid / Join In Progress (item 010 family), isolado do `modded` até validação empírica exaustiva em raids reais. Lição do histórico V2 (item 018): nunca destruir/recriar `Item`/`GameObject` ao sincronizar conteúdo compartilhado — mutar a árvore existente via operações canônicas (Move/Add/Remove).
+> - **2026-11-17:** o fork de teste `modded-V4-teste-sync` (itens 027–032, v2.10.6) foi migrado inteiro para `modded-V4/` copiando os 17 arquivos que diferiam (sem apagar nada). `modded-V4/` agora é a versão mais recente (2.10.6, `Fika.Core` compila com 0 erros). A pasta `modded-V4-teste-sync/` ficou idêntica e pode ser apagada quando o usuário quiser. Pendência P-19.1 (validar o item 032 em jogo) continua aberta.
+> - `modded-V4/` **NÃO substitui `modded/`** até validação completa. Todo item de backlog novo voltado a essa feature deve explicitar no cabeçalho `Target / Fork: modded-V4` ou `modded` para garantir rastreabilidade.
 
 ---
 

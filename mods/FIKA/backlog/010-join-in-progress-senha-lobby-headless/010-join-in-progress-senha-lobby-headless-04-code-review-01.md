@@ -1,7 +1,7 @@
 # 010 — Entrada em Raid em Andamento (Join In Progress / Invasão) e Senha Opcional (Host & Headless) · Code Review 01
 
 **Mod:** FIKA  
-**Fork:** `mods/FIKA/modded-V2/`  
+**Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Data:** 2026-09-14  
 **Status da Revisão:** 🟢 Aprovado  
 
@@ -9,11 +9,11 @@
 
 ## 1. Escopo e Objetivos
 
-Revisão estática e estrutural das alterações implementadas no fork `mods/FIKA/modded-V2/` para suportar:
+Revisão estática e estrutural das alterações implementadas no fork `mods/FIKA/modded-V2-instavel/` para suportar:
 1. Conexão e invasão em raid já iniciada (`Join In Progress`), sem travamento de pinger ou rejeição prematura de handshake.
 2. Injeção de campo de senha opcional na janela nativa **"CONFIGURAÇÕES DE SESSÃO"** (`DediSelection`) tanto para host local quanto para sessões FIKA Headless.
 3. Criação de janela modal com design idêntico à de configurações de sessão (`JoinSessionModal`), clonada diretamente do prefab de MatchMaker com `TMP_InputField` estilizado, invocada tanto pela tela de incursões/servidores (`MatchMakerUIScript`) quanto pela lista de amigos online do menu principal (`MainMenuUIScript`).
-4. Isolamento estrito no fork `modded-V2` com bump de versões SemVer.
+4. Isolamento estrito no fork `modded-V2-instavel` com bump de versões SemVer.
 
 ---
 
@@ -50,4 +50,4 @@ Revisão estática e estrutural das alterações implementadas no fork `mods/FIK
 - [x] **Segurança de handshake:** Servidor valida a senha antes de retornar os metadados de join (`ServerGuid`, `RaidCode`).
 - [x] **Consistência visual:** `JoinSessionModal` usa a mesma estrutura prefab (`DediSelection`), cores e tipografia de Tarkov/FIKA.
 - [x] **Tratamento de exceções:** Mensagens amigáveis para senha incorreta sem quebrar a UI do cliente.
-- [x] **Isolamento de build:** Compilado 100% no fork `mods/FIKA/modded-V2/`, sem contaminar `modded/` nem paths locais do jogo.
+- [x] **Isolamento de build:** Compilado 100% no fork `mods/FIKA/modded-V2-instavel/`, sem contaminar `modded/` nem paths locais do jogo.

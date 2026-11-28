@@ -437,6 +437,7 @@ public sealed partial class FikaServer : MonoBehaviour, INetEventListener, INatP
         RegisterCustomType(FikaSerializationExtensions.PutLootSyncStruct, FikaSerializationExtensions.GetLootSyncStruct);
 
         RegisterPacket<InformationPacket, NetPeer>(OnInformationPacketReceived);
+        RegisterPacket<PlayerRegistrationPacket, NetPeer>(OnPlayerRegistrationPacketReceived);
         RegisterPacket<TextMessagePacket, NetPeer>(OnTextMessagePacketReceived);
         RegisterPacket<QuestConditionPacket, NetPeer>(OnQuestConditionPacketReceived);
         RegisterPacket<QuestItemPacket, NetPeer>(OnQuestItemPacketReceived);
@@ -708,10 +709,50 @@ public sealed partial class FikaServer : MonoBehaviour, INetEventListener, INatP
             {
                 _logger.LogWarning($"[SERVER] Pending inventory queue for netId {packet.NetId} exceeded {MaxPendingInventoryOperationsPerPlayer} entries -- dropping incoming (#{_droppedPendingInventoryOperationsCount} so far).");
             }
+
+            // ref: item 030 — responder em vez de silêncio: o cliente espera passivamente e, sem
+            // isto, ficaria aguardando esta operação para sempre (mesmo padrão de ProcessInventoryDescriptor).
+            SendGenericPacketToPeer(EGenericSubPacketType.OperationCallback,
+                OperationCallbackPacket.FromValue(packet.NetId, packet.CallbackId, EOperationStatus.Failed,
+                    "Host: fila de operações pendentes cheia para este jogador"), peer);
             return;
         }
 
         queue.Add((packet.CallbackId, packet.Descriptor, peer));
+    }
+
+    // ref: item 030 — entradas de um peer que saiu nunca devem ser reaplicadas (não há a quem
+    // responder). Antes a fila só era limpa no fim da raid.
+    private void DropPendingInventoryOperationsOf(NetPeer peer)
+    {
+        if (_pendingInventoryOperations.Count == 0)
+        {
+            return;
+        }
+
+        var dropped = 0;
+        List<int> emptyNetIds = null;
+        foreach (var kvp in _pendingInventoryOperations)
+        {
+            dropped += kvp.Value.RemoveAll(entry => entry.Peer == peer);
+            if (kvp.Value.Count == 0)
+            {
+                (emptyNetIds ??= []).Add(kvp.Key);
+            }
+        }
+
+        if (emptyNetIds != null)
+        {
+            foreach (var netId in emptyNetIds)
+            {
+                _pendingInventoryOperations.Remove(netId);
+            }
+        }
+
+        if (dropped > 0)
+        {
+            _logger.LogWarning($"[SERVER] Descartadas {dropped} operação(ões) pendente(s) do peer desconectado {peer.Port}.");
+        }
     }
 
     // ref: item 016 (PA-01-01) — chamado por CoopHandler.SpawnObservedPlayer logo após
@@ -1011,6 +1052,7 @@ public sealed partial class FikaServer : MonoBehaviour, INetEventListener, INatP
     public void OnPeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
     {
         _logger.LogInfo($"Peer disconnected {peer.Port}, info: {disconnectInfo.Reason}");
+        DropPendingInventoryOperationsOf(peer);
         if (disconnectInfo.Reason != DisconnectReason.RemoteConnectionClose)
         {
             NotificationManagerClass.DisplayMessageNotification(string.Format(LocaleUtils.PEER_DISCONNECTED.Localized(), [peer.Port, disconnectInfo.Reason]),

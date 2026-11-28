@@ -882,6 +882,29 @@ public sealed partial class FikaServer
         SendData(ref respondPackage, DeliveryMethod.ReliableOrdered);
     }
 
+    // ref: item 029 — barreira de registro: responde sempre, inclusive "ainda não" (nunca silêncio).
+    private void OnPlayerRegistrationPacketReceived(PlayerRegistrationPacket packet, NetPeer peer)
+    {
+        try
+        {
+            if (!packet.Valid)
+            {
+                return;
+            }
+
+            var response = new PlayerRegistrationPacket
+            {
+                NetId = packet.NetId,
+                IsRegistered = _coopHandler != null && _coopHandler.IsPlayerFullyRegistered(packet.NetId)
+            };
+            SendDataToPeer(ref response, DeliveryMethod.ReliableOrdered, peer);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"OnPlayerRegistrationPacketReceived: {ex}");
+        }
+    }
+
     private void OnCommonPlayerPacketReceived(CommonPlayerPacket packet, NetPeer peer)
     {
         if (_coopHandler.Players.TryGetValue(packet.NetId, out var playerToApply))

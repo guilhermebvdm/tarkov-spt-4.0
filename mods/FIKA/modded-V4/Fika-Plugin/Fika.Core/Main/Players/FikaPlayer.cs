@@ -82,14 +82,16 @@ public class FikaPlayer : LocalPlayer
         _operationCallbackTimestamps[id] = UnityEngine.Time.time;
     }
 
+    // ref: item 030 (porte do item 022) — espera passiva: nunca remove callback nem inventa
+    // Failed por tempo. Quem decide o resultado é o host (transporte ReliableOrdered). Só mede:
+    // aviso único acima de 3 s e alarme (log + notificação, sem falha) acima de 60 s.
     private void CleanupExpiredCallbacks()
     {
         float currentTime = UnityEngine.Time.time;
+        float oldestPending = 0f;
 
         if (OperationCallbacks.Count > 0)
         {
-            List<uint> expiredOperationIds = null;
-
             foreach (var kvp in OperationCallbacks)
             {
                 uint id = kvp.Key;
@@ -99,49 +101,22 @@ public class FikaPlayer : LocalPlayer
                     continue;
                 }
 
-                if (currentTime - registeredTime > CallbackTimeoutSeconds)
+                float elapsed = currentTime - registeredTime;
+                oldestPending = Mathf.Max(oldestPending, elapsed);
+                if (elapsed > SlowCallbackWarningSeconds && _warnedOperationIds.Add(id))
                 {
-                    expiredOperationIds ??= [];
-                    expiredOperationIds.Add(id);
-                }
-            }
-
-            if (expiredOperationIds != null)
-            {
-                foreach (uint id in expiredOperationIds)
-                {
-                    if (OperationCallbacks.TryGetValue(id, out var callback))
-                    {
-                        OperationCallbacks.Remove(id);
-                        _operationCallbackTimestamps.Remove(id);
-                        _recentlyTimedOutOperationIds.Add(id);
-                        if (_recentlyTimedOutOperationIds.Count > 100)
-                        {
-                            _recentlyTimedOutOperationIds.Clear();
-                        }
-
-                        FikaGlobals.LogWarning($"[Fika-Watchdog] Operation callback {id} timed out após {CallbackTimeoutSeconds}s. Auto-drenando para restaurar controles.");
-                        try
-                        {
-                            callback?.Invoke(new ServerOperationStatus(EOperationStatus.Failed, "Network operation timed out"));
-                        }
-                        catch (Exception ex)
-                        {
-                            FikaGlobals.LogError($"[Fika-Watchdog] Exceção contida ao auto-drenar operation callback {id}: {ex}");
-                        }
-                    }
+                    FikaGlobals.LogWarning($"[Fika-Inv] Operação #{id} aguardando o host há {elapsed:F1}s...");
                 }
             }
         }
         else if (_operationCallbackTimestamps.Count > 0)
         {
             _operationCallbackTimestamps.Clear();
+            _warnedOperationIds.Clear();
         }
 
         if (_proceedCallbacks.Count > 0)
         {
-            List<uint> expiredProceedIds = null;
-
             foreach (var kvp in _proceedCallbacks)
             {
                 uint id = kvp.Key;
@@ -151,43 +126,31 @@ public class FikaPlayer : LocalPlayer
                     continue;
                 }
 
-                if (currentTime - registeredTime > CallbackTimeoutSeconds)
+                float elapsed = currentTime - registeredTime;
+                oldestPending = Mathf.Max(oldestPending, elapsed);
+                if (elapsed > SlowCallbackWarningSeconds && _warnedProceedIds.Add(id))
                 {
-                    expiredProceedIds ??= [];
-                    expiredProceedIds.Add(id);
-                }
-            }
-
-            if (expiredProceedIds != null)
-            {
-                foreach (uint id in expiredProceedIds)
-                {
-                    if (_proceedCallbacks.TryGetValue(id, out var callback))
-                    {
-                        _proceedCallbacks.Remove(id);
-                        _proceedCallbackTimestamps.Remove(id);
-                        _recentlyTimedOutProceedIds.Add(id);
-                        if (_recentlyTimedOutProceedIds.Count > 100)
-                        {
-                            _recentlyTimedOutProceedIds.Clear();
-                        }
-
-                        FikaGlobals.LogWarning($"[Fika-Watchdog] Proceed callback {id} timed out após {CallbackTimeoutSeconds}s. Auto-drenando para restaurar controles.");
-                        try
-                        {
-                            callback?.Fail("Proceed network request timed out");
-                        }
-                        catch (Exception ex)
-                        {
-                            FikaGlobals.LogError($"[Fika-Watchdog] Exceção contida ao auto-drenar proceed callback {id}: {ex}");
-                        }
-                    }
+                    FikaGlobals.LogWarning($"[Fika-Inv] Proceed #{id} aguardando o host há {elapsed:F1}s...");
                 }
             }
         }
         else if (_proceedCallbackTimestamps.Count > 0)
         {
             _proceedCallbackTimestamps.Clear();
+            _warnedProceedIds.Clear();
+        }
+
+        if (oldestPending < StuckCallbackAlarmSeconds)
+        {
+            _nextStuckAlarmTime = 0f;
+            return;
+        }
+
+        if (currentTime >= _nextStuckAlarmTime)
+        {
+            _nextStuckAlarmTime = currentTime + StuckCallbackAlarmRepeatSeconds;
+            FikaGlobals.LogError($"[Fika-Inv] Há ação sem resposta do host há {oldestPending:F0}s (conexão ativa). Nada foi marcado como falha.");
+            NotificationManagerClass.DisplayWarningNotification("O host não responde a uma ação há mais de 1 minuto. Se continuar, saia e entre de novo na partida.");
         }
     }
     public ClientMovementContext ClientMovementContext
@@ -249,8 +212,18 @@ public class FikaPlayer : LocalPlayer
     private readonly Dictionary<uint, Callback> _proceedCallbacks = [];
     private readonly Dictionary<uint, float> _operationCallbackTimestamps = [];
     private readonly Dictionary<uint, float> _proceedCallbackTimestamps = [];
-    private readonly HashSet<uint> _recentlyTimedOutOperationIds = [];
-    private readonly HashSet<uint> _recentlyTimedOutProceedIds = [];
+    // ref: item 030 — telemetria da espera passiva (substitui _recentlyTimedOut*).
+    private const float SlowCallbackWarningSeconds = 3f;
+    private const float StuckCallbackAlarmSeconds = 60f;
+    private const float StuckCallbackAlarmRepeatSeconds = 30f;
+    private readonly HashSet<uint> _warnedOperationIds = [];
+    private readonly HashSet<uint> _warnedProceedIds = [];
+    private float _nextStuckAlarmTime;
+
+    /// <summary>
+    /// Mantido por compatibilidade de API. ref: item 030 — desde a 2.10.0 a espera é passiva e
+    /// este valor não faz mais nenhuma operação falhar.
+    /// </summary>
     public static float CallbackTimeoutSeconds { get; set; } = 5.0f;
     protected BaseInventoryController _baseInventoryController;
 
@@ -425,19 +398,20 @@ public class FikaPlayer : LocalPlayer
 
         if (!_proceedCallbacks.TryGetValue(callbackId, out var callback))
         {
-            if (_recentlyTimedOutProceedIds.Remove(callbackId))
-            {
-                FikaGlobals.LogWarning($"[Fika-Watchdog] Resposta tardia de proceed com id {callbackId} recebida do servidor e ignorada (já auto-drenado por timeout).");
-            }
-            else
-            {
-                FikaGlobals.LogError($"Could not get callback with id {callbackId}");
-            }
+            FikaGlobals.LogError($"Could not get callback with id {callbackId}");
             return;
         }
 
         _proceedCallbacks.Remove(callbackId);
-        _proceedCallbackTimestamps.Remove(callbackId);
+        // ref: item 030 — sem descarte de resposta tardia; log de conclusão se o proceed foi avisado.
+        if (_proceedCallbackTimestamps.TryGetValue(callbackId, out float registeredTime))
+        {
+            _proceedCallbackTimestamps.Remove(callbackId);
+            if (_warnedProceedIds.Remove(callbackId))
+            {
+                FikaGlobals.LogInfo($"[Fika-Inv] Proceed #{callbackId} respondido pelo host após {UnityEngine.Time.time - registeredTime:F1}s (sucesso: {success}).");
+            }
+        }
 
 #if DEBUG
         FikaGlobals.LogInfo($"Callback was success: {success}");
@@ -1925,19 +1899,24 @@ public class FikaPlayer : LocalPlayer
 
     public void HandleCallbackFromServer(OperationCallbackPacket operationCallbackPacket)
     {
-        if (OperationCallbacks.TryGetValue(operationCallbackPacket.CallbackId, out var callback))
+        var callbackId = operationCallbackPacket.CallbackId;
+        if (OperationCallbacks.TryGetValue(callbackId, out var callback))
         {
             if (operationCallbackPacket.Status != EOperationStatus.Started)
             {
-                OperationCallbacks.Remove(operationCallbackPacket.CallbackId);
-                _operationCallbackTimestamps.Remove(operationCallbackPacket.CallbackId);
+                OperationCallbacks.Remove(callbackId);
+                // ref: item 030 — sem descarte de resposta tardia; log de conclusão se a operação foi avisada.
+                if (_operationCallbackTimestamps.TryGetValue(callbackId, out float registeredTime))
+                {
+                    _operationCallbackTimestamps.Remove(callbackId);
+                    if (_warnedOperationIds.Remove(callbackId))
+                    {
+                        FikaGlobals.LogInfo($"[Fika-Inv] Operação #{callbackId} concluída pelo host ({operationCallbackPacket.Status}) após {UnityEngine.Time.time - registeredTime:F1}s.");
+                    }
+                }
             }
             ServerOperationStatus status = new(operationCallbackPacket.Status, operationCallbackPacket.Error);
             callback(status);
-        }
-        else if (_recentlyTimedOutOperationIds.Remove(operationCallbackPacket.CallbackId))
-        {
-            FikaGlobals.LogWarning($"[Fika-Watchdog] Pacote tardio da operação {operationCallbackPacket.CallbackId} recebido do servidor e ignorado (já auto-drenado por timeout).");
         }
         else
         {
@@ -2140,6 +2119,11 @@ public class FikaPlayer : LocalPlayer
 
         _voipController?.Dispose();
         _lastWeaponId = null;
+        // ref: item 030 — higiene das coleções da espera passiva (o jogador é descartado com a raid).
+        _operationCallbackTimestamps.Clear();
+        _proceedCallbackTimestamps.Clear();
+        _warnedOperationIds.Clear();
+        _warnedProceedIds.Clear();
         if (IsYourPlayer)
         {
             switch (InventoryController)

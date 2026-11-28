@@ -93,7 +93,14 @@ public enum EGenericSubPacketType : byte
     /// <summary>
     /// AI loaded by all clients
     /// </summary>
-    SpawnAI
+    SpawnAI,
+
+    /// <summary>
+    /// Advisory broadcast — item 023 Fix 01: notifies peers that a shared (ex.: corpse) item is
+    /// being used, so a second player doesn't try to act on it at the same time. Best-effort, not
+    /// authoritative — ver 023-item-travado-permanente-corpo-compartilhado-06-fix-01.md.
+    /// </summary>
+    ItemLockNotify
 
     /// <summary>
     /// Train synchronization event (commented out).

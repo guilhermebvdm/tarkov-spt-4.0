@@ -1,7 +1,7 @@
 # 010 — Conexão em Raid em Andamento e Sistema de Senha Opcional · Review Técnica 01
 
 **Mod:** FIKA  
-**Target:** `mods/FIKA/modded-V2/`  
+**Target:** `mods/FIKA/modded-V2-instavel/`  
 **Spec técnica:** [010-join-in-progress-senha-lobby-headless-02-spec-tech.md](010-join-in-progress-senha-lobby-headless-02-spec-tech.md)  
 **Revisor:** Antigravity (Advanced Agentic Coding / Pair Programming)  
 **Data:** 2026-09-13  

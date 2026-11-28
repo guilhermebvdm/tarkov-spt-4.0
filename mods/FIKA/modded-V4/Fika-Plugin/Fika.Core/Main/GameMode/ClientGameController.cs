@@ -127,6 +127,74 @@ public class ClientGameController(IFikaGame game, EUpdateQueue updateQueue, Game
             RemoteNetId = client.NetId
         };
         client.SendData(ref finalPacket, DeliveryMethod.ReliableOrdered);
+
+        // ref: item 029 — só sai do carregamento quando o host confirmar o registro completo
+        // do nosso personagem (antes, o host podia ainda nem conhecer o invasor aqui).
+        await WaitForHostRegistration(client);
+    }
+
+    private const float HostRegistrationAlarmSeconds = 60f;
+    private const float HostRegistrationAlarmRepeatSeconds = 30f;
+    private const float HostRegistrationQueryIntervalSeconds = 1f;
+    private const int HostRegistrationCheckDelayMs = 100;
+
+    /// <summary>
+    /// ref: item 029 — barreira de registro. Pergunta ao host, a cada 1 s, se o personagem local
+    /// já foi registrado por completo (CoopHandler.IsPlayerFullyRegistered no host). Nunca libera
+    /// sem a confirmação e nunca lança: aos 60 s só avisa e continua esperando (PA-01-01 — as
+    /// outras esperas de carga deste controller também não têm timeout).
+    /// </summary>
+    private async Task WaitForHostRegistration(FikaClient client)
+    {
+        if (FikaBackendUtils.IsSpectator)
+        {
+            return;
+        }
+
+        // ref: CR-01-01 — não deveria acontecer (_localPlayer é definido em CoopGame.CreateLocalPlayer,
+        // antes daqui), mas se acontecer a barreira não pode ser pulada em silêncio.
+        if (_localPlayer == null)
+        {
+            Logger.LogError("[Item029] _localPlayer nulo — barreira de registro pulada.");
+            return;
+        }
+
+        var netId = _localPlayer.NetId;
+        var query = new PlayerRegistrationPacket { NetId = netId };
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var nextQueryAt = 0f;
+        var nextLogAt = 5f;
+        var nextAlarmAt = HostRegistrationAlarmSeconds;
+
+        while (!client.IsRegistrationConfirmed(netId))
+        {
+            var elapsed = (float)stopwatch.Elapsed.TotalSeconds;
+
+            // ref: PA-01-01 — sem exceção e sem liberar: avisa e continua esperando.
+            if (elapsed >= nextAlarmAt)
+            {
+                Logger.LogError($"[Item029] Host ainda não confirmou o registro do netId {netId} após {elapsed:F0}s — continuando a esperar.");
+                NotificationManagerClass.DisplayWarningNotification("O host ainda não confirmou a sua entrada na partida. Aguardando... (se não resolver, saia e entre de novo)");
+                nextAlarmAt += HostRegistrationAlarmRepeatSeconds;
+            }
+
+            if (elapsed >= nextQueryAt)
+            {
+                client.SendData(ref query, DeliveryMethod.ReliableOrdered);
+                nextQueryAt = elapsed + HostRegistrationQueryIntervalSeconds;
+            }
+
+            if (elapsed >= nextLogAt)
+            {
+                Logger.LogWarning($"[Item029] Aguardando o host registrar o netId {netId} há {elapsed:F0}s...");
+                nextLogAt += 5f;
+            }
+
+            _abstractGame.SetMatchmakerStatus(LocaleUtils.UI_FINISHING_RAID_INIT.Localized(), Math.Min(elapsed / HostRegistrationAlarmSeconds, 1f));
+            await Task.Delay(HostRegistrationCheckDelayMs);
+        }
+
+        Logger.LogInfo($"[Item029] Host confirmou o registro do netId {netId} após {stopwatch.Elapsed.TotalSeconds:F1}s.");
     }
 
     public override async Task GenerateWeathers()

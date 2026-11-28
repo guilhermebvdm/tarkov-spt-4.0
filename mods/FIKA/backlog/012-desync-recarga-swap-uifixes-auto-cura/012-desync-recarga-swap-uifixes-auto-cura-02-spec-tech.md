@@ -1,7 +1,7 @@
 # 012 — Desync de Recarga Rápida (Swap UIFixes) e Auto-Cura de Slots de Inventário · Especificação Técnica
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Status:** 🟢 Concluído (Retroativo v2.4.2)  
 **Data:** 2026-09-15  
 

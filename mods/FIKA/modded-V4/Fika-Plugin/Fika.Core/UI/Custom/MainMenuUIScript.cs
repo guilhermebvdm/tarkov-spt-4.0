@@ -292,6 +292,17 @@ public class MainMenuUIScript : MonoBehaviour
                             return;
                         }
 
+                        // ref: item 010 Fix 01 — voltar à MESMA raid por esta lista precisa seguir
+                        // como reconexão, igual ao MatchMaker (MatchMakerUIScript.JoinMatch usa
+                        // localPlayerInRaid como `reconnect`). Antes, este caminho sempre entrava como
+                        // invasão nova: spawn novo, personagem antigo puxado pro ponto de spawn no
+                        // host e inventário do host (estado de antes da queda) divergente do cliente.
+                        var isReconnect = IsLocalProfileInMatch(information.MatchId, location, information.Side);
+                        if (isReconnect)
+                        {
+                            FikaGlobals.LogInfo($"[Item010-Fix01] Perfil local já está na raid {information.MatchId} — entrando como reconexão.");
+                        }
+
                         var tarkovAppTraverse = Traverse.Create(tarkovApplication);
                         var mmc = tarkovAppTraverse.Field<MainMenuControllerClass>("mainMenuControllerClass").Value;
 
@@ -326,7 +337,7 @@ public class MainMenuUIScript : MonoBehaviour
                         {
                             FikaGlobals.LogInfo("Attempting to connect to host session...");
                             var knockMessage = FikaBackendUtils.ServerGuid.ToString();
-                            var success = await pingingClient.AttemptToPingHost(knockMessage, false);
+                            var success = await pingingClient.AttemptToPingHost(knockMessage, isReconnect);
 
                             if (!success)
                             {
@@ -352,6 +363,11 @@ public class MainMenuUIScript : MonoBehaviour
                         {
                             FikaBackendUtils.GroupId = result.ServerId;
                             FikaBackendUtils.ClientType = EClientType.Client;
+                            // ref: item 010 Fix 01 — só depois do RaidJoin aceito: num caminho de falha
+                            // acima a flag não fica ligada pra uma próxima raid.
+                            FikaBackendUtils.IsReconnect = isReconnect;
+                            // ref: item 025 Fix 01 — invasão = raid já começou e o perfil não estava nela.
+                            FikaBackendUtils.IsInvasion = information.Started && !isReconnect;
 
                             AddPlayerRequest data = new(FikaBackendUtils.GroupId, FikaBackendUtils.Profile.Id, FikaBackendUtils.IsSpectator);
                             FikaRequestHandler.UpdateAddPlayer(data);
@@ -417,6 +433,47 @@ public class MainMenuUIScript : MonoBehaviour
             newPlayer.SetActive(true);
             _players.Add(newPlayer);
         }
+    }
+
+    /// <summary>
+    /// ref: item 010 Fix 01 — true se o perfil local já está registrado nessa partida no servidor
+    /// (mesmo dado que o MatchMaker usa pra decidir reconexão: LobbyEntry.Players, preenchido em
+    /// FikaServer LocationController.HandleGetRaids). Em caso de erro, cai em "não" (invasão), o
+    /// comportamento anterior.
+    /// </summary>
+    private static bool IsLocalProfileInMatch(string matchId, LocationSettingsClass.Location location, ESideType side)
+    {
+        try
+        {
+            var query = new RaidSettings
+            {
+                Side = side,
+                SelectedLocation = location,
+                RaidMode = ERaidMode.Local,
+                IsPveOffline = true
+            };
+
+            var matches = FikaRequestHandler.LocationRaids(query);
+            if (matches == null)
+            {
+                return false;
+            }
+
+            var profileId = FikaBackendUtils.Profile.ProfileId;
+            foreach (var entry in matches)
+            {
+                if (entry.ServerId == matchId)
+                {
+                    return entry.Players != null && entry.Players.ContainsKey(profileId);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError($"[Item010-Fix01] Falha ao consultar as partidas pra detectar reconexão: {ex.Message}");
+        }
+
+        return false;
     }
 
     private bool ScavBlocked(ISession session, out double remainingMinutes)

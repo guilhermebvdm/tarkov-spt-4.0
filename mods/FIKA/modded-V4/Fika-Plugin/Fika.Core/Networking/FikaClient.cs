@@ -127,6 +127,9 @@ public sealed partial class FikaClient : MonoBehaviour, INetEventListener, IFika
     private FikaChatUIScript _fikaChat;
     private string _myProfileId;
     private Queue<BaseInventoryOperationClass> _inventoryOperations;
+    // ref: item 029 — campo de instância: o FikaClient é recriado a cada raid
+    // (NetManagerUtils.CreateNetManager), então não vaza confirmação entre raids.
+    private int _confirmedRegistrationNetId = -1;
     private List<int> _missingIds;
     private GenericPacket _genericPacket;
     private DateTime _startTime;
@@ -258,6 +261,7 @@ public sealed partial class FikaClient : MonoBehaviour, INetEventListener, IFika
         RegisterCustomType(FikaSerializationExtensions.PutLootSyncStruct, FikaSerializationExtensions.GetLootSyncStruct);
 
         RegisterPacket<InformationPacket>(OnInformationPacketReceived);
+        RegisterPacket<PlayerRegistrationPacket>(OnPlayerRegistrationPacketReceived);
         RegisterPacket<TextMessagePacket>(OnTextMessagePacketReceived);
         RegisterPacket<QuestConditionPacket>(OnQuestConditionPacketReceived);
         RegisterPacket<QuestItemPacket>(OnQuestItemPacketReceived);

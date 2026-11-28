@@ -4,11 +4,11 @@
 **Spec funcional:** [014-invasor-nao-vira-inimigo-bots-01-spec.md](014-invasor-nao-vira-inimigo-bots-01-spec.md)
 **Criado:** 2026-09-24
 
-> Fonte primária: `references/eft-decompiled/Assembly-CSharp/` pra confirmar o mecanismo vanilla da corrida, e código do próprio FIKA (`mods/FIKA/modded-V2/`) pra localizar o ponto de patch — este item não patcheia o Assembly do EFT (o alvo real, `BotsGroup.AddEnemy`, é vanilla profundo e usado em todo o jogo; patchá-lo é fora de escopo e mais arriscado). A correção é uma **guarda defensiva antes da chamada existente**, dentro do código já nosso do FIKA.
+> Fonte primária: `references/eft-decompiled/Assembly-CSharp/` pra confirmar o mecanismo vanilla da corrida, e código do próprio FIKA (`mods/FIKA/modded-V2-instavel/`) pra localizar o ponto de patch — este item não patcheia o Assembly do EFT (o alvo real, `BotsGroup.AddEnemy`, é vanilla profundo e usado em todo o jogo; patchá-lo é fora de escopo e mais arriscado). A correção é uma **guarda defensiva antes da chamada existente**, dentro do código já nosso do FIKA.
 
 ## 1. Estratégia
 
-Sem patch Harmony novo — **modificação direta** de `CoopHandler.AddClientToBotEnemies` (`mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs:534-572`), a coroutine que já existe e já é responsável por registrar um jogador recém-chegado como inimigo possível de cada grupo de bots.
+Sem patch Harmony novo — **modificação direta** de `CoopHandler.AddClientToBotEnemies` (`mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs:534-572`), a coroutine que já existe e já é responsável por registrar um jogador recém-chegado como inimigo possível de cada grupo de bots.
 
 **Causa raiz confirmada no Assembly (vanilla, não é bug nosso nem do SAIN):**
 
@@ -26,10 +26,10 @@ Sem patch Harmony novo — **modificação direta** de `CoopHandler.AddClientToB
 
 **Caminho do FIKA que dispara o registro (o que já existe, sem checar essa pré-condição):**
 
-- `CoopHandler.SpawnPlayer` ([`CoopHandler.cs:346-368`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L346-L368) — só no host, `FikaBackendUtils.IsServer`) chama `StartCoroutine(AddClientToBotEnemies(botController, otherPlayer))` (linha 357) logo depois de `otherPlayer` ser criado por `SpawnObservedPlayer` (linha 338).
-- `AddClientToBotEnemies` ([`CoopHandler.cs:534-572`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L534-L572)) espera a raid estar rodando e o `BotSpawner` existir (linhas 538-546 — ambos já satisfeitos numa invasão de raid em andamento, então passam direto sem `yield`), e então chama `botController.AddActivePLayer(playerToAdd)` (linha 551) **sem checar em nenhum momento se o jogador já está registrado como vivo no `GameWorld`** — essa é exatamente a pré-condição que falta.
+- `CoopHandler.SpawnPlayer` ([`CoopHandler.cs:346-368`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L346-L368) — só no host, `FikaBackendUtils.IsServer`) chama `StartCoroutine(AddClientToBotEnemies(botController, otherPlayer))` (linha 357) logo depois de `otherPlayer` ser criado por `SpawnObservedPlayer` (linha 338).
+- `AddClientToBotEnemies` ([`CoopHandler.cs:534-572`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L534-L572)) espera a raid estar rodando e o `BotSpawner` existir (linhas 538-546 — ambos já satisfeitos numa invasão de raid em andamento, então passam direto sem `yield`), e então chama `botController.AddActivePLayer(playerToAdd)` (linha 551) **sem checar em nenhum momento se o jogador já está registrado como vivo no `GameWorld`** — essa é exatamente a pré-condição que falta.
 - `BotsController.AddActivePLayer(Player player)` ([`BotsController.cs:680-686`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/BotsController.cs#L680-L686)) repassa pra `BotSpawner_1.AddPlayer(player)` (linha 684), que internamente itera todos os `BotsGroup` já existentes chamando `AddEnemy`/`AddNeutral` (confirmado por investigação nesta sessão, sem link de código próprio pois `BotSpawner`/`GClass575` ficam fora do escopo direto deste patch).
-- A verificação que o FIKA já faz depois ([`CoopHandler.cs:553-572`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L553-L572)) confere se o jogador está na lista geral do `BotSpawner` (`GetPlayer(i) == playerToAdd`) — **não** confere se cada `BotsGroup` individualmente conseguiu adicioná-lo como inimigo (`BotsGroup.Enemies`, um dicionário interno diferente). Por isso a falha em `BotsGroup.AddEnemy` nunca aparece nesse log, nem como sucesso nem como erro.
+- A verificação que o FIKA já faz depois ([`CoopHandler.cs:553-572`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L553-L572)) confere se o jogador está na lista geral do `BotSpawner` (`GetPlayer(i) == playerToAdd`) — **não** confere se cada `BotsGroup` individualmente conseguiu adicioná-lo como inimigo (`BotsGroup.Enemies`, um dicionário interno diferente). Por isso a falha em `BotsGroup.AddEnemy` nunca aparece nesse log, nem como sucesso nem como erro.
 
 **Correção:** adicionar uma nova espera, **antes** da chamada a `AddActivePLayer`, checando `Singleton<GameWorld>.Instance.GetAlivePlayerByProfileID(playerToAdd.ProfileId) != null` — bloqueado até confirmar, com um teto de tentativas (a spec funcional exige limite, não espera indefinida). Isso resolve a corrida na origem, sem precisar patchear `BotsGroup.AddEnemy` (vanilla, usado em todo o jogo, alto risco).
 
@@ -41,7 +41,7 @@ Sem patch Harmony novo — **modificação direta** de `CoopHandler.AddClientToB
 
 | Alvo | Tipo | Motivo |
 |---|---|---|
-| [`CoopHandler.cs:534-572`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L534-L572) (`AddClientToBotEnemies`) | Modificação direta | Adiciona espera com teto por `GetAlivePlayerByProfileID != null` antes de `AddActivePLayer`. |
+| [`CoopHandler.cs:534-572`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L534-L572) (`AddClientToBotEnemies`) | Modificação direta | Adiciona espera com teto por `GetAlivePlayerByProfileID != null` antes de `AddActivePLayer`. |
 
 Referências ao Assembly do EFT usadas pra confirmar a causa raiz (não são pontos de patch): `BotsGroup.cs:634-715`, `GameWorld.cs:1238-1245`, `GameWorld.cs:2260-2278`, `BotsController.cs:122`, `:680-686` (ver §1).
 
@@ -152,7 +152,7 @@ Cenário C (falha real, não é só corrida -- ex.: algo mais está quebrado):
 
 ## 7. Riscos e dependências
 
-- **Coroutine e fim de raid:** `AddClientToBotEnemies` já é iniciada via `StartCoroutine` diretamente em `CoopHandler` ([`CoopHandler.cs:357`](../../modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L357)), sem `MonoBehaviour` alvo explícito diferente — ou seja, já roda sob o ciclo de vida do próprio `CoopHandler`. Unity para automaticamente todas as coroutines de um `MonoBehaviour` quando ele é destruído/desabilitado; como `CoopHandler` é raid-scoped, uma tentativa pendente (incluindo a nova espera adicionada aqui) já é descartada corretamente no fim de raid **sem precisar de código adicional** — resolve o corner case "raid termina com tentativa de registro ainda pendente" da spec funcional por construção do próprio Unity, não por uma correção nova.
+- **Coroutine e fim de raid:** `AddClientToBotEnemies` já é iniciada via `StartCoroutine` diretamente em `CoopHandler` ([`CoopHandler.cs:357`](../../modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs#L357)), sem `MonoBehaviour` alvo explícito diferente — ou seja, já roda sob o ciclo de vida do próprio `CoopHandler`. Unity para automaticamente todas as coroutines de um `MonoBehaviour` quando ele é destruído/desabilitado; como `CoopHandler` é raid-scoped, uma tentativa pendente (incluindo a nova espera adicionada aqui) já é descartada corretamente no fim de raid **sem precisar de código adicional** — resolve o corner case "raid termina com tentativa de registro ainda pendente" da spec funcional por construção do próprio Unity, não por uma correção nova.
 - **`BotsGroup.AddEnemy` tem outros motivos legítimos de rejeição** (`USE_ADD_TO_ENEMY_VALIDATION`/`VALID_REASONS_TO_ADD_ENEMY`, `REACT_ADD_DRUNK_ENEMY`, lógica de boss em `BotsGroup.cs:664-681`) que **não são a corrida corrigida aqui** — este item não tenta contornar essas rejeições, só a específica de "jogador ainda não vivo no instante exato". Se um bot legitimamente rejeitar o jogador por outro motivo do jogo, esse comportamento permanece inalterado.
 - **Item 010 (Join in Progress):** cenário onde essa corrida fica exposta com mais probabilidade (mais passos assíncronos até o jogador estar pronto). Nenhuma mudança de código no item 010; só o cenário de teste principal.
 - **`fika-packet-desync-prevention-plan.md`:** não aplicável diretamente — esta correção não envolve serialização de pacote nem `_dataWriter` compartilhado, só uma espera local antes de uma chamada síncrona já existente.
@@ -163,7 +163,7 @@ Cenário C (falha real, não é só corrida -- ex.: algo mais está quebrado):
 - [x] Adicionar a nova espera com teto em `AddClientToBotEnemies` (`CoopHandler.cs`), logo após o guard existente de `BotSpawner == null` e antes de `AddActivePLayer`, conforme stub §5.
 - [ ] Confirmar que o cenário de entrada normal (não-invasão) não introduz nenhuma espera perceptível (0 iterações, já que `GetAlivePlayerByProfileID` já deve estar resolvido nesse fluxo).
 - [x] Bump de versão (patch) em `FikaPlugin.cs` e `Fika.Core.csproj` — 2.4.5 → 2.4.6.
-- [ ] Build Release (0 erros) isolado no fork `modded-V2` — pendente `/compile-mod`.
+- [ ] Build Release (0 erros) isolado no fork `modded-V2-instavel` — pendente `/compile-mod`.
 - [ ] Validar em raid real: invadir uma raid em andamento via headless (cenário original do bug) e confirmar que os bots já ativos passam a reagir ao jogador invasor.
 - [ ] Validar em raid real: entrada normal no início da raid continua funcionando sem regressão perceptível de timing.
 - [ ] Validar em raid real: vários jogadores invadindo quase ao mesmo tempo (corner case da spec funcional) — cada um registrado corretamente.

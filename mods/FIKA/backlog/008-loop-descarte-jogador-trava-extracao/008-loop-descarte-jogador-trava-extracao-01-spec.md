@@ -1,4 +1,5 @@
 # 008 — Falha ao descartar um jogador no fim da raid trava extração de todos
+> **Nota 2026-11-17:** o fork `modded-V4-teste-sync` citado neste documento foi migrado inteiro para `modded-V4/` (Fika.Core 2.10.6) e pode ser apagado. Onde o texto diz `modded-V4-teste-sync`, leia `modded-V4`; frases como "não aplicado no `modded-V4`" descrevem o estado da época.
 
 **Mod:** FIKA
 **Status:** Backlog
@@ -37,6 +38,7 @@ No fim da raid, `CoopGame.Stop()` itera todos os jogadores da sala (menos o pró
 - [ ] Múltiplos jogadores falhando o `Dispose()` na mesma raid (não só um) — cada falha deve ser logada individualmente, sem que a primeira suprima o log das seguintes.
 - [ ] `AssetPoolObject.ReturnToPool` falhando separadamente de `player.Dispose()` (ex: `Dispose()` funciona mas o retorno ao pool falha) — confirmar que o tratamento cobre os dois pontos do `try`, não só o primeiro.
 - [ ] Transição de mapa (`FikaBackendUtils.IsTransit`) — o `Destroy(CoopHandler)` já é condicionado a `!IsTransit` (linha 806-809); confirmar que isolar a falha do loop não muda esse comportamento condicional existente.
+- [ ] **`StopFromCancel` (saída antes de a raid começar)** — o laço equivalente (`original/.../CoopGame.cs:973-982`; `modded-V4-teste-sync/.../CoopGame.cs:991`) chama `player.Dispose()` **sem nenhum `try/catch`**: uma exceção ali também aborta o resto da saída. Achado na reanálise do Cortex (2026-11-06, F02); incluir no mesmo conserto.
 - [ ] Falha ocorre no **último** jogador da lista vs. no **primeiro** — não deve haver diferença de comportamento; todo o restante de `Stop()` deve rodar em ambos os casos.
 
 ## Fora de escopo
@@ -56,3 +58,4 @@ No fim da raid, `CoopGame.Stop()` itera todos os jogadores da sala (menos o pró
 | Data | Evento |
 |---|---|
 | 2026-09-11 | Item criado via `/add-backlog-item`, a partir de bug relatado em raid real (extração travada em tela preta para toda a sala) — causa imediata é um `throw;` em `CoopGame.Stop()` (código original do FIKA) que aborta o teardown inteiro da raid quando o `Dispose()` de um único jogador falha |
+| 2026-11-06 | Reconfirmado na reanálise do TRL-Cortex (bloco F02): o `throw;` segue no `modded-V4-teste-sync` 2.10.6 (`CoopGame.cs:808`), e o laço do `StopFromCancel` não tem `try/catch` (corner case acrescentado). Ver também o item 034. |

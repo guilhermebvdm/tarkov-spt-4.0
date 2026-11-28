@@ -114,8 +114,13 @@ public class HeadlessRequesterWebSocket
 
         var tarkovApplication = (TarkovApplication)Singleton<ClientApplication<ISession>>.Instance;
 
+        // ref: item 010 — o requester precisa mandar a senha que digitou, senão o GetHost
+        // (CR-02-01) rejeita a entrada na própria raid protegida.
+        var password = FikaBackendUtils.HeadlessRequesterPassword;
+        FikaBackendUtils.HeadlessRequesterPassword = null;
+
         var success = await MatchMakerUIScript.JoinMatch(tarkovApplication.Session.Profile.Id, data.MatchId,
-            null, false);
+            null, false, password);
 
         if (success)
         {

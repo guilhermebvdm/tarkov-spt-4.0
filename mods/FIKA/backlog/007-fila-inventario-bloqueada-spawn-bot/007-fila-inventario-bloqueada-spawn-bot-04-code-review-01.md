@@ -1,7 +1,7 @@
 # 007 — ACK de Operação de Inventário Bloqueado por Spawn de Bots · Code Review 01
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Funcional:** [007-fila-inventario-bloqueada-spawn-bot-01-spec.md](007-fila-inventario-bloqueada-spawn-bot-01-spec.md)  
 **Spec Técnica:** [007-fila-inventario-bloqueada-spawn-bot-02-spec-tech.md](007-fila-inventario-bloqueada-spawn-bot-02-spec-tech.md)  
 **Review Técnica:** [007-fila-inventario-bloqueada-spawn-bot-03-spec-tech-review-01.md](007-fila-inventario-bloqueada-spawn-bot-03-spec-tech-review-01.md)  
@@ -12,7 +12,7 @@
 
 ## 1. Escopo das Alterações Analisadas
 
-Foram auditados os seguintes arquivos modificados em `mods/FIKA/modded-V2/`:
+Foram auditados os seguintes arquivos modificados em `mods/FIKA/modded-V2-instavel/`:
 1. `Fika.Core/Networking/NetworkUtils.cs`: adição da classe utilitária `NetworkChannels` e método de roteamento `GetChannelForSubPacket`.
 2. `Fika.Core/Networking/FikaClient.cs`: adição de sobrecarga de `SendNetReusable` recebendo `byte channelNumber` e roteamento automático em `SendGenericPacket`.
 3. `Fika.Core/Networking/FikaServer.cs`: adição de sobrecargas de `SendNetReusable` e `SendNetReusableToPeer` recebendo `byte channelNumber` e roteamento em `SendGenericPacket` e `SendGenericPacketToPeer`.

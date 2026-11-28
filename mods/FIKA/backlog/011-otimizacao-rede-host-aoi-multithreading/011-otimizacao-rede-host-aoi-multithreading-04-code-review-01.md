@@ -1,7 +1,7 @@
 # 011 — Otimização de Rede do Host (AoI Culling & Multithreading) · Code Review 01
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Técnica:** [011-otimizacao-rede-host-aoi-multithreading-02-spec-tech.md](011-otimizacao-rede-host-aoi-multithreading-02-spec-tech.md)  
 **Review Técnica:** [011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md](011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md)  
 **Data da Code Review:** 2026-09-15  
@@ -10,7 +10,7 @@
 
 ## 1. Resumo da Análise de Código
 
-A revisão estrita de código inspecionou os arquivos modificados no fork `mods/FIKA/modded-V2/`:
+A revisão estrita de código inspecionou os arquivos modificados no fork `mods/FIKA/modded-V2-instavel/`:
 1. `BotStateManager.cs`
 2. `FikaServer.cs`
 3. `BotPacketSender.cs`

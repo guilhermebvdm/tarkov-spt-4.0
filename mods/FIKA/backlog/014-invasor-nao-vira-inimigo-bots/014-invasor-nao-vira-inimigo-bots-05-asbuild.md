@@ -12,9 +12,9 @@
 
 | Ação | Path | Resumo |
 | --- | --- | --- |
-| MODIFICADO | `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs` | `AddClientToBotEnemies` ganha uma espera (teto de 5s reais, `Time.time`) checando `GameWorld.GetAlivePlayerByProfileID` antes de chamar `AddActivePLayer` — fecha a corrida com `BotsGroup.AddEnemy` (vanilla) que falhava silenciosamente. Loga erro visível se o teto esgotar. |
-| MODIFICADO | `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/FikaPlugin.cs` | Bump de versão `FikaVersion` 2.4.5 → 2.4.6 (patch, fix de bug). |
-| MODIFICADO | `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Fika.Core.csproj` | `<Version>` acompanha o bump acima (2.4.6). |
+| MODIFICADO | `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Main/Components/CoopHandler.cs` | `AddClientToBotEnemies` ganha uma espera (teto de 5s reais, `Time.time`) checando `GameWorld.GetAlivePlayerByProfileID` antes de chamar `AddActivePLayer` — fecha a corrida com `BotsGroup.AddEnemy` (vanilla) que falhava silenciosamente. Loga erro visível se o teto esgotar. |
+| MODIFICADO | `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/FikaPlugin.cs` | Bump de versão `FikaVersion` 2.4.5 → 2.4.6 (patch, fix de bug). |
+| MODIFICADO | `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Fika.Core.csproj` | `<Version>` acompanha o bump acima (2.4.6). |
 
 ## PA-NN-MM resolvidos durante o build
 
@@ -36,5 +36,5 @@
 
 | Data | Evento |
 | --- | --- |
-| 2026-09-24 | Build concluído via `/code-mod` — `Fika.Core` v2.4.6 (fork `modded-V2`) |
+| 2026-09-24 | Build concluído via `/code-mod` — `Fika.Core` v2.4.6 (fork `modded-V2-instavel`) |
 | 2026-09-24 | Aplicação de 1 achado de code-review 01 via `/apply-code-review` — ID: CR-01-01 |

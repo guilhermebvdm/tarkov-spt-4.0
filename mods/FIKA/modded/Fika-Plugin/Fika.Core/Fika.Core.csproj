@@ -3,7 +3,7 @@
 	<Import Project="..\Build.props" />
 
 	<PropertyGroup>
-		<Version>2.3.21</Version>
+		<Version>2.3.31</Version>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<Nullable>disable</Nullable>
 		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

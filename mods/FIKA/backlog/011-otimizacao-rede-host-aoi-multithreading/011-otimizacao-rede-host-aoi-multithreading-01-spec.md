@@ -1,7 +1,7 @@
 # 011 — Otimização de Rede do Host (Área de Interesse AoI Culling & Multithreading de Sockets)
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Status:** Em Validação  
 **Criado:** 2026-09-15  
 

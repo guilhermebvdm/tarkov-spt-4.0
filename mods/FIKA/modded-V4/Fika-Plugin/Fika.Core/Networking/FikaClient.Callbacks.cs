@@ -37,6 +37,30 @@ public sealed partial class FikaClient
         MyPlayer.HandleCallbackResponse(packet.CallbackId, packet.Error);
     }
 
+    // ref: item 029 — resposta do host à pergunta da barreira de registro.
+    private void OnPlayerRegistrationPacketReceived(PlayerRegistrationPacket packet)
+    {
+        try
+        {
+            if (packet.Valid && packet.IsRegistered)
+            {
+                _confirmedRegistrationNetId = packet.NetId;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"OnPlayerRegistrationPacketReceived: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// ref: item 029 — true quando o host já confirmou o registro completo deste netId.
+    /// </summary>
+    internal bool IsRegistrationConfirmed(int netId)
+    {
+        return _confirmedRegistrationNetId == netId;
+    }
+
     private void OnClearSnapshotterPacketReceived(ClearSnapshotterPacket packet)
     {
         if (_coopHandler.Players.TryGetValue(packet.NetId, out var player) && player is ObservedPlayer observedPlayer)

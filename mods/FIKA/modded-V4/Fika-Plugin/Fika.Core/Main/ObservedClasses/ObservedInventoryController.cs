@@ -1,5 +1,7 @@
 ﻿// © 2026 Lacyway All Rights Reserved
 
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -20,6 +22,15 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
 
     private readonly IPlayerSearchController _searchController;
     private readonly FikaPlayer _fikaPlayer;
+
+    // ref: item 030 Fix 01 — uma troca de carregador na arma em mãos (InsertMagOperation /
+    // PullOutMagOperation) dura ~2–3 s; acima disto a operação é considerada presa.
+    private const float StuckMagazineHandsOperationSeconds = 8f;
+
+    private sealed class HandsOperationWatch
+    {
+        public bool Completed;
+    }
 
     public override bool HasDiscardLimits
     {
@@ -385,7 +396,41 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
             // ex. carregador, num reload/swap) precisa ser registrado diretamente, sem Harmony.
             InOutHandsProcessTimestampPatch.SetPendingMovedItem(item);
             RaiseInOutProcessEvents(new GEventArgs17(handler.player_0.HandsController.Item, CommandStatus.Begin, this));
-            handler.player_0.HandsController.Execute(operation, handler.method_1);
+
+            // ref: item 030 Fix 01 — o callback só é chamado quando a operação de mãos termina.
+            // Numa troca de carregador ela é animada (InsertMagOperation, Assembly-CSharp/EFT/Player.cs:6209)
+            // e só termina por evento de animação, que no personagem observado pode nunca chegar:
+            // sem o callback o host nunca responde ao dono e a arma dele trava. Vigia e força o fim.
+            var watch = new HandsOperationWatch();
+            var handsController = handler.player_0.HandsController;
+            handsController.Execute(operation, result =>
+            {
+                // ref: item 030 Fix 02 — o FastForward da InsertMagOperation chama method_5 duas vezes
+                // (OnMagInsertedToWeapon e OnAddAmmoInChamber); a segunda completava de novo a tarefa
+                // já concluída (InvalidOperationException em TaskCompletionSource.SetResult). Só a primeira conta.
+                if (watch.Completed)
+                {
+                    return;
+                }
+                watch.Completed = true;
+                handler.method_1(result);
+            });
+
+            if (!watch.Completed && handsController is Player.FirearmController firearmController && IsMagazineOperation(operation))
+            {
+                // ref: item 030 Fix 02 — no personagem observado a troca de carregador pelo inventário
+                // (InsertMagOperation/PullOutMagOperation) NUNCA termina sozinha: 18 de 18 casos medidos pelo
+                // Fix 01 (raid 9YNL7Q), com 2–19 m de distância e inventário aberto ou fechado. Esperar só
+                // deixava o inventário do dono "sendo modificado" e fazia o host recusar outras ações dele
+                // (ex.: trocar de arma). Termina na hora com os mesmos passos que a animação faria.
+                FinishObservedMagazineOperationNow(firearmController, operation);
+
+                if (!watch.Completed)
+                {
+                    // ref: item 030 Fix 01 — rede de segurança se o término imediato não concluir.
+                    _fikaPlayer.StartCoroutine(ForceFinishStuckMagazineOperation(watch, handsController, operation));
+                }
+            }
             return;
         }
 
@@ -396,6 +441,101 @@ public sealed class ObservedInventoryController : Player.PlayerInventoryControll
         }
 
         handler.callback.Succeed();
+    }
+
+    // ref: item 030 Fix 01 — só carregador entrando/saindo da arma (caso comprovado pelos logs).
+    // Encher carregador ou escopeta bala a bala pode legitimamente demorar e não entra aqui.
+    private static bool IsMagazineOperation(GInterface438 operation)
+    {
+        if (operation is GInterface443 first && first.Item1 is MagazineItemClass)
+        {
+            return true;
+        }
+
+        return operation is GInterface444 second && second.Item2 is MagazineItemClass;
+    }
+
+    // ref: item 030 Fix 02 — termina na hora a troca de carregador recém-iniciada no observado.
+    private void FinishObservedMagazineOperationNow(Player.FirearmController firearmController, GInterface438 operation)
+    {
+        var currentOperation = firearmController.CurrentOperation;
+        if (currentOperation == null || currentOperation.State == Player.EOperationState.Finished)
+        {
+            return;
+        }
+
+        try
+        {
+            currentOperation.FastForward();
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError($"[Item030-Fix02] Término imediato da troca de carregador falhou em {_fikaPlayer.Profile?.GetCorrectedNickname()} " +
+                $"(etapa {currentOperation.GetType().Name}, operação {operation.GetType().Name}): {ex.Message}");
+        }
+    }
+
+    // ref: item 030 Fix 01 — FastForward executa os passos que a animação faria
+    // (OnMagAppeared/OnMagInsertedToWeapon/OnAddAmmoInChamber → Succeed, Player.cs:6209+) e termina
+    // a operação com sucesso; é o mesmo recurso que ObservedFirearmController.OnPlayerDead usa.
+    private IEnumerator ForceFinishStuckMagazineOperation(HandsOperationWatch watch, object handsController, GInterface438 operation)
+    {
+        var startTime = Time.time;
+        yield return new WaitForSeconds(StuckMagazineHandsOperationSeconds);
+
+        if (watch.Completed || _fikaPlayer == null || !ReferenceEquals(_fikaPlayer.HandsController, handsController))
+        {
+            yield break;
+        }
+
+        if (handsController is not Player.FirearmController firearmController)
+        {
+            yield break;
+        }
+
+        var currentOperation = firearmController.CurrentOperation;
+        if (currentOperation == null || currentOperation.State == Player.EOperationState.Finished)
+        {
+            yield break;
+        }
+
+        // Diagnóstico: por que a animação não terminou sozinha neste personagem observado.
+        var distance = -1f;
+        try
+        {
+            var camera = CameraClass.Instance?.Camera;
+            if (camera != null)
+            {
+                distance = Vector3.Distance(camera.transform.position, _fikaPlayer.Position);
+            }
+        }
+        catch (Exception)
+        {
+            // só diagnóstico
+        }
+
+        FikaGlobals.LogWarning($"[Item030-Fix01] Troca de carregador presa em {_fikaPlayer.Profile?.GetCorrectedNickname()} há {Time.time - startTime:F1}s — forçando o fim. " +
+            $"Etapa: {currentOperation.GetType().Name} ({currentOperation.State}); operação: {operation.GetType().Name}; " +
+            $"inventário aberto: {_fikaPlayer.IsInventoryOpened}; distância da câmera: {distance:F0}m; ativo: {_fikaPlayer.enabled}; " +
+            $"vivo: {_fikaPlayer.HealthController?.IsAlive}.");
+
+        try
+        {
+            currentOperation.FastForward();
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError($"[Item030-Fix01] FastForward falhou: {ex}");
+        }
+
+        if (watch.Completed)
+        {
+            FikaGlobals.LogInfo($"[Item030-Fix01] Troca de carregador concluída após o FastForward ({_fikaPlayer.Profile?.GetCorrectedNickname()}).");
+        }
+        else
+        {
+            FikaGlobals.LogError($"[Item030-Fix01] Troca de carregador continua sem concluir após o FastForward ({_fikaPlayer.Profile?.GetCorrectedNickname()}); etapa atual: {firearmController.CurrentOperation?.GetType().Name}.");
+        }
     }
 
     public override void GetTraderServicesDataFromServer(string traderId)

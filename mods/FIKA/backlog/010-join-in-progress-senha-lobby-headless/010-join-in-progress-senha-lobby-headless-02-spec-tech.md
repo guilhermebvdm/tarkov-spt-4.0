@@ -1,7 +1,7 @@
 # 010 — Conexão em Raid em Andamento (Join In Progress / Invasão) e Sistema de Senha Opcional (Host & Headless) · Spec Técnica
 
 **Mod:** FIKA  
-**Target:** `mods/FIKA/modded-V2/`  
+**Target:** `mods/FIKA/modded-V2-instavel/`  
 **Spec funcional:** [010-join-in-progress-senha-lobby-headless-01-spec.md](010-join-in-progress-senha-lobby-headless-01-spec.md)  
 **Criado:** 2026-09-13  
 
@@ -34,7 +34,7 @@ graph TD
 ```
 
 ### 1.1. Campo de Senha na Janela "CONFIGURAÇÕES DE SESSÃO" (`DediSelection`)
-A janela `_fikaMatchMakerUi.DediSelection` ([`MatchMakerUIScript.cs:211`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L211)) é o local nativo onde o anfitrião configura a sessão:
+A janela `_fikaMatchMakerUi.DediSelection` ([`MatchMakerUIScript.cs:211`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L211)) é o local nativo onde o anfitrião configura a sessão:
 - Contém:
   - Título: **"CONFIGURAÇÕES DE SESSÃO"**
   - Botão fechar: `CloseButton` com `X` vermelho no canto superior direito.
@@ -53,8 +53,8 @@ Para os jogadores que vão conectar-se a uma partida existente (pré-raid ou rai
   - Campo central com `TMP_InputField` (com caracteres mascarados para senha).
   - Botão inferior largo: **"ENTRAR"** (pré-raid) ou **"INVADIR"** (raid em andamento).
 - **Dois Pontos de Chamada:**
-  1. **Tela de Incursões / MatchMaker:** Ao clicar no botão de entrar de um servidor listado ([`MatchMakerUIScript.cs:525`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L525)).
-  2. **Menu Principal / Lista de Jogadores Online:** Ao clicar no botão "Entrar" de um jogador na lista de online players ([`MainMenuUIScript.cs:240`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240)).
+  1. **Tela de Incursões / MatchMaker:** Ao clicar no botão de entrar de um servidor listado ([`MatchMakerUIScript.cs:525`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L525)).
+  2. **Menu Principal / Lista de Jogadores Online:** Ao clicar no botão "Entrar" de um jogador na lista de online players ([`MainMenuUIScript.cs:240`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240)).
 
 ---
 
@@ -62,18 +62,18 @@ Para os jogadores que vão conectar-se a uma partida existente (pré-raid ou rai
 
 | Alvo | Tipo | Arquivo | Motivo |
 |---|---|---|---|
-| [`MatchMakerUIScript.cs:211-340`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L211) | UI Client | `Fika.Core` | Adicionar campo de senha na janela "CONFIGURAÇÕES DE SESSÃO" (`DediSelection`). |
-| [`MatchMakerUIScript.cs:521-660`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L521) | UI Client | `Fika.Core` | Habilitar botão "Invadir Raid" e abrir modal estilo "Configurações de Sessão" ao clicar. |
-| [`MainMenuUIScript.cs:240-320`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240) | UI Client | `Fika.Core` | Abrir modal estilo "Configurações de Sessão" ao clicar em entrar pela lista de jogadores online. |
-| [`FikaServer.cs:815-860`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L815) | Rede Client/Host | `Fika.Core` | Pinger UDP e `OnConnectionRequest`: autorizar invasão em raids ativas. |
-| [`StartHeadlessRequest.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/Networking/Models/Headless/StartHeadlessRequest.cs#L10) | DTO Client | `Fika.Core` | Adicionar campo opcional `public string? Password`. |
-| [`FikaHeadlessPlugin.cs:454-520`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs#L454) | Executável | `Fika.Headless` | `BeginFikaStartRaid`: propagar senha para `FikaBackendUtils.CreateMatch`. |
-| [`StartHeadlessRequest.cs:9`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Headless/StartHeadlessRequest.cs#L9) | DTO Server | `Fika-Server-CSharp` | Adicionar propriedade `Password` no DTO do servidor. |
-| [`FikaRaidCreateRequestData.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Raid/Create/FikaRaidCreateRequestData.cs#L10) | DTO Server | `Fika-Server-CSharp` | Adicionar propriedade `Password` no registro de raid. |
-| [`FikaMatch.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Models/Fika/FikaMatch.cs#L10) | Model Server | `Fika-Server-CSharp` | Armazenar senha e expor `HasPassword => !string.IsNullOrEmpty(Password)`. |
-| [`FikaRaidResponse.cs:7`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Location/FikaRaidResponse.cs#L7) | DTO Server | `Fika-Server-CSharp` | Incluir campo `HasPassword` na listagem de servidores. |
-| [`LocationController.cs:38`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Controllers/LocationController.cs#L38) | Controller Server | `Fika-Server-CSharp` | Preencher `HasPassword = match.HasPassword` no retorno de `/fika/location/raids`. |
-| [`RaidController.cs:68`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2/Fika-Server-CSharp/FikaServer/Controllers/RaidController.cs#L68) | Controller Server | `Fika-Server-CSharp` | `HandleRaidJoin`: validar senha fornecida contra a senha da sessão. |
+| [`MatchMakerUIScript.cs:211-340`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L211) | UI Client | `Fika.Core` | Adicionar campo de senha na janela "CONFIGURAÇÕES DE SESSÃO" (`DediSelection`). |
+| [`MatchMakerUIScript.cs:521-660`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs#L521) | UI Client | `Fika.Core` | Habilitar botão "Invadir Raid" e abrir modal estilo "Configurações de Sessão" ao clicar. |
+| [`MainMenuUIScript.cs:240-320`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MainMenuUIScript.cs#L240) | UI Client | `Fika.Core` | Abrir modal estilo "Configurações de Sessão" ao clicar em entrar pela lista de jogadores online. |
+| [`FikaServer.cs:815-860`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Networking/FikaServer.cs#L815) | Rede Client/Host | `Fika.Core` | Pinger UDP e `OnConnectionRequest`: autorizar invasão em raids ativas. |
+| [`StartHeadlessRequest.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/Networking/Models/Headless/StartHeadlessRequest.cs#L10) | DTO Client | `Fika.Core` | Adicionar campo opcional `public string? Password`. |
+| [`FikaHeadlessPlugin.cs:454-520`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Headless/Fika.Headless/FikaHeadlessPlugin.cs#L454) | Executável | `Fika.Headless` | `BeginFikaStartRaid`: propagar senha para `FikaBackendUtils.CreateMatch`. |
+| [`StartHeadlessRequest.cs:9`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Headless/StartHeadlessRequest.cs#L9) | DTO Server | `Fika-Server-CSharp` | Adicionar propriedade `Password` no DTO do servidor. |
+| [`FikaRaidCreateRequestData.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Raid/Create/FikaRaidCreateRequestData.cs#L10) | DTO Server | `Fika-Server-CSharp` | Adicionar propriedade `Password` no registro de raid. |
+| [`FikaMatch.cs:10`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Models/Fika/FikaMatch.cs#L10) | Model Server | `Fika-Server-CSharp` | Armazenar senha e expor `HasPassword => !string.IsNullOrEmpty(Password)`. |
+| [`FikaRaidResponse.cs:7`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Models/Fika/Routes/Location/FikaRaidResponse.cs#L7) | DTO Server | `Fika-Server-CSharp` | Incluir campo `HasPassword` na listagem de servidores. |
+| [`LocationController.cs:38`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Controllers/LocationController.cs#L38) | Controller Server | `Fika-Server-CSharp` | Preencher `HasPassword = match.HasPassword` no retorno de `/fika/location/raids`. |
+| [`RaidController.cs:68`](file:///d:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/FIKA/modded-V2-instavel/Fika-Server-CSharp/FikaServer/Controllers/RaidController.cs#L68) | Controller Server | `Fika-Server-CSharp` | `HandleRaidJoin`: validar senha fornecida contra a senha da sessão. |
 
 ---
 
@@ -124,7 +124,7 @@ sequenceDiagram
 
 ### 4.1. Campo de Senha em `MatchMakerUIScript` ("CONFIGURAÇÕES DE SESSÃO")
 ```csharp
-// mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs
+// mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/MatchMakerUIScript.cs
 // Dentro da inicialização da janela _fikaMatchMakerUi.DediSelection:
 private TMP_InputField _hostPasswordInput;
 
@@ -145,7 +145,7 @@ private void SetupSessionSettingsPasswordInput()
 
 ### 4.2. Modal de Entrada / Invasão Reutilizável
 ```csharp
-// mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/UI/Custom/JoinSessionModal.cs
+// mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/UI/Custom/JoinSessionModal.cs
 public class JoinSessionModal : MonoBehaviour
 {
     public TextMeshProUGUI TitleText;
@@ -185,7 +185,7 @@ public class JoinSessionModal : MonoBehaviour
 
 ---
 
-## 5. Arquivos Envolvidos na Entrega (Root: `mods/FIKA/modded-V2/`)
+## 5. Arquivos Envolvidos na Entrega (Root: `mods/FIKA/modded-V2-instavel/`)
 
 | Componente | Arquivo | Ação |
 |---|---|---|

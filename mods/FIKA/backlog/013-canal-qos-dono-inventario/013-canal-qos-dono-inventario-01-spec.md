@@ -1,8 +1,12 @@
 # 013 — Roteamento de Canal QoS por Dono do Inventário
 
-**Mod:** FIKA
-**Status:** Backlog
-**Criado:** 2026-09-23
+**Mod:** FIKA  
+**Target:** `mods/FIKA/modded-V3-instavel/`  
+**Versão Alvo:** `2.3.22` (SemVer patch sobre `2.3.21` de `modded-V3-instavel`)  
+**Status:** Em Revisão Técnica (Preparação V3)  
+**Criado:** 2026-09-23  
+**Atualizado (V3):** 2026-09-27  
+**Consolidação:** Incorpora a criação da infraestrutura de canal QoS (item 007) diretamente com o roteamento por topologia (item 013) no fork limpo `modded-V3-instavel`.
 
 ## Visão geral
 
@@ -51,7 +55,7 @@ O item `007` moveu `InventoryOperation`/`OperationCallback` para um segundo cana
 
 ## Fora de escopo
 
-- [ ] Resolver o bug, ainda sob investigação, de itens do slot `TacticalVest` de um corpo aparentemente se acumulando com os de outro corpo ao looter vários corpos em sequência (suspeita atual: buffer estático compartilhado de serialização de perfil em `FikaSerializationExtensions.cs`, não relacionado a roteamento de canal — instrumentação de diagnóstico já em `modded-V2`, aguardando teste em raid real). Item de backlog separado quando confirmado.
+- [x] Resolver o bug, ainda sob investigação, de itens do slot `TacticalVest` de um corpo aparentemente se acumulando com os de outro corpo ao looter vários corpos em sequência (suspeita atual: buffer estático compartilhado de serialização de perfil em `FikaSerializationExtensions.cs`, não relacionado a roteamento de canal — instrumentação de diagnóstico já em `modded-V2-instavel`, aguardando teste em raid real). Item de backlog separado quando confirmado. **Formalizado como item [019-buffer-estatico-nao-limpo-em-excecao](../019-buffer-estatico-nao-limpo-em-excecao/) — falha de código confirmada por leitura direta (2026-09-26): `.Reset()` não roda se a serialização lançar exceção no meio, sem que o guard de race detecte (não é sobreposição, é resíduo sequencial).**
 - [ ] Mudanças no item `010` (Join In Progress / Invasão) ou no item `012` (fix "Manodavis" de recarga) além do necessário para não regredi-los.
 - [ ] A definir: revisitar se `ItemPacket` (mencionado apenas na spec técnica original do item `007` como candidato, mas não implementado como tal no roteamento atual) deveria ter uma regra de dono equivalente — decisão de escopo para a spec técnica deste item.
 

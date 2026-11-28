@@ -23,6 +23,7 @@ Configurações técnicas para depuração, carregamento de assets paralelos e c
 | `No Loot` | Sem Loot | `bool` | `false` | `true` / `false` | **Sim** | Impede a geração de loot dinâmico/loose no mapa para acelerar o carregamento em sessões de debug. |
 | `Player Load Priority` | Prioridade de Carregamento | `ELoadPriority` | `Low` | `Low`, `Normal`, `High` | **Sim** | Define a prioridade do thread de carregamento de outros jogadores e bots no cliente. |
 | `Max Bundle Lock` | Bloqueio Máximo de Bundles | `int` | `5` | `1` a `10` | **Sim** | Quantidade máxima de bundles carregados em paralelo. Aumente se o carregamento de modelos de bots demorar no cliente. (Padrão EFT é 1). |
+| `Log Inventory Lock Lifecycle` | Logar Ciclo de Vida de Trava de Inventário | `bool` | `false` | `true` / `false` | **Sim** | Loga todo evento de trava de inventário (Begin/End) em nível Warning — diagnóstico do item 023. Dispara em praticamente toda interação de item replicada na raid; muito verboso e pode causar stuttering por I/O de log. Deixe desligado a menos que esteja investigando uma trava de inventário travada/órfã. |
 
 ---
 

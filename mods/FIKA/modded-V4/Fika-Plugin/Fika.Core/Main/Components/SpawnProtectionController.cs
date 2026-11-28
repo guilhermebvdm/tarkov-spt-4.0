@@ -18,9 +18,13 @@ public class SpawnProtectionController : MonoBehaviour
 {
     private const float GracePeriodSeconds = 5f;
 
-    // ref: Fix 02 — rede de segurança caso Activate() nunca seja chamado (início de jogo sem
-    // OnGameStarted, exceção no caminho de criação).
-    private const float ActivationFallbackSeconds = 15f;
+    // ref: Fix 04 — não existe mais ativação por tempo (fallback de 15 s do Fix 02, 90 s do Fix 03).
+    // Ativar antes do OnGameStarted fazia o GodModeScript.Awake do MegaMod guardar o NOSSO 0 como
+    // valor normal; com o godmode desligado, o MegaMod "restaurava" esse 0, a escrita era
+    // interceptada como intenção e a proteção terminava aplicando 0: jogador imortal pelo resto da
+    // raid (log da raid 7ACIPL: "17.4s após o Init" ... "Proteção encerrada, DamageCoeff = 0").
+    // Activate() só é chamado depois de gameWorld.OnGameStarted(), que sempre roda no fluxo do Fika
+    // (TarkovApplication_LocalGameCreator_Patch); se não rodar, a raid nem começa.
 
     // ref: Assembly-CSharp/EFT/MovementContext.cs:1110 (Velocity = ICharacterController.velocity,
     // interface própria do EFT que espelha a API do CharacterController nativo da Unity --
@@ -119,14 +123,9 @@ public class SpawnProtectionController : MonoBehaviour
             return;
         }
 
+        // ref: Fix 04 — sem fallback por tempo: espera o Activate() pós-OnGameStarted.
         if (_state == EState.PendingActivation)
         {
-            if (Time.unscaledTime - _initTime >= ActivationFallbackSeconds)
-            {
-                FikaGlobals.LogWarning(
-                    "[SpawnProtectionController] Activate() não foi chamado a tempo -- ativando pelo fallback.");
-                Activate();
-            }
             return;
         }
 

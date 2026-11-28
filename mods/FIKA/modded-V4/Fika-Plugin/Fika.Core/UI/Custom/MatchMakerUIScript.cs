@@ -127,6 +127,7 @@ public class MatchMakerUIScript : MonoBehaviour
     private void CreateMatchMakerUI()
     {
         FikaBackendUtils.IsHeadlessRequester = false;
+        FikaBackendUtils.HeadlessRequesterPassword = null;
 
         var availableHeadlesses = FikaRequestHandler.GetAvailableHeadlesses();
 
@@ -514,6 +515,7 @@ public class MatchMakerUIScript : MonoBehaviour
                     Password = sessionPassword
                 };
 
+                FikaBackendUtils.HeadlessRequesterPassword = sessionPassword;
                 var response = await FikaRequestHandler.StartHeadless(request);
                 FikaBackendUtils.IsHeadlessRequester = true;
 
@@ -522,6 +524,7 @@ public class MatchMakerUIScript : MonoBehaviour
                     PreloaderUI.Instance.ShowErrorScreen(LocaleUtils.UI_DEDICATED_ERROR.Localized(), response.Error);
                     ToggleLoading(false);
                     FikaBackendUtils.IsHeadlessRequester = false;
+                    FikaBackendUtils.HeadlessRequesterPassword = null;
                 }
                 else
                 {
@@ -818,6 +821,10 @@ public class MatchMakerUIScript : MonoBehaviour
                     {
                         RaidSettings.PlayersSpawnPlace = EPlayersSpawnPlace.DifferentPlaces;
                     }
+
+                    // ref: item 025 Fix 01 — o valor acima é sobrescrito pela config do host em
+                    // TarkovApplication_LocalGameCreator_Patch (GetRaidSettings); a flag preserva a escolha.
+                    FikaBackendUtils.IsInvasion = isInvade;
 
                     ToggleLoading(true);
                     var success = await JoinMatch(_profileId, entryServerId, button, localPlayerInRaid, enteredPassword);

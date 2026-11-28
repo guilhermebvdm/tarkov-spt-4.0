@@ -1,7 +1,7 @@
 # 011 — Otimização de Rede do Host (AoI Culling & Multithreading) · As-Built
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Spec Funcional:** [011-otimizacao-rede-host-aoi-multithreading-01-spec.md](011-otimizacao-rede-host-aoi-multithreading-01-spec.md)  
 **Spec Técnica:** [011-otimizacao-rede-host-aoi-multithreading-02-spec-tech.md](011-otimizacao-rede-host-aoi-multithreading-02-spec-tech.md)  
 **Última Review Técnica:** [011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md](011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md)  
@@ -12,7 +12,7 @@
 
 ## 1. Rastreabilidade e Evolução de Versões (2.4.1 → 2.4.2 → 2.4.3)
 
-Para eliminar qualquer inconsistência no histórico de versionamento do fork `mods/FIKA/modded-V2`:
+Para eliminar qualquer inconsistência no histórico de versionamento do fork `mods/FIKA/modded-V2-instavel`:
 
 | Versão | Contexto / Item | Principais Entregas |
 | :---: | :--- | :--- |
@@ -24,20 +24,20 @@ Para eliminar qualquer inconsistência no histórico de versionamento do fork `m
 
 ## 2. Binários Produzidos (Release)
 
-Compilação realizada em `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/`:
+Compilação realizada em `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/`:
 
 ```powershell
 dotnet build -c Release
 ```
 
 - **Binário:** `Fika.Core.dll` (v2.4.3)
-- **Caminho:** `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`
+- **Caminho:** `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`
 - **Status:** Compilação com êxito (0 erros, 1 aviso pré-existente de unificação do `System.Runtime.CompilerServices.Unsafe`).
 - **Isolamento de Build:** Estritamente respeitado (nenhuma DLL foi copiada para `D:/SPT` ou diretórios externos).
 
 ---
 
-## 3. Arquivos Alterados no Fork `modded-V2`
+## 3. Arquivos Alterados no Fork `modded-V2-instavel`
 
 | Arquivo | Ação | Descrição |
 | :--- | :---: | :--- |

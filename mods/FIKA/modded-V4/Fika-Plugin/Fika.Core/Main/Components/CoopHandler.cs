@@ -380,6 +380,16 @@ public class CoopHandler : MonoBehaviour
         _queuedPlayers.Remove(spawnObject.NetId);
     }
 
+    /// <summary>
+    /// ref: item 029 — true só quando SpawnPlayer terminou por completo pra este netId: está em
+    /// <see cref="Players"/> (Players.Add + flush da fila do item 016, em SpawnObservedPlayer) e
+    /// saiu de _queuedPlayers (fim de SpawnPlayer, depois de InitObservedPlayer e SpawnHandsController).
+    /// </summary>
+    public bool IsPlayerFullyRegistered(int netId)
+    {
+        return Players.ContainsKey(netId) && !_queuedPlayers.Contains(netId);
+    }
+
     public void QueueProfile(Profile profile, byte[] healthByteArray, Vector3 position, int netId, bool isAlive, bool isAI, MongoID firstId, ushort firstOperationId, bool isZombie, MongoID? itemId,
         EHandsControllerType controllerType = EHandsControllerType.None)
     {

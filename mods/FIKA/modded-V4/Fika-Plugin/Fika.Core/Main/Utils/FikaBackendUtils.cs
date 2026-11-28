@@ -70,6 +70,11 @@ public static class FikaBackendUtils
     /// </summary>
     public static bool IsHeadlessRequester { get; set; }
     /// <summary>
+    /// Password the requester typed for the headless session. The RequesterJoinRaid websocket
+    /// event only carries the MatchId, so the requester keeps it here to join its own protected raid.
+    /// </summary>
+    public static string HeadlessRequesterPassword { get; set; }
+    /// <summary>
     /// If the current raid is a transit
     /// </summary>
     public static bool IsTransit { get; set; }
@@ -91,6 +96,12 @@ public static class FikaBackendUtils
     internal static bool RequestFikaWorld;
     internal static Vector3 ReconnectPosition;
     internal static Vector2 ReconnectRotation;
+    /// <summary>
+    /// ref: item 025 Fix 01 — a entrada atual é invasão de raid em andamento (não reconexão, não
+    /// join de pré-raid). Ligada nos dois caminhos de invadir (MainMenuUIScript, MatchMakerUIScript)
+    /// e lida em TarkovApplication_LocalGameCreator_Patch pra não herdar o "mesmo lugar" do host.
+    /// </summary>
+    internal static bool IsInvasion;
 
     internal static MatchMakerAcceptScreen MatchMakerAcceptScreenInstance { get; set; }
     internal static PlayersRaidReadyPanel PlayersRaidReadyPanel { get; set; }
@@ -104,6 +115,7 @@ public static class FikaBackendUtils
         {
             IsSpectator = false;
             IsHeadlessRequester = false;
+            HeadlessRequesterPassword = null;
             IsHeadlessGame = false;
         }
 
@@ -113,6 +125,7 @@ public static class FikaBackendUtils
 
         RequestFikaWorld = false;
         IsReconnect = false;
+        IsInvasion = false;
         ReconnectPosition = Vector3.zero;
         ReconnectRotation = Vector2.zero;
         GroupPlayers?.Clear();

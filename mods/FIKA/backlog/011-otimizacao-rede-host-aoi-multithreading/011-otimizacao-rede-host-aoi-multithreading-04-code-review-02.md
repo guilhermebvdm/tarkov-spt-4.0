@@ -1,7 +1,7 @@
 # 011 — Otimização de Rede do Host (AoI Culling & Multithreading) · Code Review 02 (Incremental)
 
 **Mod:** FIKA  
-**Target / Fork:** `mods/FIKA/modded-V2/`  
+**Target / Fork:** `mods/FIKA/modded-V2-instavel/`  
 **Review Técnica de Referência:** [011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md](011-otimizacao-rede-host-aoi-multithreading-03-spec-tech-review-01.md)  
 **Data:** 2026-09-15  
 
@@ -9,7 +9,7 @@
 
 ## 1. Resumo das Correções Aplicadas
 
-Esta revisão incremental documenta a resolução imediata dos riscos `RT-01` e `RT-02` identificados na Review Técnica 01, aplicados diretamente no arquivo `BotStateManager.cs` em `mods/FIKA/modded-V2/`:
+Esta revisão incremental documenta a resolução imediata dos riscos `RT-01` e `RT-02` identificados na Review Técnica 01, aplicados diretamente no arquivo `BotStateManager.cs` em `mods/FIKA/modded-V2-instavel/`:
 
 ---
 
@@ -41,4 +41,4 @@ Esta revisão incremental documenta a resolução imediata dos riscos `RT-01` e 
 
 - **Comando:** `dotnet build -c Release`
 - **Resultado:** `Compilação com êxito (0 erros, 1 aviso MSB3277 pré-existente)`.
-- **Binário Atualizado:** `mods/FIKA/modded-V2/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`.
+- **Binário Atualizado:** `mods/FIKA/modded-V2-instavel/Fika-Plugin/Fika.Core/bin/Release/netstandard2.1/Fika.Core.dll`.
