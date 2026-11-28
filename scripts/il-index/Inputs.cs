@@ -19,6 +19,9 @@ static class Inputs
         ["morebots"] = "MoreBotsPlugin.dll",
         ["icm"] = "TRLImmersiveCombatMedicine.dll",
         ["fika"] = "Fika.Core.dll",
+        ["visceral"] = "VisceralCombat.dll",
+        ["bloodfx"] = "VolumetricBloodFX.dll",
+        ["bundleloader"] = "nexus-bundleloader.dll",
     };
 
     public static readonly string[] Defaults = ["eft", "sain", "bigbrain", "orbit", "untar", "morebots", "icm"];
@@ -122,7 +125,14 @@ static class Inputs
                     resolver ??= MakeResolver(game, dlls);
                     var sw = Stopwatch.StartNew();
                     Console.Error.Write($"indexing {fi.Name} ... ");
-                    ix = Indexer.Build(fi.FullName, resolver, out int errors);
+                    int errors;
+                    try { ix = Indexer.Build(fi.FullName, resolver, out errors); }
+                    catch (BadImageFormatException)
+                    {
+                        // native DLLs sit next to plugins (e.g. libcrc32_pclmulqdq.dll): not .NET, nothing to index
+                        Console.Error.WriteLine("skipped (not a .NET assembly)");
+                        continue;
+                    }
                     ix.Save(cache);
                     Console.Error.WriteLine($"{ix.Defs.Count} methods, {ix.Edges.Count} calls, {ix.Fields.Count} field accesses in {sw.Elapsed.TotalSeconds:F1}s"
                         + (errors > 0 ? $" ({errors} unreadable bodies)" : ""));

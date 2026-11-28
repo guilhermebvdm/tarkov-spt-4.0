@@ -6,5 +6,8 @@
   "SAIN": "mods/SAIN/modded-multithread",
   "ORBIT": "mods/ORBIT/original",
   "TRLImmersiveCombatMedicine": "mods/TRL-ImmersiveCombatMedicine/{active-fork}",
+  "VisceralCombat": "mods/VisceralCombat/{active-fork}",
+  "VolumetricBloodFX": "mods/VisceralCombat/{active-fork}",
+  "nexus-bundleloader": "mods/VisceralCombat/{active-fork}",
   "Fika.Core": "references/fika-plugin"
 }
