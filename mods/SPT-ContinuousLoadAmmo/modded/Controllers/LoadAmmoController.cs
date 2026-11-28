@@ -24,6 +24,11 @@ public class LoadAmmoController : IDisposable
     private bool _isReachable = true;
     private bool _disposed;
 
+    // Hands-Diag (LoadAmmoAnim backlog 002) — diagnostics only, never read by the loading logic.
+    private int _diagSeq;
+    private string _diagTipo = "carga";
+    private int _diagAlvo = -1; // target Count of the running operation; an error here only mislabels "acao"
+
     public event Action<float, int, int> OnStartLoading;
     public event Action<Item> OnCloseInventoryLoading;
     public event Action OnEndLoading;
@@ -323,6 +328,12 @@ public class LoadAmmoController : IDisposable
 
     public void StopLoading()
     {
+        StopLoadingInternal("cancelar");
+    }
+
+    // diagAcao only feeds the Hands-Diag log (cancelar | interrompido).
+    private void StopLoadingInternal(string diagAcao)
+    {
         _magazinePresetLoader.CancelMagPresetLoading();
         PlayerInventoryController.StopProcesses();
 
@@ -340,7 +351,15 @@ public class LoadAmmoController : IDisposable
             bool hasLoadAmmoAnim = IsLoadAmmoAnimActiveOrPending(_player);
             if (!hasLoadAmmoAnim && _player.HandsIsEmpty && !IsInventoryOpened)
             {
-                _player.TrySetLastEquippedWeapon();
+                DiagDevolve(diagAcao, _diagTipo, null);
+            }
+            else if (hasLoadAmmoAnim)
+            {
+                DiagDelegado(diagAcao, _diagTipo, null);
+            }
+            else
+            {
+                DiagSemDevolucao(diagAcao, _diagTipo, null);
             }
         }
     }
@@ -456,11 +475,15 @@ public class LoadAmmoController : IDisposable
                 }
 
                 _magazine = loadMagazine;
+                _diagTipo = "carga";
+                _diagAlvo = loadMagazine.Count + loadEvent.LoadCount;
                 _isReachable = IsAtReachablePlace(_magazine, ammo);
                 OnStartLoading?.Invoke(loadEvent.LoadTime, loadEvent.LoadCount, 0);
                 break;
             case GEventArgs8 unloadEvent:
                 _magazine = unloadEvent.FromItem;
+                _diagTipo = "descarga";
+                _diagAlvo = unloadEvent.StartCount - unloadEvent.UnloadCount;
                 _isReachable = IsAtReachablePlace(_magazine);
                 OnStartLoading?.Invoke(unloadEvent.UnloadTime, unloadEvent.UnloadCount, unloadEvent.StartCount);
                 break;
@@ -490,12 +513,32 @@ public class LoadAmmoController : IDisposable
 
     private void LoadingEnd()
     {
-        SetPlayerState(false);
+        // Hands-Diag: classify the end BEFORE ResetLoading() clears _magazine
+        var diagAcao = DiagFimAcao(out var diagMag);
+        SetPlayerState(false, diagAcao, _diagTipo, diagMag);
         ResetLoading();
         OnEndLoading?.Invoke();
     }
 
-    private void SetPlayerState(bool startAnim)
+    private string DiagFimAcao(out string mag)
+    {
+        mag = null;
+        try
+        {
+            // null: end of someone else's load (the OnLoadingEnd events are static) or a second LoadingEnd
+            if (_magazine == null) return "interrompido";
+
+            mag = _magazine.Count + "/" + _magazine.MaxCount;
+            var done = _diagTipo == "descarga" ? _magazine.Count <= _diagAlvo : _magazine.Count >= _diagAlvo;
+            return _diagAlvo >= 0 && done ? "encher" : "interrompido";
+        }
+        catch
+        {
+            return "interrompido";
+        }
+    }
+
+    private void SetPlayerState(bool startAnim, string diagAcao = null, string diagTipo = null, string diagMag = null)
     {
         if (_player == null) return;
 
@@ -505,10 +548,10 @@ public class LoadAmmoController : IDisposable
             _stateCoroutine = null;
         }
 
-        _stateCoroutine = _player.StartCoroutine(SetPlayerStateRoutine(startAnim));
+        _stateCoroutine = _player.StartCoroutine(SetPlayerStateRoutine(startAnim, diagAcao, diagTipo, diagMag));
     }
 
-    private System.Collections.IEnumerator SetPlayerStateRoutine(bool startAnim)
+    private System.Collections.IEnumerator SetPlayerStateRoutine(bool startAnim, string diagAcao, string diagTipo, string diagMag)
     {
         if (_player == null || _player.MovementContext == null) yield break;
 
@@ -554,7 +597,15 @@ public class LoadAmmoController : IDisposable
             bool hasLoadAmmoAnim = IsLoadAmmoAnimActiveOrPending(_player);
             if (!hasLoadAmmoAnim && _player.HandsIsEmpty)
             {
-                _player.TrySetLastEquippedWeapon();
+                DiagDevolve(diagAcao ?? "interrompido", diagTipo ?? "carga", diagMag);
+            }
+            else if (hasLoadAmmoAnim)
+            {
+                DiagDelegado(diagAcao ?? "interrompido", diagTipo ?? "carga", diagMag);
+            }
+            else
+            {
+                DiagSemDevolucao(diagAcao ?? "interrompido", diagTipo ?? "carga", diagMag);
             }
             _player.MovementContext.RemoveStateSpeedLimit(ESpeedLimit.BarbedWire);
         }
@@ -623,7 +674,53 @@ public class LoadAmmoController : IDisposable
         // Do not stop loading if hands changed to EmptyHands or LoadAmmoAnim's custom controller
         if (newHands is not (null or EmptyHandsController) && !IsLoadAmmoAnimActiveOrPending(_player))
         {
-            StopLoading();
+            StopLoadingInternal("interrompido");
+        }
+    }
+
+    // ---- Hands-Diag helpers (LoadAmmoAnim backlog 002): private, never throw, never change the flow ----
+
+    private string DiagEstado()
+    {
+        return "cla.ativo=" + IsActive + " cla.preset=" + _magazinePresetLoader.PresetLoaderIsActive + " cla.coroutine=" + (_stateCoroutine != null);
+    }
+
+    /// <summary>
+    /// The one place this mod gives the weapon back. Same call as before, now with a result callback;
+    /// a null ticket yields a null callback, i.e. the previous behavior.
+    /// </summary>
+    private void DiagDevolve(string acao, string tipo, string mag)
+    {
+        var ticket = HandsDiag.Begin(_player, ++_diagSeq, acao, tipo, null, mag, DiagEstado);
+        _player.TrySetLastEquippedWeapon(true, HandsDiag.ReequipCallback(ticket));
+        HandsDiag.ScheduleAfter(_player, ticket);
+    }
+
+    /// <summary>LoadAmmoAnim owns the hands: nothing is returned here, but log what it looks like 1.5 s later.</summary>
+    private void DiagDelegado(string acao, string tipo, string mag)
+    {
+        var ticket = HandsDiag.Begin(_player, ++_diagSeq, acao, tipo, "delegado=LoadAmmoAnim", mag, DiagEstado, "delegado");
+        HandsDiag.ScheduleAfter(_player, ticket);
+    }
+
+    /// <summary>
+    /// Neither returned nor delegated. Silent when the hands hold something; otherwise this is the case
+    /// the report is about (HandsIsEmpty is false for a null controller, and StopLoading with the inventory open skips the restore).
+    /// </summary>
+    private void DiagSemDevolucao(string acao, string tipo, string mag)
+    {
+        try
+        {
+            var maosNull = _player.HandsController == null;
+            if (!maosNull && !_player.HandsIsEmpty) return;
+
+            var motivo = maosNull ? "maos-null" : "inventario-aberto";
+            var ticket = HandsDiag.Begin(_player, ++_diagSeq, acao, tipo, "sem-devolucao:" + motivo, mag, DiagEstado);
+            HandsDiag.ScheduleAfter(_player, ticket);
+        }
+        catch
+        {
+            // diagnostics must never break the action
         }
     }
 
