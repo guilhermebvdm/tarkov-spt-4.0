@@ -1,0 +1,11 @@
+{
+  "name": "BeltSlot",
+  "upstream_url": "https://github.com/Trench-foot/BeltSlot.git",
+  "upstream_sha": "e45cb467a1ee61567edbf06163d294b3ca110402",
+  "upstream_branch": "(detached)",
+  "forge_url": "",
+  "license": "MIT",
+  "version_base": "1.0.1",
+  "spt_version": "3.11.0",
+  "created_at": "2026-11-02T16:09:45Z"
+}
