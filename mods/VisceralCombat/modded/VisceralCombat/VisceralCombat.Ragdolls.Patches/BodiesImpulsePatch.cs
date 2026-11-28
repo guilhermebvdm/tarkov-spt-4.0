@@ -39,6 +39,10 @@ public class BodiesImpulsePatch : ModulePatch
 	{
 		if (shot == null || shot.HitCollider == null) return;
 
+		// ref: fix 06 (performance, 2026-10-23) — tiro fora do raio de relevância não aplica
+		// impulso físico (sem efeito visível pro jogador, custo evitado numa troca de tiro longe).
+		if (!VisceralCombat.Combined.Classes.VisceralShotProcessor.IsWithinProcessingRange(shot.HitPoint)) return;
+
 		Collider hitCollider = shot.HitCollider;
 
 		// Calculate realistic physical momentum: p = m * v (mass in kg * speed in m/s) with 0.25f scale

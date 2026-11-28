@@ -81,27 +81,32 @@ public class LimbKillPatch : ModulePatch
 		}
 
 		// --- 2. PuppetMaster: agony interruption ---
-		GameObject rootForPm = VisceralCombat.Dismemberment.Classes.Utils.GetRootGameObject(rb.gameObject);
-		PuppetMaster pm = rootForPm?.GetComponentInChildren<PuppetMaster>(true);
-
-		if (pm != null && pm.muscles != null)
+		// ref: fix 06 (performance, 2026-10-23) — decisão do usuário: o enfraquecimento muscular
+		// acumulado por tiro (muscle.props.muscleWeight *= 0.5f) não importa pra ele — ele só quer
+		// a animação de agonia funcionando (que já usa só a parte do corpo do TIRO FATAL, via
+		// eBodyPart em DeathSetup/PlayDeathAnimation, e nunca dependeu deste loop). O que sobra
+		// deste bloco (interrupção de agonia por tiro de misericórdia + colapso instantâneo em
+		// headshot durante agonia) só é possível quando pm.mappingWeight > 0.05f — condição que só
+		// existe DEPOIS que o bot já começou a morrer (SetupPuppetMaster zera mappingWeight no
+		// spawn; só PlayDeathAnimation/LerpMappingWeight sobem esse valor, e só depois da morte).
+		// Gate por dismemberedPlayers.Contains ANTES da busca de PuppetMaster pula o caso comum
+		// (tiro em bot totalmente vivo, ainda não agonizando) sem perder nenhum dos dois efeitos
+		// que ainda importam — eles só disparam na janela de agonia mesmo.
+		if (VisceralEntry.Instance != null && VisceralEntry.Instance.dismemberedPlayers.Contains(player)
+		    && VisceralCombat.Combined.Classes.VisceralShotProcessor.IsWithinProcessingRange(shot.HitPoint))
 		{
-			string rbName = rb.gameObject.name;
-			foreach (Muscle muscle in pm.muscles)
-			{
-				if (muscle != null && muscle.name != null && muscle.name.Contains(rbName))
-				{
-					if (rbName.Contains("Head") && pm.mappingWeight > 0.05f)
-					{
-						pm.stateSettings.killDuration = 0f;
-						pm.state = PuppetMaster.State.Dead;
-					}
-					muscle.props.muscleWeight *= 0.5f;
-				}
-			}
+			GameObject rootForPm = VisceralCombat.Dismemberment.Classes.Utils.GetRootGameObject(rb.gameObject);
+			PuppetMaster pm = rootForPm?.GetComponentInChildren<PuppetMaster>(true);
 
-			if (pm.mappingWeight > 0.05f)
+			if (pm != null && pm.mappingWeight > 0.05f)
 			{
+				string rbName = rb.gameObject.name;
+				if (rbName.Contains("Head"))
+				{
+					pm.stateSettings.killDuration = 0f;
+					pm.state = PuppetMaster.State.Dead;
+				}
+
 				RagdollHelperClass.InterruptAgony(player, pm);
 			}
 		}

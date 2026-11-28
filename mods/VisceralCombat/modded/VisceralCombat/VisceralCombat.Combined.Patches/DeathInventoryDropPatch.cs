@@ -97,6 +97,17 @@ public class DeathInventoryDropPatch : ModulePatch
 		// aqui) sem mudar o resultado: faca nunca vira item solto no chão.
 		if (item is KnifeItemClass) return;
 
+		// ref: 002 fix-06 — arma montada (estação fixa do mapa, ex.: AGS/NSV usadas por Rogues) nunca
+		// vira item solto: o Item em mãos é o RootItem da PRÓPRIA estação (StationaryWeapon.cs:117), não
+		// um item do inventário do player. O vanilla trata isso em Player.OnDead (Player.cs:30653-30657:
+		// StationaryWeapon.Show() + ReleaseHand, sem DropItemDead) — se jogássemos aqui, sobraria uma
+		// cópia solta lootável E a estação fixa reaparecida pelo Show() (duplicação). Mesma condição do
+		// vanilla, mais a flag do template como rede de segurança (MovementContext já pode ter soltado
+		// a estação). Item == item de propósito: morrer no meio do "ocupar" (estação marcada, mas
+		// arma normal ainda em mãos) continua dropando a arma normal.
+		if (player.MovementContext?.StationaryWeapon != null && player.MovementContext.StationaryWeapon.Item == item) return;
+		if (item is Weapon weapon && weapon.IsStationaryWeapon) return;
+
 		// ref: pedido do usuário 2026-09-20 - se o player/bot morre no meio de um ciclo de tiro ou
 		// recarga, FirearmController.CanExecute (Assembly-CSharp/EFT/Player.cs:13271) recusa a
 		// operação de arremesso em silêncio - a checagem só libera item em slot SEM animação de mão

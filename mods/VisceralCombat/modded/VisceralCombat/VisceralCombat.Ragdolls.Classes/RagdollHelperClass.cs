@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Comfort.Common;
@@ -193,21 +193,39 @@ public static class RagdollHelperClass
 		AssetBundle assetBundle = BundleLoaderPlugin.Instance.GetAssetBundle("death_animations");
 		bool isProne = p != null && (p.IsInPronePose || p.PoseLevel <= 0.1f);
 
+		Action<string, float, float> tryPlayAnim = (animName, minDuration, maxDuration) =>
+		{
+			Object clipAsset = assetBundle != null ? assetBundle.LoadAsset(animName) : null;
+			if (clipAsset != null && overrideController != null && p.BodyAnimatorCommon != null)
+			{
+				Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((clipAsset is AnimationClip) ? clipAsset : null));
+				p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
+				pm.stateSettings.killDuration = Random.Range(minDuration, maxDuration);
+				pm.pinWeight = 0.01f;
+				pm.muscleWeight = 0.55f;
+			}
+			else
+			{
+				// ref: PA-01-03 — se clipe ou bundle for nulo, desativa animator e zera músculos para queda física imediata
+				pm.stateSettings.killDuration = 0f;
+				pm.pinWeight = 0f;
+				pm.muscleWeight = 0f;
+				if (p.BodyAnimatorCommon != null)
+				{
+					p.BodyAnimatorCommon.enabled = false;
+				}
+			}
+		};
+
 		if (isProne)
 		{
 			// Prone bots: never play standing-up animations (which would teleport/snap the bot upright).
-			// Either play ground flailing (Flail_Loop) or let PuppetMaster collapse directly into natural ragdoll.
-			if (Random.value > 0.35f)
+			if (Random.value > 0.35f && assetBundle != null)
 			{
-				Object flailAsset = assetBundle.LoadAsset("Flail_Loop");
-				if (flailAsset != null)
+				tryPlayAnim("Flail_Loop", 3.0f, 6.0f);
+				if (p.BodyAnimatorCommon != null && p.BodyAnimatorCommon.enabled)
 				{
-					Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((flailAsset is AnimationClip) ? flailAsset : null));
-					p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
 					p.BodyAnimatorCommon.speed = Random.Range(0.4f, 0.9f);
-					pm.stateSettings.killDuration = Random.Range(3.0f, 6.0f);
-					pm.pinWeight = 0.02f;
-					pm.muscleWeight = 0.5f;
 				}
 			}
 			else
@@ -231,35 +249,25 @@ public static class RagdollHelperClass
 				int num5 = Random.Range(0, 10);
 				if (num5 > 8)
 				{
-					pm.muscleWeight = 0.55f;
-					Muscle[] muscles = pm.muscles;
-					foreach (Muscle muscle in muscles)
+					// ref: Item 011 — Tiro na cabeça sem animação de agonia: colapso imediato por ragdoll passivo
+					pm.pinWeight = 0f;
+					pm.muscleWeight = 0f;
+					pm.stateSettings.killDuration = 0f;
+					if (p.BodyAnimatorCommon != null)
 					{
-						if (muscle.name.Contains("arm"))
-						{
-							muscle.props.muscleWeight = 0.002f;
-						}
+						p.BodyAnimatorCommon.enabled = false;
 					}
 					break;
 				}
 				int num6 = Random.Range(0, 10);
 				if (num6 >= Random.Range(0, 10))
 				{
-					Object obj9 = assetBundle.LoadAsset("Death_Neck");
-					Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj9 is AnimationClip) ? obj9 : null));
-					p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-					pm.stateSettings.killDuration = Random.Range(Anim_Neck1_Length / 2f, Anim_Neck1_Length - 1f);
-					pm.pinWeight = 0.02f;
+					tryPlayAnim("Death_Neck", Anim_Neck1_Length / 2f, Anim_Neck1_Length - 1f);
 				}
 				else
 				{
-					Object obj10 = assetBundle.LoadAsset("Death_Neck2");
-					Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj10 is AnimationClip) ? obj10 : null));
-					p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-					pm.stateSettings.killDuration = Random.Range(Anim_Neck2_Length / 2f, Anim_Neck2_Length - 1f);
-					pm.pinWeight = 0.02f;
+					tryPlayAnim("Death_Neck2", Anim_Neck2_Length / 2f, Anim_Neck2_Length - 1f);
 				}
-				pm.muscleWeight = 0.55f;
 				break;
 			}
 			case 1:
@@ -270,19 +278,11 @@ public static class RagdollHelperClass
 					int num3 = Random.Range(0, 10);
 					if (num3 >= Random.Range(0, 10))
 					{
-						Object obj5 = assetBundle.LoadAsset("Death_Neck");
-						Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj5 is AnimationClip) ? obj5 : null));
-						p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-						pm.stateSettings.killDuration = Random.Range(Anim_Neck1_Length / 2f, Anim_Neck1_Length - 1f);
-						pm.pinWeight = 0.02f;
+						tryPlayAnim("Death_Neck", Anim_Neck1_Length / 2f, Anim_Neck1_Length - 1f);
 					}
 					else
 					{
-						Object obj6 = assetBundle.LoadAsset("Death_Neck2");
-						Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj6 is AnimationClip) ? obj6 : null));
-						p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-						pm.stateSettings.killDuration = Random.Range(Anim_Neck2_Length / 2f, Anim_Neck2_Length - 1f);
-						pm.pinWeight = 0.02f;
+						tryPlayAnim("Death_Neck2", Anim_Neck2_Length / 2f, Anim_Neck2_Length - 1f);
 					}
 				}
 				else
@@ -290,35 +290,23 @@ public static class RagdollHelperClass
 					int num4 = Random.Range(0, 10);
 					if (num4 >= Random.Range(0, 10))
 					{
-						Object obj7 = assetBundle.LoadAsset("Flail_Loop");
-						Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj7 is AnimationClip) ? obj7 : null));
-						p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-						pm.stateSettings.killDuration = Random.Range(5f, 10f);
+						tryPlayAnim("Flail_Loop", 5f, 10f);
 					}
 					else
 					{
-						Object obj8 = assetBundle.LoadAsset("Death_Stomach1");
-						Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj8 is AnimationClip) ? obj8 : null));
-						p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-						pm.stateSettings.killDuration = Random.Range(5f, 10f);
+						tryPlayAnim("Death_Stomach1", 5f, 10f);
 					}
 				}
 				break;
 			}
 			case 5:
 			{
-				Object obj12 = assetBundle.LoadAsset("Death_LThigh1");
-				Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj12 is AnimationClip) ? obj12 : null));
-				p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-				pm.stateSettings.killDuration = Random.Range(Anim_Thigh_Length / 2f, Anim_Thigh_Length - 1f);
+				tryPlayAnim("Death_LThigh1", Anim_Thigh_Length / 2f, Anim_Thigh_Length - 1f);
 				break;
 			}
 			case 6:
 			{
-				Object obj11 = assetBundle.LoadAsset("Death_RThigh1");
-				Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj11 is AnimationClip) ? obj11 : null));
-				p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-				pm.stateSettings.killDuration = Random.Range(Anim_Thigh_Length / 2f, Anim_Thigh_Length - 1f);
+				tryPlayAnim("Death_RThigh1", Anim_Thigh_Length / 2f, Anim_Thigh_Length - 1f);
 				break;
 			}
 			case 2:
@@ -326,36 +314,30 @@ public static class RagdollHelperClass
 				int num = Random.Range(0, 10);
 				if (num >= Random.Range(0, 10))
 				{
-					Object obj3 = assetBundle.LoadAsset("Death_Stomach1");
-					Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj3 is AnimationClip) ? obj3 : null));
-					p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-					pm.stateSettings.killDuration = Random.Range(Anim_Stomach1_Length / 2f, Anim_Stomach1_Length - 1f);
+					tryPlayAnim("Death_Stomach1", Anim_Stomach1_Length / 2f, Anim_Stomach1_Length - 1f);
 				}
 				else
 				{
-					Object obj4 = assetBundle.LoadAsset("Death_Stomach2");
-					Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj4 is AnimationClip) ? obj4 : null));
-					p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-					pm.stateSettings.killDuration = Random.Range(Anim_Stomach2_Length / 2f, Anim_Stomach2_Length - 1f);
+					tryPlayAnim("Death_Stomach2", Anim_Stomach2_Length / 2f, Anim_Stomach2_Length - 1f);
 				}
 				break;
 			}
 			case 3:
 			{
-				Object obj2 = assetBundle.LoadAsset("Flail_Loop");
-				Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj2 is AnimationClip) ? obj2 : null));
-				p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-				p.BodyAnimatorCommon.speed = Random.Range(0.2f, 1f);
-				pm.stateSettings.killDuration = Random.Range(2.5f, 5f);
+				tryPlayAnim("Flail_Loop", 2.5f, 5f);
+				if (p.BodyAnimatorCommon != null && p.BodyAnimatorCommon.enabled)
+				{
+					p.BodyAnimatorCommon.speed = Random.Range(0.2f, 1f);
+				}
 				break;
 			}
 			case 4:
 			{
-				Object obj = assetBundle.LoadAsset("Flail_Loop");
-				Utils.SetAnimation(overrideController, "cultist_pray", (AnimationClip)(object)((obj is AnimationClip) ? obj : null));
-				p.BodyAnimatorCommon.Play("cultist_pray", 18, 0f);
-				p.BodyAnimatorCommon.speed = Random.Range(0.2f, 1f);
-				pm.stateSettings.killDuration = Random.Range(2.5f, 5f);
+				tryPlayAnim("Flail_Loop", 2.5f, 5f);
+				if (p.BodyAnimatorCommon != null && p.BodyAnimatorCommon.enabled)
+				{
+					p.BodyAnimatorCommon.speed = Random.Range(0.2f, 1f);
+				}
 				break;
 			}
 			default:
@@ -399,6 +381,51 @@ public static class RagdollHelperClass
 	}
 
 	/// <summary>
+	/// ref: Item 011 — Garante o decaimento progressivo dos músculos do PuppetMaster para que
+	/// a gravidade vença a musculatura e derrube o corpo mesmo se a animação de agonia travar.
+	/// </summary>
+	internal static IEnumerator DecayMuscleWeight(PuppetMaster pm, Player p, float startWeight, float duration)
+	{
+		if (pm == null) yield break;
+		float elapsed = 0f;
+		while (elapsed < duration)
+		{
+			if (pm == null || ((Component)pm).gameObject == null || !((Component)pm).gameObject.activeInHierarchy) yield break;
+			// ref: PA-01-01 — se agonia foi interrompida antecipadamente por novo tiro, aborta para não rearmar rigidez
+			if (pm.pinWeight <= 0f && pm.muscleWeight <= 0f && elapsed > 0.05f) yield break;
+
+			float current = Mathf.Lerp(startWeight, 0f, elapsed / duration);
+			pm.muscleWeight = current;
+			elapsed += Time.deltaTime;
+			yield return null;
+		}
+		if (pm != null)
+		{
+			pm.muscleWeight = 0f;
+			pm.pinWeight = 0f;
+		}
+		// ref: CR-01-03 — Desativa o animator ao final do decaimento muscular para liberar ciclos de CPU
+		if (p != null && p.BodyAnimatorCommon != null)
+		{
+			p.BodyAnimatorCommon.enabled = false;
+		}
+
+		// ref: item 013 - Desativa e agenda destruição do PuppetMaster após a queda natural,
+		// liberando o FixedUpdate/Update de física de músculos que antes ficava rodando até o fim da raid.
+		if (pm != null && ((Component)pm).gameObject != null)
+		{
+			GClass855.WaitSeconds((MonoBehaviour)(object)StaticManager.Instance, 3.0f, (Action)delegate
+			{
+				if (pm != null && ((Component)pm).gameObject != null && Singleton<GameWorld>.Instantiated)
+				{
+					((Component)pm).gameObject.SetActive(false);
+					SchedulePuppetMasterDestroy(pm);
+				}
+			});
+		}
+	}
+
+	/// <summary>
 	/// Immediately interrupts an active agony animation when a bot is shot.
 	/// Disables the animator immediately (avoiding T-pose / idle pose reset),
 	/// zeroes muscle/pin weights, sets rigidbodies to physical ragdoll, and deactivates PuppetMaster.
@@ -430,6 +457,20 @@ public static class RagdollHelperClass
 		if (p.BodyAnimatorCommon != null)
 		{
 			p.BodyAnimatorCommon.enabled = false;
+		}
+
+		// ref: item 013 - Desativa e agenda destruição do PuppetMaster após a queda natural,
+		// liberando o FixedUpdate/Update de física de músculos que antes ficava rodando até o fim da raid.
+		if (pm != null && ((Component)pm).gameObject != null)
+		{
+			GClass855.WaitSeconds((MonoBehaviour)(object)StaticManager.Instance, 3.0f, (Action)delegate
+			{
+				if (pm != null && ((Component)pm).gameObject != null && Singleton<GameWorld>.Instantiated)
+				{
+					((Component)pm).gameObject.SetActive(false);
+					SchedulePuppetMasterDestroy(pm);
+				}
+			});
 		}
 
 		DismemberedLimbScaler[] scalers = p.GetComponentsInChildren<DismemberedLimbScaler>(true);
@@ -481,8 +522,53 @@ public static class RagdollHelperClass
 			if ((UnityEngine.Object)pm != null && pm.gameObject != null && Singleton<GameWorld>.Instantiated)
 			{
 				pm.gameObject.SetActive(false);
+				SchedulePuppetMasterDestroy(pm);
 			}
 		});
+	}
+
+	// ref: 012 AUD-01-05 — o rig clonado do PuppetMaster só era desativado (SetActive(false)), nunca
+	// destruído: ficava na memória até o cadáver despawnar. Depois que a agonia terminou e o PM foi
+	// desativado nada mais o usa (as buscas sem includeInactive já não o acham; as 3 com
+	// includeInactive=true tratam pm == null), então destrói com folga. O jitter espalha as
+	// destruições de vários bots mortos na mesma onda para não caírem todas no mesmo frame.
+	private const float PuppetMasterDestroyDelay = 30f;
+	private const float PuppetMasterDestroyJitter = 10f;
+
+	private static void SchedulePuppetMasterDestroy(PuppetMaster pm)
+	{
+		if (pm == null) return;
+		float delay = PuppetMasterDestroyDelay + Random.Range(0f, PuppetMasterDestroyJitter);
+		GClass855.WaitSeconds((MonoBehaviour)(object)StaticManager.Instance, delay, (Action)delegate
+		{
+			DestroyPuppetMaster(pm);
+		});
+	}
+
+	/// <summary>
+	/// Destrói o clone do rig (pm.gameObject) e o contêiner "Behaviours", espelhando o que o próprio
+	/// PuppetMaster faz em freezePermanently. Não toca no contêiner "Root" nem no esqueleto do Player.
+	/// Idempotente: se o PM já foi destruído (fim de raid, segundo agendamento), não faz nada.
+	/// </summary>
+	private static void DestroyPuppetMaster(PuppetMaster pm)
+	{
+		try
+		{
+			if (pm == null || !Singleton<GameWorld>.Instantiated) return;
+			// Só destrói se continuar desativado — se algo o reativou, não é pós-morte e não mexe.
+			if (pm.gameObject.activeInHierarchy) return;
+
+			BehaviourBase[] behaviours = pm.behaviours;
+			if (behaviours != null && behaviours.Length != 0 && behaviours[0] != null && behaviours[0].transform.parent != null && behaviours[0].transform.parent.name == "Behaviours")
+			{
+				Object.Destroy(behaviours[0].transform.parent.gameObject);
+			}
+			Object.Destroy(pm.gameObject);
+		}
+		catch (Exception ex)
+		{
+			QuickLogger.Log(ELogType.Warn, "DestroyPuppetMaster falhou (ignorado, PM segue desativado): " + ex.Message);
+		}
 	}
 
 	internal static bool ShouldRagdoll(EBodyPart bodyPartType)
@@ -557,6 +643,7 @@ public static class RagdollHelperClass
 						}
 					}
 					((Component)pm).gameObject.SetActive(false);
+						SchedulePuppetMasterDestroy(pm);
 				}
 			});
 		}
@@ -667,17 +754,59 @@ public static class RagdollHelperClass
 	}
 
 	/// <summary>
+	/// ref: Item 011 / PA-01-02 — Verifica se a pélvis do cadáver está próxima ao solo via raycast para baixo.
+	/// Impede que o corpo seja cimentado cinematicamente se estiver estático no ar ou em pé.
+	/// </summary>
+	internal static bool IsPelvisCloseToGround(Transform root, Player player = null, float maxAllowedHeight = 0.55f)
+	{
+		if (root == null && player == null) return true;
+
+		Transform pelvis = player?.PlayerBones?.Pelvis?.Original?.transform;
+		if (pelvis == null && root != null)
+		{
+			foreach (Transform t in Utils.EnumerateHierarchyCore(root))
+			{
+				if (t != null && t.name.IndexOf("pelvis", StringComparison.OrdinalIgnoreCase) >= 0)
+				{
+					pelvis = t;
+					break;
+				}
+			}
+		}
+
+		Vector3 origin = pelvis != null ? pelvis.position : (root != null ? root.position + Vector3.up * 0.5f : Vector3.zero);
+		if (origin == Vector3.zero) return true;
+
+		int groundMask = LayerMask.GetMask("Terrain", "LowPolyCollider", "Default");
+		if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 3.0f, groundMask))
+		{
+			return hit.distance <= maxAllowedHeight;
+		}
+		return true; // Se não detectou solo pelo raycast (cenário aberto/abismo), não bloqueia
+	}
+
+	/// <summary>
 	/// Waits until the corpse has finished any agony animation and all bone rigidbodies have
 	/// completely settled on the floor (velocity ~ 0) before putting rigidbodies into kinematic sleep (0% CPU).
 	/// </summary>
+	// ref: fix 06 (performance, 2026-10-23) — intervalo de poll da fase 2 (velocidade dos ossos) e
+	// jitter de fase inicial. Antes: 0.2s fixo, todas as corrotinas em lockstep — com várias mortes
+	// na mesma janela (ex. 20 bots numa troca de tiro), isso empilha leituras de Rigidbody.velocity/
+	// angularVelocity (cada uma cruza a fronteira managed→native) no MESMO frame, repetindo a cada
+	// 0.2s. 0.5s + jitter aleatório no início espalha essas leituras ao longo do tempo e reduz a
+	// frequência total em ~60%, sem diferença perceptível (o corpo já está visualmente parado nesse
+	// ponto — a transição pra kinematic só remove a física residual, não muda a pose).
+	private const float RestPollInterval = 0.5f;
+
 	public static IEnumerator SleepCorpseWhenAtRest(Transform root, Rigidbody[] rbs, Player player = null, float minWait = 2.5f, float maxTimeout = 25.0f)
 	{
-		if (minWait > 0f)
+		float initialJitter = UnityEngine.Random.Range(0f, RestPollInterval);
+		if (minWait > 0f || initialJitter > 0f)
 		{
-			yield return new WaitForSeconds(minWait);
+			yield return new WaitForSeconds(minWait + initialJitter);
 		}
 
-		float elapsed = minWait;
+		float elapsed = minWait + initialJitter;
 		PuppetMaster pm = root != null ? root.GetComponentInChildren<PuppetMaster>() : null;
 		if (pm == null && player != null)
 		{
@@ -699,12 +828,13 @@ public static class RagdollHelperClass
 			elapsed += 0.3f;
 		}
 
-		// 2. Poll bone velocities until the corpse is completely stationary for 3 consecutive checks (0.6s)
+		// 2. Poll bone velocities until the corpse is completely stationary for 3 consecutive checks
+		// (1.5s no intervalo atual de RestPollInterval — era 0.6s a 0.2s; ver comentário no topo do método)
 		int stillChecks = 0;
 		while (elapsed < maxTimeout)
 		{
-			yield return new WaitForSeconds(0.2f);
-			elapsed += 0.2f;
+			yield return new WaitForSeconds(RestPollInterval);
+			elapsed += RestPollInterval;
 
 			// Do not sleep if PuppetMaster was re-activated
 			if (pm != null && ((Component)pm).gameObject.activeInHierarchy && pm.mappingWeight > 0.01f)
@@ -715,10 +845,18 @@ public static class RagdollHelperClass
 
 			if (IsCorpseAtRest(rbs))
 			{
-				stillChecks++;
-				if (stillChecks >= 3)
+				// ref: Item 011 / PA-01-02 — Só considera parado se a pélvis estiver de fato perto do chão
+				if (IsPelvisCloseToGround(root, player))
 				{
-					break;
+					stillChecks++;
+					if (stillChecks >= 3)
+					{
+						break;
+					}
+				}
+				else
+				{
+					stillChecks = 0; // Força continuar até tombar no solo
 				}
 			}
 			else
@@ -732,15 +870,24 @@ public static class RagdollHelperClass
 			_activeWakingCorpses.Remove(root);
 		}
 
-		// 3. Put rigidbodies to sleep in EFT physics
+		// 3. Put rigidbodies to sleep in EFT physics ONLY if corpse is actually near the ground
 		if (rbs != null)
 		{
+			bool nearGround = IsPelvisCloseToGround(root, player);
 			foreach (Rigidbody rb in rbs)
 			{
 				if (rb == null) continue;
-				EFTPhysicsClass.GClass745.UnsupportRigidbody(rb);
-				rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
-				rb.isKinematic = true;
+				if (nearGround)
+				{
+					EFTPhysicsClass.GClass745.UnsupportRigidbody(rb);
+					rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+					rb.isKinematic = true;
+				}
+				else
+				{
+					// Se excedeu timeout mas não está no chão, garante que a gravidade continue atuando
+					rb.isKinematic = false;
+				}
 			}
 		}
 	}
@@ -848,8 +995,17 @@ public static class RagdollHelperClass
 /// </summary>
 public class DismemberedLimbScaler : MonoBehaviour
 {
+	private float _timeAlive;
+
 	private void LateUpdate()
 	{
 		transform.localScale = RagdollHelperClass.limbSize;
+		_timeAlive += Time.deltaTime;
+		// ref: item 013 - após 5 segundos, o animator do player já foi desligado e o membro está estável.
+		// Não é mais necessário avaliar LateUpdate a cada frame.
+		if (_timeAlive > 5.0f)
+		{
+			enabled = false;
+		}
 	}
 }

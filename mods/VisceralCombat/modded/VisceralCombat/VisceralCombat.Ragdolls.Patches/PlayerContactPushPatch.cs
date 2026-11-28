@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Comfort.Common;
@@ -78,7 +78,9 @@ public static class PlayerContactPushPatch
 	private static IEnumerator PeriodicCheckLoop()
 	{
 		WaitForSeconds wait = new WaitForSeconds(CheckIntervalSeconds);
-		while (true)
+		// ref: item 013 - encerra a corrotina quando a raid terminar (saída para menu),
+		// evitando que fique acordando a cada 0.2s fora de raid e limpando caches.
+		while (Singleton<GameWorld>.Instantiated)
 		{
 			yield return wait;
 			try
@@ -90,6 +92,8 @@ public static class PlayerContactPushPatch
 				QuickLogger.Log(ELogType.Error, $"[PlayerContactPushPatch] {ex}");
 			}
 		}
+		_checkCoroutine = null;
+		ClearContactPushCooldowns();
 	}
 
 	private static void CheckOnce()

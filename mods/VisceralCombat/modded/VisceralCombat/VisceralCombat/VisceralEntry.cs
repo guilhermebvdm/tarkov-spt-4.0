@@ -28,7 +28,7 @@ using VisceralCombat.Ragdolls.Patches;
 
 namespace VisceralCombat;
 
-[BepInPlugin("com.servph.VisceralCombat", "Visceral Combat", "3.12.9")]
+[BepInPlugin("com.servph.VisceralCombat", "Visceral Combat", "3.13.10")]
 /// <remarks>
 /// GUID used for FIKA mod-presence checks. Must match BepInPlugin first arg.
 /// </remarks>
@@ -85,8 +85,10 @@ public class VisceralEntry : BaseUnityPlugin
 
 	// Handshake internals
 	private readonly HashSet<int> _handshakeAcks = new();
-	private int _expectedHumanCount = 0;
+	private Coroutine _handshakeLoopCoroutine; // ref: item 010 — permite parar o loop da raid anterior
 	private const string VisceralGuid = "com.servph.VisceralCombat";
+	private const float HandshakeEvaluationDelay = 5f; // ref: item 010 — mesmo valor já usado antes
+	private const float HandshakeRetryInterval = 10f; // ref: item 010 — novo, entre tentativas enquanto não confirmado
 
 	public AssetBundle goreBundle { get; set; }
 
@@ -185,11 +187,19 @@ public class VisceralEntry : BaseUnityPlugin
 
 	public ConfigEntry<float> ItemKickIntensity { get; set; } // ref: item 008 — atropelar item
 
-	public ConfigEntry<bool> OnlyPlayersCanActiveRagdollEnemies { get; set; }
+	// ref: fix 06 (performance, 2026-10-23) — renomeado de OnlyPlayersCanActiveRagdollEnemies.
+	// O nome antigo e o rótulo F12 ("Allow AI to Activate Ragdolls") descreviam efeitos opostos
+	// da mesma chave; a chave salva no .cfg (abaixo) não muda, só o identificador C#.
+	public ConfigEntry<bool> AllowAIActivateRagdolls { get; set; }
 
 	public ConfigEntry<int> RagdollMaxDistance { get; set; }
 
 	public ConfigEntry<int> RagdollSleepTime { get; set; }
+
+	// ref: fix 06 (performance, 2026-10-23) — raio de relevância pro processamento pesado de cada
+	// tiro (impulso físico + loop de interrupção de agonia no PuppetMaster, VisceralShotProcessor).
+	// NÃO afeta desmembramento (vivo ou pós-morte), que continua sem limite de distância.
+	public ConfigEntry<int> ShotProcessingMaxDistance { get; set; }
 
 	public GameObject ragdollAnimMaster { get; set; }
 
@@ -308,21 +318,25 @@ public class VisceralEntry : BaseUnityPlugin
 		MappingWeightDuration = ((BaseUnityPlugin)this).Config.Bind<float>("Ragdolls | Character Properties", "Duration for Mapping Weight swap", 1f, (ConfigDescription)null);
 		UseActiveRagdolls = ((BaseUnityPlugin)this).Config.Bind<bool>("Ragdolls | Character Properties", "Use Active Ragdolls", true, (ConfigDescription)null);
 		DisableRagdollsAfterTime = ((BaseUnityPlugin)this).Config.Bind<bool>("Ragdolls | Performance", "Disable Active Ragdolls After Animation", true, (ConfigDescription)null);
-		OnlyPlayersCanActiveRagdollEnemies = ((BaseUnityPlugin)this).Config.Bind<bool>("Ragdolls | Performance", "Allow AI to Activate Ragdolls", false, (ConfigDescription)null);
+		AllowAIActivateRagdolls = ((BaseUnityPlugin)this).Config.Bind<bool>("Ragdolls | Performance", "Allow AI to Activate Ragdolls", false, "Se desligado (padrão), só mortes causadas por você acionam a pipeline de ragdoll ativo/agonia num bot. Se ligado, mortes bot-vs-bot também acionam — custa mais numa troca de tiro com muitos bots.");
 		RagdollMaxDistance = ((BaseUnityPlugin)this).Config.Bind<int>("Ragdolls | Performance", "Max Distance the Ragdolls can Activate at", 50, (ConfigDescription)null);
 		RagdollSleepTime = ((BaseUnityPlugin)this).Config.Bind<int>("Ragdolls | Performance", "Ragdoll Sleep Time", 15, new ConfigDescription("Time before an inactive ragdoll enters physics sleep (1-15s). Wakes back up on bullet/grenade impact.", new AcceptableValueRange<int>(1, 15)));
+		ShotProcessingMaxDistance = ((BaseUnityPlugin)this).Config.Bind<int>("Ragdolls | Performance", "Shot Processing Max Distance", 100, "Distância máxima (de você) pra processar impulso físico e interrupção de agonia por tiro em bot. Não afeta desmembramento, que continua sem limite. Numa troca de tiro longe de você entre bots, reduz custo.");
 		NeverDeleteShells = ((BaseUnityPlugin)this).Config.Bind<bool>("Combat | Visuals", "Infinite Shell Casing Lifetime", false, "Keeps active shell casings on floor longer (capped to 50)");
 		((ModulePatch)new ShellCasingPatch()).Enable();
 		((ModulePatch)new BodiesImpulsePatch()).Enable();
 		((ModulePatch)new CreateCorpsePatch()).Enable();
-		((ModulePatch)new GrenadeDeadBodiesPatch()).Enable();
-		((ModulePatch)new GrenadeItemsPatch()).Enable();
+		// ref: 002 fix-07 - fisica de explosao de granada desativada (custo alto: OverlapSphere com HitMask + WakeCorpse por raiz).
+		// Classes mantidas; para reativar, descomentar as duas linhas abaixo.
+		// ((ModulePatch)new GrenadeDeadBodiesPatch()).Enable();
+		// ((ModulePatch)new GrenadeItemsPatch()).Enable();
 		((ModulePatch)new VisceralCombat.Ragdolls.Patches.GameStartedPatch()).Enable();
 		((ModulePatch)new PhysicalItemsPatch()).Enable();
 		((ModulePatch)new LootItemStopPhysicsPatch()).Enable();
 		((ModulePatch)new LootItemKillCleanupPatch()).Enable();
 		((ModulePatch)new ShootOffHelmetPatch()).Enable();
 		((ModulePatch)new DeathInventoryDropPatch()).Enable();
+		((ModulePatch)new FastForwardReentryGuardPatch()).Enable(); // ref: 002-...-06-fix-05
 		((ModulePatch)new WeaponDropOnDeathSkipVanillaFlingPatch()).Enable();
 		((ModulePatch)new AttachWeaponPatch()).Enable();
 		((ModulePatch)new PlayerInitPatch()).Enable();
@@ -386,12 +400,22 @@ public class VisceralEntry : BaseUnityPlugin
 	/// <summary>
 	/// Called by GameStartedPatch to begin the handshake.
 	/// In solo SPT (no FIKA server running) the flag is enabled immediately.
-	/// In FIKA, the host broadcasts a ping and waits up to 5 seconds for all ACKs.
+	/// In FIKA, the host broadcasts a ping and re-evaluates periodically (ref: item 010 — antes
+	/// avaliava só uma vez aos 5s e travava o resultado; agora continua tentando até confirmar,
+	/// pra cobrir jogadores que entram depois da checagem inicial — invasão de raid em andamento).
 	/// </summary>
 	public void StartVisceralHandshake()
 	{
 		_handshakeAcks.Clear();
 		AllPlayersHaveVisceralCombat = false;
+
+		// ref: item 010 — para o loop da raid anterior antes de iniciar um novo (mesmo padrão de
+		// PlayerContactPushPatch.StartPeriodicCheck, item 008 fix 02 — evita 2 loops rodando juntos).
+		if (_handshakeLoopCoroutine != null)
+		{
+			StopCoroutine(_handshakeLoopCoroutine);
+			_handshakeLoopCoroutine = null;
+		}
 
 		bool fikaServerUp = Singleton<FikaServer>.Instantiated && Singleton<FikaServer>.Instance != null;
 		if (!fikaServerUp)
@@ -402,31 +426,79 @@ public class VisceralEntry : BaseUnityPlugin
 			return;
 		}
 
-		// FIKA raid: host sends ping to all clients
-		// Use CoopHandler.AmountOfHumans from the FIKA server
-		var serverCoopHandler = Singleton<FikaServer>.Instance.CoopHandler;
-		_expectedHumanCount = serverCoopHandler != null ? serverCoopHandler.AmountOfHumans - 1 : 0; // -1 for host (host counts as confirmed)
-
-		VisceralHandshakePacket ping = new() { IsRequest = true, ResponderNetId = 0 };
-		Singleton<FikaServer>.Instance.SendData<VisceralHandshakePacket>(ref ping, (DeliveryMethod)0, false);
-		QuickLogger.Log(ELogType.Log, $"[VisceralCombat] FIKA handshake sent — expecting {_expectedHumanCount} client ACKs.");
-
-		// Wait up to 5 seconds then evaluate
-		StartCoroutine(EvaluateHandshakeAfterDelay(5f));
+		_handshakeLoopCoroutine = StartCoroutine(HandshakeLoop());
 	}
 
-	private IEnumerator EvaluateHandshakeAfterDelay(float delay)
+	private void BroadcastHandshakePing()
 	{
-		yield return new WaitForSeconds(delay);
+		VisceralHandshakePacket ping = new() { IsRequest = true, ResponderNetId = 0 };
+		Singleton<FikaServer>.Instance.SendData<VisceralHandshakePacket>(ref ping, (DeliveryMethod)0, false);
+	}
 
-		int acks = _handshakeAcks.Count;
-		bool allConfirmed = acks >= _expectedHumanCount;
-		AllPlayersHaveVisceralCombat = allConfirmed;
+	private IEnumerator HandshakeLoop()
+	{
+		while (!AllPlayersHaveVisceralCombat)
+		{
+			BroadcastHandshakePing();
+			QuickLogger.Log(ELogType.Log, "[VisceralCombat] FIKA handshake (re)sent.");
+			yield return new WaitForSeconds(HandshakeEvaluationDelay);
 
-		if (allConfirmed)
-			QuickLogger.Log(ELogType.Log, $"[VisceralCombat] All {acks}/{_expectedHumanCount} players confirmed mod — LivingDismemberment ENABLED.");
-		else
-			QuickLogger.Log(ELogType.Log, $"[VisceralCombat] Only {acks}/{_expectedHumanCount} players confirmed mod — LivingDismemberment DISABLED.");
+			// ref: item 010 — relê CoopHandler AO VIVO a cada rodada, em vez de usar um valor
+			// capturado uma vez no início da raid (CoopHandler.cs:54-60 confirma que AmountOfHumans
+			// é uma propriedade viva do lado do FIKA — o bug era só do nosso lado, não reler).
+			var serverCoopHandler = Singleton<FikaServer>.Instantiated ? Singleton<FikaServer>.Instance?.CoopHandler : null;
+
+			// ref: item 010, PA-01-01 — comparação por CONJUNTO (quem confirmou) em vez de
+			// CONTAGEM. Contagem sozinha tem um falso-positivo: se um jogador que ainda não
+			// confirmou sai e OUTRO jogador (sem confirmar nada) entra no lugar, a contagem total
+			// bate igual mesmo sem o jogador atual ter confirmado nada. Checar presença de cada
+			// NetId atual em _handshakeAcks elimina esse caso — HumanPlayers (CoopHandler.cs:50)
+			// já reflete quem está presente AGORA.
+			// ref: item 010, PA-01-01 / ref: item 014 — comparacao por CONJUNTO com suporte a Headless (MyPlayer == null).
+			// Em Headless, todos os jogadores em HumanPlayers sao clientes remotos.
+			bool allConfirmed = false;
+			int presentHumanCount = 0;
+			if (serverCoopHandler != null && serverCoopHandler.HumanPlayers != null)
+			{
+				int? hostNetId = serverCoopHandler.MyPlayer?.NetId;
+				bool isHeadless = FikaBackendUtils.IsHeadless || !hostNetId.HasValue;
+				var humansSnapshot = serverCoopHandler.HumanPlayers.ToArray();
+
+				allConfirmed = true;
+				foreach (var human in humansSnapshot)
+				{
+					if (human == null) continue;
+					if (hostNetId.HasValue && human.NetId == hostNetId.Value) continue; // host conta como ja confirmado
+
+					presentHumanCount++;
+					if (!_handshakeAcks.Contains(human.NetId))
+					{
+						allConfirmed = false;
+					}
+				}
+
+				// No Headless, so valida confirmacao se houver pelo menos 1 jogador conectado
+				if (isHeadless && presentHumanCount == 0)
+				{
+					allConfirmed = false;
+				}
+			}
+
+			if (allConfirmed)
+			{
+				// ref: item 010 — monotônico: só escrevemos true aqui, nunca de volta pra false
+				// dentro do loop. Um invasor sem o mod que chegue DEPOIS disso nunca reabre esse
+				// bloco (o `while` já saiu), então não desliga a mecânica retroativamente.
+				AllPlayersHaveVisceralCombat = true;
+				QuickLogger.Log(ELogType.Log, $"[VisceralCombat] All {presentHumanCount} present players confirmed mod — LivingDismemberment ENABLED.");
+				break;
+			}
+
+			QuickLogger.Log(ELogType.Log, $"[VisceralCombat] Not all {presentHumanCount} present players confirmed mod yet ({_handshakeAcks.Count} ACKs total) — retrying in {HandshakeRetryInterval}s (invasão de raid em andamento?).");
+			yield return new WaitForSeconds(HandshakeRetryInterval);
+		}
+
+		_handshakeLoopCoroutine = null;
 	}
 
 	private void OnDismembermentPacketClient(DismembermentPacket packet)
@@ -455,10 +527,20 @@ public class VisceralEntry : BaseUnityPlugin
 
 	private void OnRagdollSyncPacketClient(RagdollSyncPacket packet)
 	{
+		// ref: item 013 - se o mod estiver desligado no F12, não processa PuppetMaster remoto;
+		// o ragdoll vanilla local assume a morte naturalmente.
+		if (VisceralCombatEnabled != null && !VisceralCombatEnabled.Value) return;
+
 		Player targetPlayer = RagdollHelperClass.FindPlayerByNetId(packet.PlayerID);
 		if (targetPlayer != null && !RagdollHelperClass.IsPlayerDowned(targetPlayer))
 		{
-			KillPatch.DeathSetup(targetPlayer, packet.BodyPart, packet.RandomChance, isFromNetwork: true);
+			// ref: fix 06 (coerência ragdoll+agonia) — mesmo fallback dos outros 2 call sites: a
+			// réplica local do PuppetMaster desse peer pode falhar independente do peer autoritativo
+			// que originou o pacote, então precisa da mesma rede de segurança.
+			if (!KillPatch.DeathSetup(targetPlayer, packet.BodyPart, packet.RandomChance, isFromNetwork: true))
+			{
+				KillPatch.ApplyDeathSetupFallback(targetPlayer);
+			}
 		}
 	}
 

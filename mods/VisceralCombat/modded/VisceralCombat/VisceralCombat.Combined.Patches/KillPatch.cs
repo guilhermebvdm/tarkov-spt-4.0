@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -318,38 +318,33 @@ public class KillPatch : ModulePatch
 				}
 				else if (isFirstDeath && VisceralEntry.Instance.IsCategoryActive(VisceralEntry.Instance.UseActiveRagdolls) && (FikaBackendUtils.IsServer || FikaBackendUtils.IsSinglePlayer)) // ref: item 005
 				{
-					if (!VisceralEntry.Instance.OnlyPlayersCanActiveRagdollEnemies.Value || !damageInfo.Player.IsAI)
+					// ref: fix 06 (performance, 2026-10-23) — lógica estava invertida: com o default
+					// false ("Allow AI to Activate Ragdolls" desligado no F12), a condição antiga
+					// (`!Value || !IsAI`) liberava a pipeline cara pra QUALQUER atirador, bot incluso.
+					// Agora: default false = só morte causada por você aciona; true = bot-vs-bot também.
+					if (VisceralEntry.Instance.AllowAIActivateRagdolls.Value || !damageInfo.Player.IsAI)
 					{
 						if (Vector3.Distance(damageInfo.Player.iPlayer.Position, __instance.Position) <= (float)VisceralEntry.Instance.RagdollMaxDistance.Value && RagdollHelperClass.ShouldRagdoll(bodyPartType))
 						{
 							int chance2 = Random.Range(0, 10);
 							if (!VisceralEntry.Instance.dismemberedPlayers.Contains(__instance))
 							{
-								DeathSetup(__instance, bodyPartType, chance2);
-								triggeredActiveRagdoll = true;
+								// ref: fix 06 (coerência ragdoll+agonia) — triggeredActiveRagdoll agora reflete
+								// se DeathSetup REALMENTE configurou o PuppetMaster, não só "a função rodou".
+								triggeredActiveRagdoll = DeathSetup(__instance, bodyPartType, chance2);
 							}
 						}
 					}
 				}
 
 				// ref: Fallback defensivo para quando o bot morre fora do alcance de agonia (RagdollMaxDistance),
-				// por tiro de outro bot, ou por causa que não se qualifica para DeathSetup.
-				// Desativa os músculos do PuppetMaster e o Animator para que o cadáver não fique "congelado em pé"
-				// sustentado pelos pesos musculares ativos do PuppetMaster que foi anexado no spawn.
+				// por tiro de outro bot, por causa que não se qualifica para DeathSetup, ou por DeathSetup
+				// ter retornado false (ex.: PuppetMaster não encontrado). Desativa os músculos do PuppetMaster
+				// e o Animator para que o cadáver não fique "congelado em pé" sustentado pelos pesos
+				// musculares ativos do PuppetMaster que foi anexado no spawn.
 				if (!triggeredActiveRagdoll)
 				{
-					PuppetMaster pm = __instance.gameObject.GetComponentInChildren<PuppetMaster>(true);
-					if (pm != null)
-					{
-						pm.state = PuppetMaster.State.Dead;
-						pm.muscleWeight = 0f;
-						pm.pinWeight = 0f;
-						((Behaviour)pm).enabled = false;
-					}
-					if (__instance.BodyAnimatorCommon != null)
-					{
-						__instance.BodyAnimatorCommon.enabled = false;
-					}
+					ApplyDeathSetupFallback(__instance);
 				}
 				return;
 			}
@@ -410,13 +405,19 @@ public class KillPatch : ModulePatch
 			    && VisceralEntry.Instance.IsCategoryActive(VisceralEntry.Instance.UseActiveRagdolls) // ref: item 005
 			    && (FikaBackendUtils.IsServer || FikaBackendUtils.IsSinglePlayer)
 			    && !VisceralEntry.Instance.dismemberedPlayers.Contains(__instance)
-			    && (!VisceralEntry.Instance.OnlyPlayersCanActiveRagdollEnemies.Value || !damageInfo.Player.IsAI)
+			    && (VisceralEntry.Instance.AllowAIActivateRagdolls.Value || !damageInfo.Player.IsAI) // ref: fix 06 (performance, 2026-10-23) — lógica corrigida, ver comentário acima no outro call site
 			    && Vector3.Distance(damageInfo.Player.iPlayer.Position, __instance.Position)
 			           <= (float)VisceralEntry.Instance.RagdollMaxDistance.Value
 			    && RagdollHelperClass.ShouldRagdoll(bodyPartType))
 			{
 				int dismemberDeathChance = Random.Range(0, 10);
-				DeathSetup(__instance, bodyPartType, dismemberDeathChance);
+				// ref: fix 06 (coerência ragdoll+agonia) — este call site não tinha NENHUM fallback
+				// antes; se DeathSetup não achasse o PuppetMaster, o corpo ficava "congelado em pé"
+				// sem nenhuma rede de segurança (diferente do call site de morte inicial, acima).
+				if (!DeathSetup(__instance, bodyPartType, dismemberDeathChance))
+				{
+					ApplyDeathSetupFallback(__instance);
+				}
 			}
 		}
 
@@ -712,13 +713,25 @@ public class KillPatch : ModulePatch
 		}
 	}
 
-	public static void DeathSetup(Player p, EBodyPart eBodyPart, int Chance, bool isFromNetwork = false)
+	// ref: fix 06 (coerência ragdoll+agonia, 2026-10-20) — retorna bool pra que o chamador saiba
+	// se o PuppetMaster/animator foi REALMENTE configurado (não só "a função rodou sem excecão"):
+	// os 3 call sites usam o retorno pra decidir se precisam de ApplyDeathSetupFallback (ver abaixo),
+	// senão o corpo fica preso nos pesos musculares de spawn (bug original do item 011).
+	public static bool DeathSetup(Player p, EBodyPart eBodyPart, int Chance, bool isFromNetwork = false)
 	{
+		PuppetMaster componentInChildren = null;
 		try
 		{
-			if ((Object)(object)p == (Object)null || (Object)(object)((Component)p).gameObject == (Object)null || RagdollHelperClass.IsPlayerDowned(p))
+			if ((Object)(object)p == (Object)null || (Object)(object)((Component)p).gameObject == (Object)null)
 			{
-				return;
+				return false;
+			}
+
+			// Já agonizando (chamada redundante, ex.: rede ou re-hit) — nada a fazer, e sobrescrever
+			// aqui derrubaria uma agonia que já está rodando corretamente. Não é falha.
+			if (RagdollHelperClass.IsPlayerDowned(p))
+			{
+				return true;
 			}
 
 			if (!isFromNetwork)
@@ -731,9 +744,16 @@ public class KillPatch : ModulePatch
 				VisceralEntry.Instance.dismemberedPlayers.Add(p);
 			}
 
+			// ref: item 014 — Servidor Headless dedicado do FIKA nao carrega EffectContainer nem
+			// possui cena de renderizacao/PuppetMaster. O pacote de rede SendRagdollSync ja foi despachado
+			// acima para os clientes. Retorna true imediatamente para evitar tentativas de setup visual e warnings.
+			if (FikaBackendUtils.IsHeadless)
+			{
+				return true;
+			}
+
 			RagdollHelperClass.limbsToCheck.Clear();
 
-			PuppetMaster componentInChildren = null;
 			if (((Component)p).gameObject.transform.parent != null)
 			{
 				componentInChildren = ((Component)((Component)p).gameObject.transform.parent).GetComponentInChildren<PuppetMaster>();
@@ -763,14 +783,14 @@ public class KillPatch : ModulePatch
 			if ((Object)(object)componentInChildren == (Object)null)
 			{
 				QuickLogger.Log(ELogType.Warn, $"DeathSetup: Still no PuppetMaster found for '{p.Profile?.Nickname}'!");
-				return;
+				return false;
 			}
 
-			componentInChildren.pinWeight = 0.02f;
+			componentInChildren.pinWeight = 0.01f;
 			componentInChildren.stateSettings.enableAngularLimitsOnKill = true;
 			componentInChildren.stateSettings.deadMuscleWeight = 0.01f;
-			componentInChildren.muscleSpring = 175f;
-			componentInChildren.muscleDamper = 1.5f;
+			componentInChildren.muscleSpring = 120f;
+			componentInChildren.muscleDamper = 2.0f;
 			((Behaviour)componentInChildren).enabled = true;
 			// Zero muscle weights for the dismembered limb BEFORE the animator starts evaluating,
 			// so LerpLayerWeight on layer 18 never drives a 0.001f-scaled bone (which causes gigantism).
@@ -778,16 +798,27 @@ public class KillPatch : ModulePatch
 			if (p.BodyAnimatorCommon == null)
 			{
 				QuickLogger.Log(ELogType.Error, "Player's BodyAnimatorCommon is null!");
-				return;
+				return false;
 			}
 			p.BodyAnimatorCommon.enabled = true;
 			AnimatorOverrideController runtimeAnimatorController = new AnimatorOverrideController(p.BodyAnimatorCommon.runtimeAnimatorController);
 			p.BodyAnimatorCommon.runtimeAnimatorController = (RuntimeAnimatorController)(object)runtimeAnimatorController;
 			RagdollHelperClass.PlayDeathAnimation(p, componentInChildren, eBodyPart);
+			// ref: fix 06 (coerência ragdoll+agonia) — decaimento muscular acompanha o killDuration
+			// que a própria PlayDeathAnimation já definiu pra animação sorteada (2.5s-10s, ver
+			// RagdollHelperClass.cs), em vez de um valor fixo de 1.2s desacoplado dela. Com 1.2s fixo,
+			// a musculatura perdia toda a tensão quase no início de QUALQUER animação de agonia que
+			// carregasse corretamente — o "struggle" visível ficava imperceptível mesmo quando a
+			// animação funcionava, cortado bem antes do fim pretendido.
+			if (componentInChildren.muscleWeight > 0f)
+			{
+				MonoBehaviour runner = (StaticManager.Instance != null) ? (MonoBehaviour)(object)StaticManager.Instance : (MonoBehaviour)p;
+				runner.StartCoroutine(RagdollHelperClass.DecayMuscleWeight(componentInChildren, p, componentInChildren.muscleWeight, componentInChildren.stateSettings.killDuration));
+			}
 			if ((Object)(object)p.PlayerBones?.Pelvis?.Original == (Object)null)
 			{
 				QuickLogger.Log(ELogType.Error, "PlayerBones or Pelvis is null!");
-				return;
+				return false;
 			}
 			TransformHelperClass.SetLayersRecursively(((Component)((Component)p.PlayerBones.Pelvis.Original).transform).gameObject, LayerMask.NameToLayer("Deadbody"));
 			if ((Object)(object)p.PlayerBones.HolsterPrimary != (Object)null) ((Component)p.PlayerBones.HolsterPrimary).gameObject.SetActive(false);
@@ -806,14 +837,53 @@ public class KillPatch : ModulePatch
 				{
 					if ((Object)(object)p != (Object)null && p.BodyAnimatorCommon != null)
 					{
-						p.BodyAnimatorCommon.enabled = true;
+						// ref: CR-01-01 — Só religa o animator se a animação realmente carregou e o PuppetMaster tiver musculatura ativa
+						if (componentInChildren != null && componentInChildren.muscleWeight > 0.05f)
+						{
+							p.BodyAnimatorCommon.enabled = true;
+						}
 					}
 				});
 			}
+			return true;
 		}
 		catch (Exception ex)
 		{
 			QuickLogger.Log(ELogType.Error, $"Error in DeathSetup: {ex.Message}");
+			// ref: Item 011 — Fallback de emergência em caso de exceção no setup de morte:
+			// Desativa PuppetMaster e Animator para garantir que o ragdoll físico vanilla assuma e o bot caia
+			if (componentInChildren != null)
+			{
+				componentInChildren.pinWeight = 0f;
+				componentInChildren.muscleWeight = 0f;
+				componentInChildren.state = PuppetMaster.State.Dead;
+			}
+			if (p?.BodyAnimatorCommon != null)
+			{
+				p.BodyAnimatorCommon.enabled = false;
+			}
+			return false;
+		}
+	}
+
+	// ref: fix 06 (coerência ragdoll+agonia, 2026-10-20) — fallback compartilhado pelos 3 call
+	// sites de DeathSetup: quando ele retorna false (PuppetMaster não encontrado, BodyAnimatorCommon
+	// nulo, etc.), desliga músculo/animator pra deixar o ragdoll físico vanilla assumir, em vez de
+	// deixar o corpo "congelado em pé" sustentado pelos pesos musculares de spawn (bug do item 011).
+	internal static void ApplyDeathSetupFallback(Player p)
+	{
+		if ((Object)(object)p == (Object)null) return;
+		PuppetMaster pm = ((Component)p).gameObject.GetComponentInChildren<PuppetMaster>(true);
+		if (pm != null)
+		{
+			pm.state = PuppetMaster.State.Dead;
+			pm.muscleWeight = 0f;
+			pm.pinWeight = 0f;
+			((Behaviour)pm).enabled = false;
+		}
+		if (p.BodyAnimatorCommon != null)
+		{
+			p.BodyAnimatorCommon.enabled = false;
 		}
 	}
 

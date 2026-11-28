@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Comfort.Common;
 using EFT;
 using EFT.Ballistics;
 using UnityEngine;
@@ -58,5 +59,17 @@ public static class VisceralShotProcessor
 	public static void ClearShots()
 	{
 		ActiveShots.Clear();
+	}
+
+	// ref: fix 06 (performance, 2026-10-23) — usado por BodiesImpulsePatch.ProcessImpulse e pela
+	// seção de interrupção de agonia em LimbKillPatch.ProcessLimbKill pra pular processamento caro
+	// (busca de PuppetMaster + loop de músculos, impulso físico) em tiros longe do jogador humano.
+	// Desmembramento (vivo ou pós-morte) NÃO usa este filtro — continua sem limite de distância.
+	public static bool IsWithinProcessingRange(Vector3 position)
+	{
+		if (!Singleton<GameWorld>.Instantiated || VisceralEntry.Instance == null) return true;
+		Player mainPlayer = Singleton<GameWorld>.Instance.MainPlayer;
+		if (mainPlayer == null) return true;
+		return Vector3.Distance(mainPlayer.Position, position) <= VisceralEntry.Instance.ShotProcessingMaxDistance.Value;
 	}
 }

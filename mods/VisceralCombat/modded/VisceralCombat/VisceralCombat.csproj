@@ -3,7 +3,7 @@
     <AssemblyName>VisceralCombat</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>3.12.9</Version>
+    <Version>3.13.10</Version>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>12.0</LangVersion>

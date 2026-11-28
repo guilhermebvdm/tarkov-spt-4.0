@@ -32,6 +32,7 @@ public class GameStartedPatch : ModulePatch
 		VisceralCombat.Ragdolls.Patches.LimbKillPatch.ClearLivingVolleys();
 		VisceralCombat.Combined.Patches.KillPatch.ClearMultiProjectileMomentum();
 		VisceralCombat.Combined.Patches.KillPatch.ClearPendingHeadOutcomes(); // ref: CR-02-05
+		VisceralCombat.Combined.Patches.FastForwardReentryGuardPatch.ClearFastForwardCredits(); // ref: 002-...-06-fix-05
 		VisceralCombat.Ragdolls.Classes.RagdollHelperClass.ClearAgonyTimers();
 		VisceralCombat.Combined.Classes.VisceralShotProcessor.ClearShots();
 		VisceralCombat.Combat.Patches.ShellCasingPatch.ClearCasings();

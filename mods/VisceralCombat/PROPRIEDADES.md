@@ -56,7 +56,7 @@ Desligar este toggle mestre desativa, de uma vez, as 6 categorias abaixo: Dismem
 | Propriedade | Tradução (pt-BR) | Tipo | Padrão | Tooltip (pt-BR) |
 |---|---|---|---|---|
 | Bullet Intensity | Intensidade do Impacto de Tiro | `float` | `85.0` | Força aplicada aos corpos por tiros (depende do calibre). |
-| Grenade Intensity | Intensidade de Explosão de Granadas | `float` | `40.0` | Força aplicada por explosões de granada. |
+| Grenade Intensity | Intensidade de Explosão de Granadas | `float` | `40.0` | **Sem efeito desde 3.13.10** (física de explosão de granada desativada por desempenho — 002 fix-07). Mantida só para não quebrar o `.cfg`. |
 | Player Body Collision | Colisão Física com Corpos | `bool` | `true` | Permite pisar e colidir com corpos mortos. Também controla se atropelar um corpo já acomodado o empurra, proporcional à velocidade do jogador. |
 
 ## Ragdolls \| Ragdoll Physical Properties
@@ -87,9 +87,10 @@ Desligar este toggle mestre desativa, de uma vez, as 6 categorias abaixo: Dismem
 | Propriedade | Tradução (pt-BR) | Tipo | Padrão | Tooltip (pt-BR) |
 |---|---|---|---|---|
 | Disable Active Ragdolls After Animation | Desativar Ragdolls Após Animação | `bool` | `true` | Converte ragdoll ativo para estático após término da animação. |
-| Allow AI to Activate Ragdolls | Permitir IA Ativar Ragdolls | `bool` | `true` (original `false`) | Se bots IAs acionam ragdolls ativos nos alvos. |
+| Allow AI to Activate Ragdolls | Permitir IA Ativar Ragdolls | `bool` | `false` | Se desligado (padrão), só mortes causadas por você acionam a pipeline de ragdoll ativo/agonia num bot. Se ligado, mortes bot-vs-bot também acionam — custa mais numa troca de tiro com muitos bots. Corrigido em 2026-10-23: a lógica estava invertida (default desligado liberava pra qualquer atirador, bot incluso) — ver `012-reduzir-stuttering-muitos-bots-05-asbuild.md`. |
 | Max Distance the Ragdolls can Activate at | Distância Máxima de Ativação (m) | `int` | `50` | Distância limite para ativação de ragdoll ativo. |
 | Ragdoll Sleep Time | Tempo de Repouso do Ragdoll (s) | `int` | `15` | Tempo até colocar o corpo em repouso físico (faixa de 1 a 15). |
+| Shot Processing Max Distance | Distância Máxima de Processamento de Tiro (m) | `int` | `100` | Distância máxima (de você) pra processar impulso físico e interrupção de agonia por tiro em bot. Não afeta desmembramento, que continua sem limite. Adicionado em 2026-10-23 — ver `012-reduzir-stuttering-muitos-bots-05-asbuild.md`. |
 
 ## Combat \| Visuals
 
