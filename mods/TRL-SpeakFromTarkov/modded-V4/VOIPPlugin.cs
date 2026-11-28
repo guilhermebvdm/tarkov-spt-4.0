@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace TRL_SpeakFromTarkov
 {
-    [BepInPlugin("trl.speakfromtarkov", "TRL-SpeakFromTarkov", "1.6.1")]
+    [BepInPlugin("trl.speakfromtarkov", "TRL-SpeakFromTarkov", "1.7.0")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.HardDependency)]
     public class VoIPPlugin : BaseUnityPlugin
     {
@@ -339,6 +339,7 @@ namespace TRL_SpeakFromTarkov
             new GameSessionPatcher.FikaObservedPlayerInitVoipPatch().Enable();
             new GameSessionPatcher.FikaPlayerInitVoipPatch().Enable();
             new GameSessionPatcher.BoundSlotViewRefreshSelectViewPatch().Enable();
+            new GameSessionPatcher.QuickMumbleBotNotifyPatch().Enable(); // item 017
 
             GameSessionPatcher.Init();
             SceneManager.sceneLoaded += OnSceneLoaded;

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>TRL_SpeakFromTarkov</RootNamespace>
     <AssemblyName>TRL-SpeakFromTarkov</AssemblyName>
-    <Version>1.6.1</Version>
+    <Version>1.7.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
@@ -86,6 +86,13 @@
     </Reference>
     <Reference Include="DissonanceVoip">
       <HintPath>References/DissonanceVoip.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- ref: CR-01-01 — exigida pelo compilador porque GesturesQuickPanel (alvo do patch do
+         item 017) herda de SerializedMonoBehaviour (Odin Inspector); nenhum tipo Sirenix.*
+         é usado diretamente pelo mod. -->
+    <Reference Include="Sirenix.Serialization">
+      <HintPath>References/Sirenix.Serialization.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

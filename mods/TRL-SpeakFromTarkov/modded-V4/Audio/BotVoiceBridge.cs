@@ -88,35 +88,26 @@ namespace TRL_SpeakFromTarkov.Audio
 
             lastTriggerTime = Time.time;
 
-            Vector3 soundPos = player.PlayerBones != null && player.PlayerBones.Head != null 
-                ? player.PlayerBones.Head.Original.position 
-                : player.Transform.position;
-
-            // 1. Sinaliza o sensor de audição e eventos de frase da IA (100% incondicional do volume local)
-            if (Singleton<BotEventHandler>.Instantiated)
+            // ref: Fika.Core/Main/Utils/FikaBackendUtils.cs:136 — IsClient é true só quando NÃO
+            // somos o host. BotsController local não é autoritativo num convidado (bots só são
+            // simulados de fato no host — confirmado em FikaBot.cs:26-29 e pela ausência de
+            // IBotGame em ClientGameController), então reportamos ao host em vez de notificar uma
+            // cópia do bot que ninguém mais observa (item 010).
+            if (Fika.Core.Main.Utils.FikaBackendUtils.IsClient)
             {
-                try
-                {
-                    // Notifica todos os módulos de IA nativos e mods (SAIN) que o jogador falou a frase
-                    Singleton<BotEventHandler>.Instance.SayPhrase(player, trigger);
-
-                    // Emite som no sensor acústico com distância calculada (power em metros)
-                    Singleton<BotEventHandler>.Instance.PlaySound(
-                        player, 
-                        soundPos, 
-                        power, 
-                        AISoundType.gun
-                    );
-                }
-                catch (Exception ex)
-                {
-                    VoIPPlugin.Log.LogWarning($"[SFT] Erro ao notificar BotEventHandler: {ex.Message}");
-                }
+                SendVoicePowerToHost(player.ProfileId, power, trigger);
+            }
+            else
+            {
+                // Host ou singleplayer: comportamento idêntico ao de antes, sem mudança de caminho.
+                NotifyBotsOfVoice(player, power, trigger);
             }
 
-            // 2. Reprodução audível da fala nativa no próprio PMC (apenas para o ouvido local se configurado)
+            // Reprodução audível da fala nativa no próprio PMC (apenas para o ouvido local se
+            // configurado) — sempre roda no cliente de quem fala, independente de ser host ou
+            // convidado.
             float debugVolume = VoIPPlugin.BotVoiceDebugVolume != null ? VoIPPlugin.BotVoiceDebugVolume.Value : 0.0f;
-            
+
             if (debugVolume > 0.001f)
             {
                 try
@@ -136,8 +127,94 @@ namespace TRL_SpeakFromTarkov.Audio
                 if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value)
                     VoIPPlugin.Log.LogInfo($"[SFT-BOT] Sinal de voz ({trigger}) emitido para IA (Raio={power:F1}m) | Áudio PMC local mudo (0%).");
             }
+        }
 
-            // 3. Resposta Forçada 100% Confiável dos Bots dentro do raio 'power'
+        private float lastNativeShoutTime = 0f;
+        private const float NATIVE_SHOUT_COOLDOWN = 1.5f; // mesmo valor do debounce do microfone (COOLDOWN_INTERVAL),
+                                                            // campo PRÓPRIO e separado — microfone e grito nativo não
+                                                            // devem se bloquear um ao outro (item 017)
+
+        /// <summary>
+        /// Chamado pelo Postfix de GesturesQuickPanel.ActivateCommand() (item 017) — o atalho
+        /// rápido de grito/provocação nativo ("Double F1"). Reaproveita 100% o pipeline de
+        /// notificação de bots do item 010 (SendVoicePowerToHost/NotifyBotsOfVoice), sem
+        /// depender do guard de VoipController.Update() usado pelo caminho do microfone.
+        /// </summary>
+        public void TriggerNativeShout(Player player)
+        {
+            if (player == null || player.HealthController == null || !player.HealthController.IsAlive) return;
+            if (VoIPPlugin.EnableBotInteraction != null && !VoIPPlugin.EnableBotInteraction.Value) return;
+            if (Time.time - lastNativeShoutTime < NATIVE_SHOUT_COOLDOWN) return;
+            lastNativeShoutTime = Time.time;
+
+            const float power = 45f; // raio fixo "Grito" — decisão do usuário, sem interpolação (não há sinal de volume)
+            const EPhraseTrigger trigger = EPhraseTrigger.OnFight;
+
+            // ref: Fika.Core/Main/Utils/FikaBackendUtils.cs:136 — mesma bifurcação do item 010
+            if (Fika.Core.Main.Utils.FikaBackendUtils.IsClient)
+            {
+                SendVoicePowerToHost(player.ProfileId, power, trigger); // método existente do item 010, sem mudança
+            }
+            else
+            {
+                NotifyBotsOfVoice(player, power, trigger); // método existente do item 010, sem mudança
+            }
+        }
+
+        private static void SendVoicePowerToHost(string profileId, float power, EPhraseTrigger trigger)
+        {
+            if (!Singleton<Fika.Core.Networking.IFikaNetworkManager>.Instantiated) return;
+
+            var packet = new Network.SftBotVoicePowerPacket
+            {
+                ProfileId = profileId,
+                Power = power,
+                Trigger = (byte)trigger
+            };
+            // broadcast:false — vai só pro host (ServerConnection), nunca é relayado a outros convidados.
+            Singleton<Fika.Core.Networking.IFikaNetworkManager>.Instance.SendData(
+                ref packet, Fika.Core.Networking.LiteNetLib.DeliveryMethod.ReliableOrdered, broadcast: false);
+        }
+
+        /// <summary>
+        /// Notifica o sistema de bots sobre a voz de <paramref name="player"/>. SÓ deve ser chamado
+        /// no host (localmente, quando quem fala é o próprio host, ou a partir do handler de rede
+        /// quando o aviso vem de um convidado) — nunca num convidado, que não tem BotsController
+        /// autoritativo (item 010).
+        /// </summary>
+        internal void NotifyBotsOfVoice(Player player, float power, EPhraseTrigger trigger)
+        {
+            if (player == null) return;
+
+            // Clamp defensivo: Power cruzou a rede quando reportado por um convidado — um cliente
+            // bugado ou hostil poderia reportar um valor fora da faixa esperada (tiers em
+            // TriggerBotVoiceEvent: sussurro 3-10m, normal 10-30m, grito 30-60m).
+            power = Mathf.Clamp(power, 3.0f, 60.0f);
+
+            Vector3 soundPos = player.PlayerBones != null && player.PlayerBones.Head != null
+                ? player.PlayerBones.Head.Original.position
+                : player.Transform.position;
+
+            // Sinaliza o sensor de audição da IA (100% incondicional do volume local)
+            if (Singleton<BotEventHandler>.Instantiated)
+            {
+                try
+                {
+                    // ref: Assembly-CSharp/BotEventHandler.cs:1277
+                    // AISoundType.step (revertido de .gun, AUD-03-01) — voz não é mais tratada
+                    // como tiro real, então não aciona SetPanicPoint/SetUnderFire.
+                    Singleton<BotEventHandler>.Instance.PlaySound(player, soundPos, power, AISoundType.step);
+                }
+                catch (Exception ex)
+                {
+                    VoIPPlugin.Log.LogWarning($"[SFT] Erro ao notificar BotEventHandler: {ex.Message}");
+                }
+            }
+
+            // SayPhrase() removido (AUD-03-10) — BotReceiver nativo ignora os triggers usados aqui
+            // (ref: Assembly-CSharp/BotReceiver.cs:71-94), sem efeito comprovado na IA vanilla.
+
+            // Resposta Forçada 100% Confiável dos Bots dentro do raio 'power'
             ForceBotResponsesInRadius(player, soundPos, power, trigger);
         }
 

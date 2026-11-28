@@ -275,13 +275,13 @@ private static void OnReceiveBotVoicePower(SftBotVoicePowerPacket packet)
 
 ## 8. Checklist de implementação
 
-- [ ] Fazer o teste em raid host-vs-convidado descrito na spec funcional (critério de aceite obrigatório) — se a hipótese não se confirmar, parar e reabrir a investigação antes de codar.
-- [ ] Criar `Network/SftBotVoicePowerPacket.cs`.
-- [ ] Extrair `NotifyBotsOfVoice` em `BotVoiceBridge.cs`, reverter `AISoundType.gun`→`.step`, remover `SayPhrase()`.
-- [ ] Bifurcar `TriggerBotVoiceEvent` por `FikaBackendUtils.IsClient`.
-- [ ] Registrar `SftBotVoicePowerPacket` e implementar `OnReceiveBotVoicePower` em `SftNetwork.cs`.
-- [ ] Testar: host falando (comportamento idêntico a hoje, sem regressão); convidado falando (bot reage, confirmando a correção); convidado com `Bot Speech Debug Volume = 0%` (garantia de resposta independente de volume local); múltiplos convidados falando ao mesmo tempo.
-- [ ] Compilar via `dotnet build` com 0 erros/0 avisos.
+- [x] Fazer o teste em raid host-vs-convidado descrito na spec funcional (critério de aceite obrigatório) — **substituído por decisão do usuário**: a sessão de 2026-10-21 confirmou a causa raiz por evidência estrutural direta de código (`ClientGameController` não implementa `IBotGame`, só `HostGameController` implementa — `Singleton<IBotGame>.Instantiated` é sempre `false` num convidado, então `VoipController.Update()` nem entra no bloco de notificação de bots pra ele). Usuário decidiu prosseguir com essa prova em vez do teste prático. Teste em jogo real (host falando, convidado falando, múltiplos convidados) continua recomendado pós-build, registrado no asbuild.
+- [x] Criar `Network/SftBotVoicePowerPacket.cs`.
+- [x] Extrair `NotifyBotsOfVoice` em `BotVoiceBridge.cs`, reverter `AISoundType.gun`→`.step`, remover `SayPhrase()`.
+- [x] Bifurcar `TriggerBotVoiceEvent` por `FikaBackendUtils.IsClient`.
+- [x] Registrar `SftBotVoicePowerPacket` e implementar `OnReceiveBotVoicePower` em `SftNetwork.cs`.
+- [ ] Testar: host falando (comportamento idêntico a hoje, sem regressão); convidado falando (bot reage, confirmando a correção); convidado com `Bot Speech Debug Volume = 0%` (garantia de resposta independente de volume local); múltiplos convidados falando ao mesmo tempo. — pendente, requer jogo real.
+- [x] Compilar via `dotnet build` com 0 erros/0 avisos.
 
 ## 9. Conformidade com skills (auto-checklist)
 

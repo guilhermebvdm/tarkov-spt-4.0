@@ -174,6 +174,7 @@ namespace TRL_SpeakFromTarkov.Network
                 currentManager.RegisterPacket<SftAudioPacketV2, Fika.Core.Networking.LiteNetLib.NetPeer>(OnReceiveVoipDataV2);
                 currentManager.RegisterPacket<SftAudioPacket>(OnReceiveVoipDataLegacy);
                 currentManager.RegisterPacket<SftChannelAnnouncementPacket>(OnReceiveChannelAnnouncement);
+                currentManager.RegisterPacket<SftBotVoicePowerPacket>(OnReceiveBotVoicePower);
 
                 _lastRegisteredManager = currentManager;
                 Log?.LogInfo($"[SFT] Pacotes VOIP (+Canais de Menu) registrados no NetPacketProcessor do FIKA ({currentManager.GetType().Name}).");
@@ -370,6 +371,36 @@ namespace TRL_SpeakFromTarkov.Network
 
             DispatchVoipPacket(packet.ProfileId, packet.Channel, packet.AudioData, packet.VoiceLevel,
                 nameof(OnReceiveVoipDataV2));
+        }
+
+        /// <summary>
+        /// Só tem efeito real no HOST — um convidado nunca recebe este pacote (é enviado com
+        /// broadcast:false, então o FIKA nunca o retransmite a outros convidados). Item 010:
+        /// convidado avisa o host que atingiu o volume de fala necessário; o host resolve o
+        /// Player/posição pela própria referência autoritativa, nunca por dado vindo da rede.
+        /// </summary>
+        private static void OnReceiveBotVoicePower(SftBotVoicePowerPacket packet)
+        {
+            try
+            {
+                if (VoIPPlugin.EnableBotInteraction != null && !VoIPPlugin.EnableBotInteraction.Value) return;
+                if (string.IsNullOrEmpty(packet.ProfileId)) return;
+                if (!Singleton<GameWorld>.Instantiated) return;
+
+                // ref: Assembly-CSharp/EFT/GameWorld.cs:1238 — referência autoritativa do host, não
+                // a posição enviada pelo convidado (este pacote nem transporta posição).
+                var player = Singleton<GameWorld>.Instance.GetAlivePlayerByProfileID(packet.ProfileId);
+                if (player == null) return;
+
+                // Janela curta em que VoipController.Instance/botVoiceBridge ainda não estão prontos
+                // (ex.: convidado fala nos primeiros frames da raid) é descartada silenciosamente de
+                // propósito pelo `?.` — perde-se só uma frase isolada, não a interação como um todo.
+                Core.VoipController.Instance?.botVoiceBridge?.NotifyBotsOfVoice(player, packet.Power, (EPhraseTrigger)packet.Trigger);
+            }
+            catch (Exception ex)
+            {
+                LogErrorThrottled("Erro no callback OnReceiveBotVoicePower", ex);
+            }
         }
 
         private static void OnReceiveVoipDataLegacy(SftAudioPacket packet)

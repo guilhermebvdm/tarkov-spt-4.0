@@ -1,4 +1,5 @@
 using BepInEx.Logging;
+using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using SPT.Reflection.Patching;
@@ -167,6 +168,37 @@ namespace TRL_SpeakFromTarkov
                     return false; // Silencia o InitVoip do FikaPlayer
                 }
                 return true;
+            }
+        }
+
+        /// <summary>
+        /// Item 017: notifica bots quando o jogador usa o atalho rápido de grito/provocação
+        /// nativo ("Double F1"). Único caller de ActivateCommand é QuickMumbleStart
+        /// (ref: Assembly-CSharp/EFT/GamePlayerOwner.cs:614-624), confirmado por grep em todo
+        /// o Assembly — patchear aqui em vez de QuickMumbleStart porque esse atalho é sensível
+        /// a contexto (porta trancada, loot, corpo, cooperação têm prioridade sobre o grito
+        /// genérico) e só ActivateCommand expõe qual EPhraseTrigger foi de fato resolvido.
+        /// </summary>
+        internal class QuickMumbleBotNotifyPatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                // ref: Assembly-CSharp/EFT.UI.Gestures/GesturesQuickPanel.cs:381
+                return AccessTools.Method(typeof(EFT.UI.Gestures.GesturesQuickPanel), nameof(EFT.UI.Gestures.GesturesQuickPanel.ActivateCommand));
+            }
+
+            [PatchPostfix]
+            static void Postfix(EPhraseTrigger __result)
+            {
+                // Só o grito/provocação genérico (fallback sem contexto) — não frases
+                // contextuais (porta, loot, corpo, cooperação) resolvidas pela mesma tecla.
+                if (__result != EPhraseTrigger.MumblePhrase) return;
+
+                if (!Singleton<GameWorld>.Instantiated) return;
+                var player = Singleton<GameWorld>.Instance.MainPlayer;
+                if (player == null) return;
+
+                Core.VoipController.Instance?.botVoiceBridge?.TriggerNativeShout(player);
             }
         }
 
