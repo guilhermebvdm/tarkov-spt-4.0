@@ -5,7 +5,7 @@
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
 | 001 | perf-limitador-ia-lod | Elimina busca de distância duplicada e oscilação de tick-rate no throttle de IA por distância (AI Limiter + LOD), sem mudar comportamento perceptível. | [001-perf-limitador-ia-lod/](./001-perf-limitador-ia-lod/) | 🟢 |
-| 002 | bots-atiram-sem-linha-visao | Esquadrão compartilha posição de inimigo sem checar alcance/visão; checagem de tiro limpo desativada e nunca testa terreno; bots ficam travados mirando um no outro sem nunca se verem. Bug pré-existente do SAIN vanilla, exposto pela otimização multithread. | [002-bots-atiram-sem-linha-visao/](./002-bots-atiram-sem-linha-visao/) | ⚪ |
+| 002 | bots-atiram-sem-linha-visao | Esquadrão compartilha posição de inimigo sem checar alcance/visão; checagem de tiro limpo desativada e nunca testa terreno; bots ficam travados mirando um no outro sem nunca se verem. Bug pré-existente do SAIN vanilla, exposto pela otimização multithread. | [002-bots-atiram-sem-linha-visao/](./002-bots-atiram-sem-linha-visao/) | 🟢 |
 
 ## Legenda
 

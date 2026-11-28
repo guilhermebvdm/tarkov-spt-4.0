@@ -140,7 +140,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         if (report.shallReportToSquad && place != null && _nextReportHeardTime < currentTime)
         {
             _nextReportHeardTime = currentTime + REPORT_HEARD_FREQUENCY;
-            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime);
+            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Bot, Enemy, place, false, currentTime);
         }
         return place;
     }

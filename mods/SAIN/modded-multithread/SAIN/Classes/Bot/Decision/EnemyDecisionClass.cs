@@ -61,6 +61,24 @@ public class EnemyDecisionClass : BotBase
         }
 #endif
 
+        // ref: reação a tiro/quase-tiro sem confirmação visual (01-spec.md §10) — cobertura
+        // é sempre a prioridade imediata pra uma ameaça pessoal NOVA (nunca vista). Exclui
+        // explicitamente um Enemy já conhecido/engajado (review PA-02-01): esse mantém o
+        // fluxo de decisão que já tem hoje (ShiftCover/Freeze/Search), não é substituído.
+        // ref: CR-02-02 — janela usa DisengageWithoutContactTime (20s fixo, mesma constante
+        // do desengajamento em EnemyKnownChecker), não TimeSinceShotAtToSuppress (2-30s por
+        // personalidade, propriedade de outro sistema que fazia a reação pessoal "expirar"
+        // bem antes do inimigo ser esquecido de fato — pior caso: Coward, 2s).
+        if (
+            !enemy.Seen
+            && enemy.Status.PersonalThreat
+            && Time.time - enemy.Status.TimeLastPersonalThreat <= Bot.Info.PersonalitySettings.General.DisengageWithoutContactTime
+        )
+        {
+            result = ECombatDecision.SeekCover;
+            return true;
+        }
+
         bool canTakeAggressiveAction = CanBeAggressive(ref reason);
 #if DEBUG
         if (SAINPlugin.DebugMode)

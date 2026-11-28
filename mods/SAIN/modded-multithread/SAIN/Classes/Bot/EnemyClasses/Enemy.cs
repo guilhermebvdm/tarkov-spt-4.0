@@ -627,7 +627,7 @@ public class Enemy : BotBase, ISPlayer
 #endif
             return;
         }
-        Bot.Squad.SquadInfo?.ReportEnemyPosition(this, place, true, currentTime);
+        Bot.Squad.SquadInfo?.ReportEnemyPosition(Bot, this, place, true, currentTime);
     }
 
     public void UpdateCurrentEnemyPos(Vector3 position, float currentTime)
@@ -636,7 +636,7 @@ public class Enemy : BotBase, ISPlayer
         if (_nextReportSightTime < currentTime)
         {
             _nextReportSightTime = currentTime + SQUADREPORT_SIGHT_INTERVAL;
-            Bot.Squad.SquadInfo?.ReportEnemyPosition(this, place, true, currentTime);
+            Bot.Squad.SquadInfo?.ReportEnemyPosition(Bot, this, place, true, currentTime);
         }
     }
 

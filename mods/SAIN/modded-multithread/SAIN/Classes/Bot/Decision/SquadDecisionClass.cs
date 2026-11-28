@@ -174,7 +174,10 @@ public class SquadDecisionClass : BotBase
         {
             return false;
         }
-        if (member.Decision.CurrentCombatDecision != ECombatDecision.Retreat)
+        // ref: estende de Retreat-only pra também aceitar SeekCover (01-spec.md §10, Caso C
+        // — apoio ao correr pra cobertura, não só ao fugir da raid). Os dois já executam a
+        // MESMA SeekCoverAction (CombatSoloLayer.cs:43-55), então isto não introduz ação nova.
+        if (member.Decision.CurrentCombatDecision != ECombatDecision.Retreat && member.Decision.CurrentCombatDecision != ECombatDecision.SeekCover)
         {
             return false;
         }

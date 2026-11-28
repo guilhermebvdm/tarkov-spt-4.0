@@ -65,18 +65,21 @@ public class ManualShootClass : BotComponentClassBase
         }
     }
 
+    // ref: CR-01-03 — UpdateFriendlyFireStatus roda ANTES de CanShoot, pro CanShoot ler o
+    // status FRESCO do alvo atual (não o do alvo da chamada anterior, que ficava
+    // dormant enquanto o early-return de CanShoot estava desativado).
     public bool TryShoot(Enemy Enemy, Vector3 targetPos, bool checkFF = true, EShootReason reason = EShootReason.None)
     {
         if (
             Enemy != null
-            && CanShoot(checkFF)
-            && Bot.Steering.AngleToPointFromLookDir(targetPos) <= 10
             && Bot.FriendlyFire.UpdateFriendlyFireStatus(
                 targetPos,
                 Bot.Transform.WeaponData.FirePort,
                 Bot.Transform.WeaponData.PointDirection,
                 Bot
             )
+            && CanShoot(checkFF)
+            && Bot.Steering.AngleToPointFromLookDir(targetPos) <= 10
         )
         {
             if (!Shooting)
@@ -109,8 +112,8 @@ public class ManualShootClass : BotComponentClassBase
     {
         if (checkFF && !Bot.FriendlyFire.ClearShot)
         {
-            //BotOwner.ShootData.EndShoot();
-            //return false;
+            BotOwner.ShootData.EndShoot();
+            return false;
         }
         BotWeaponManager weaponManager = BotOwner.WeaponManager;
         if (weaponManager.IsMelee)

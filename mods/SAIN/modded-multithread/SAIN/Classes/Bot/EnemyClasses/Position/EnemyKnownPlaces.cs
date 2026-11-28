@@ -159,6 +159,7 @@ public class EnemyKnownPlaces
         LastSquadHeardPlace = null;
         LastKnownPlace = null;
         TimeLastKnownUpdated = -1000f;
+        TimeLastSquadPositionUpdate = -1000f;
     }
 
     private void createDebug()
@@ -252,6 +253,12 @@ public class EnemyKnownPlaces
         return LastSeenPlace;
     }
 
+    public float TimeLastSquadPositionUpdate { get; private set; } = -1000f;
+    public float TimeSinceSquadPositionUpdated
+    {
+        get { return Time.time - TimeLastSquadPositionUpdate; }
+    }
+
     public void UpdateSquadSeenPlace(EnemyPlace memberPlace, float currentTime)
     {
         if (Enemy.IsVisible)
@@ -270,6 +277,7 @@ public class EnemyKnownPlaces
         {
             LastSquadSeenPlace.UpdatePosition(memberPlace.Position);
         }
+        TimeLastSquadPositionUpdate = currentTime;
         SetLastKnown(LastSquadSeenPlace, currentTime);
     }
 
@@ -314,6 +322,7 @@ public class EnemyKnownPlaces
             );
             AllEnemyPlaces.Add(LastSquadHeardPlace);
         }
+        TimeLastSquadPositionUpdate = currentTime;
         SetLastKnown(LastSquadHeardPlace, currentTime);
     }
 

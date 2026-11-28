@@ -8,7 +8,7 @@ public class SAINFriendlyFireClass : BotComponentClassBase
 {
     public bool ClearShot
     {
-        get { return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock; }
+        get { return FriendlyFireStatus == FriendlyFireStatus.None || FriendlyFireStatus == FriendlyFireStatus.Clear; }
     }
 
     public FriendlyFireStatus FriendlyFireStatus { get; private set; }
@@ -19,9 +19,10 @@ public class SAINFriendlyFireClass : BotComponentClassBase
         TickRequirement = ESAINTickState.OnlyBotInCombat;
     }
 
+    // ref: CR-02-01 — ObstructedBlock também precisa encerrar o tiro em andamento, igual FriendlyBlock
     public override void ManualUpdate()
     {
-        if (FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock)
+        if (FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock || FriendlyFireStatus == FriendlyFireStatus.ObstructedBlock)
         {
             // ref: AUD-20-01 - Null-safety em BotOwner.ShootData
             BotOwner?.ShootData?.EndShoot();
@@ -32,15 +33,17 @@ public class SAINFriendlyFireClass : BotComponentClassBase
     public bool UpdateFriendlyFireStatus(Vector3 target, Vector3 weaponFirePort, Vector3 weaponPointDirection, BotComponent bot)
     {
         FriendlyFireStatus = CheckFriendlyFireStatus(target, weaponFirePort, weaponPointDirection, bot);
-        return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock;
+        return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock && FriendlyFireStatus != FriendlyFireStatus.ObstructedBlock;
     }
 
     public bool UpdateFriendlyFireStatus(float distance, Vector3 weaponFirePort, Vector3 weaponPointDirection, BotComponent bot)
     {
         FriendlyFireStatus = CheckFriendlyFireStatus(distance, weaponFirePort, weaponPointDirection, bot);
-        return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock;
+        return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock && FriendlyFireStatus != FriendlyFireStatus.ObstructedBlock;
     }
 
+    // ref: raycast de terreno ANTES do gate de tamanho de esquadrão — cobre bot solo,
+    // que antes retornava None sem nenhuma checagem de obstrução (pista técnica #2).
     public static FriendlyFireStatus CheckFriendlyFireStatus(
         float distance,
         Vector3 weaponFirePort,
@@ -48,6 +51,10 @@ public class SAINFriendlyFireClass : BotComponentClassBase
         BotComponent bot
     )
     {
+        if (Physics.Raycast(weaponFirePort, weaponPointDirection, distance, LayerMaskClass.HighPolyWithTerrainMask))
+        {
+            return FriendlyFireStatus.ObstructedBlock;
+        }
         var members = bot.Squad?.Members;
         if (members == null || members.Count <= 1)
         {
@@ -63,12 +70,17 @@ public class SAINFriendlyFireClass : BotComponentClassBase
         BotComponent bot
     )
     {
+        float distance = (weaponFirePort - target).magnitude;
+        if (Physics.Raycast(weaponFirePort, weaponPointDirection, distance, LayerMaskClass.HighPolyWithTerrainMask))
+        {
+            return FriendlyFireStatus.ObstructedBlock;
+        }
         var members = bot.Squad?.Members;
         if (members == null || members.Count <= 1)
         {
             return FriendlyFireStatus.None;
         }
-        return CheckFriendlyFire(weaponFirePort, (weaponFirePort - target).magnitude, weaponPointDirection, bot);
+        return CheckFriendlyFire(weaponFirePort, distance, weaponPointDirection, bot);
     }
 
     private static readonly RaycastHit[] _friendlyFireHitBuffer = new RaycastHit[16];

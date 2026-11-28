@@ -85,7 +85,7 @@ public class Squad
         _maxReportActionRangeSqr = preset.GlobalSettings.Hearing.MaxRangeToReportEnemyActionNoHeadset.Sqr();
     }
 
-    public void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime)
+    public void ReportEnemyPosition(BotComponent fromBot, Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime)
     {
         if (Members == null || Members.Count <= 1)
         {
@@ -110,6 +110,13 @@ public class Squad
 
         foreach (var member in Members.Values)
         {
+            // ref: fecha o marcador "alcance de comunicação plausível" da 01-spec.md — reusa
+            // isInCommunicationRange, já usado por UpdateSharedEnemyStatus. Falha FECHADO:
+            // sem fromBot conhecido, não entrega.
+            if (fromBot == null || !isInCommunicationRange(fromBot, member))
+            {
+                continue;
+            }
             if (EFTMath.RandomBool(finalChance))
             {
                 if (

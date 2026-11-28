@@ -35,6 +35,7 @@ public enum FriendlyFireStatus
 {
     None,
     FriendlyBlock,
+    ObstructedBlock,
     Clear,
 }
 

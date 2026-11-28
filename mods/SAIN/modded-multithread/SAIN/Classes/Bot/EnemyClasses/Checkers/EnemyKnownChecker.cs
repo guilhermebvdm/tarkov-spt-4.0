@@ -64,6 +64,27 @@ public class EnemyKnownChecker(EnemyData enemyData)
             return false;
         }
 
+        // ref: desengajamento por RECÊNCIA (não pelos booleanos permanentes Seen/ShotAtMe/
+        // ShotMe, que uma vez true nunca voltam a false) — senão dois bots que tiveram um
+        // contato real breve e seguem só se metralhando via ShotAtMe/ShotMe nunca
+        // desengajariam, que é justamente o cenário central do bug relatado (01-spec.md).
+        // ref: CR-01-01 — inclui Heard/TimeSinceHeard; sem isso, um inimigo conhecido só
+        // por som (nunca visto, nunca atingiu/foi atingido) era esquecido mesmo com um
+        // som ouvido há uma fração de segundo, quebrando busca por som pré-existente e a
+        // própria reação nova do §10 (disparada justamente por som, sem Seen/ShotAtMe/ShotMe).
+        float disengageTime = Enemy.Bot.Info.PersonalitySettings.General.DisengageWithoutContactTime;
+        var status = Enemy.Status;
+        bool noRecentPersonalSignal =
+            !Enemy.IsVisible
+            && (!Enemy.Seen || Enemy.TimeSinceSeen > disengageTime)
+            && (!Enemy.Heard || Enemy.TimeSinceHeard > disengageTime)
+            && (!status.ShotAtMe || currentTime - status.TimeLastShotAtMe > disengageTime)
+            && (!status.ShotMe || currentTime - status.TimeLastShotMe > disengageTime);
+        if (noRecentPersonalSignal && places.TimeSinceSquadPositionUpdated > disengageTime)
+        {
+            return false;
+        }
+
         if (timeSinceUpdate <= forgetEnemyTime)
         {
             return true;

@@ -274,6 +274,18 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
         OnEnemyShotAtMe?.Invoke(Enemy);
     }
 
+    // ref: sinal distinto de ShotAtMe/ShotMe — "fui atingido/quase atingido AGORA, sem
+    // nunca ter visto o atirador", usado pra rotear a reação de cobertura+tiro desesperado
+    // (01-spec.md) sem depender do MaxUnderFireDistance nativo (2m, global, outros consumidores).
+    public bool PersonalThreat { get; private set; }
+    public float TimeLastPersonalThreat { get; private set; } = -1f;
+
+    public void RegisterPersonalThreat()
+    {
+        PersonalThreat = true;
+        TimeLastPersonalThreat = Time.time;
+    }
+
     private readonly ExpirableBool _heardRecently = new(2f, 0.5f, 1.5f);
     private readonly ExpirableBool _enemyIsReloading = new(4f, 0.5f, 1.5f);
     private readonly ExpirableBool _enemyHasGrenade = new(4f, 0.5f, 1.5f);

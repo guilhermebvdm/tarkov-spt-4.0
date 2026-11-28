@@ -91,8 +91,37 @@ public class SAINBotSuppressClass : BotComponentClassBase
             ResetSuppressing();
             return;
         }
-        Bot.ManualShoot.ShootPosition = suppressionTarget.Value;
+
+        // ref: jitter angular — supressão deixa de ser tiro preciso disfarçado.
+        // Throttle de 1.5s (não recalcula todo tick) pra não "vibrar" a mira a cada frame.
+        if (_nextSuppressionJitterTime < Time.time || _cachedJitteredShootPosition == Vector3.zero)
+        {
+            _nextSuppressionJitterTime = Time.time + 1.5f;
+            Vector3 firePort = Bot.Transform.WeaponData.FirePort;
+            Vector3 direction = suppressionTarget.Value - firePort;
+            // ref: tiro desesperado (reação pessoal a ameaça sem confirmação visual, 01-spec.md)
+            // usa espalhamento bem mais largo que a supressão comum de apoio ao esquadrão.
+            // ref: CR-02-02 — DisengageWithoutContactTime (20s fixo), não TimeSinceShotAtToSuppress
+            // (2-30s por personalidade, propriedade de outro sistema — ver EnemyDecisionClass.cs).
+            bool isPersonalThreat =
+                enemy.Status.PersonalThreat
+                && Time.time - enemy.Status.TimeLastPersonalThreat <= Bot.Info.PersonalitySettings.General.DisengageWithoutContactTime;
+            float spreadAngle = isPersonalThreat
+                ? Bot.Info.PersonalitySettings.General.BlindSuppressionSpreadAngle
+                : Bot.Info.PersonalitySettings.General.SuppressionSpreadAngle;
+            Vector3 jitteredDirection = Vector.Rotate(
+                direction,
+                Vector.RandomRange(spreadAngle),
+                Vector.RandomRange(spreadAngle),
+                Vector.RandomRange(spreadAngle)
+            );
+            _cachedJitteredShootPosition = firePort + jitteredDirection;
+        }
+        Bot.ManualShoot.ShootPosition = _cachedJitteredShootPosition;
     }
+
+    private float _nextSuppressionJitterTime;
+    private Vector3 _cachedJitteredShootPosition;
 
     public override void Dispose()
     {
@@ -256,6 +285,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
         get { return Bot.Info.PersonalitySettings.General.TimeSinceShotToSuppress; }
     }
 
+    public float TimeSinceSquadReportToSuppress
+    {
+        get { return Bot.Info.PersonalitySettings.General.TimeSinceSquadReportToSuppress; }
+    }
+
     public bool TrySuppressEnemy(Enemy Enemy, bool withBehaviorChecks = true)
     {
         if (Enemy != null && !Enemy.IsZombie && !Enemy.IsVisible)
@@ -285,6 +319,13 @@ public class SAINBotSuppressClass : BotComponentClassBase
             return true;
         }
         if (status.ShotMe && Time.time - status.TimeLastShotMe <= TimeSinceShotToSuppress)
+        {
+            return true;
+        }
+        // ref: formaliza a "Exceção — fogo de supressão pra apoiar o avanço do esquadrão"
+        // da spec funcional 01-spec.md. Só vale enquanto o esquadrão segue relatando
+        // (janela renovável). Independente dos branches acima (união lógica).
+        if (Enemy.KnownPlaces.TimeSinceSquadPositionUpdated <= TimeSinceSquadReportToSuppress)
         {
             return true;
         }
@@ -325,6 +366,8 @@ public class SAINBotSuppressClass : BotComponentClassBase
         SuppressingTarget = false;
         Bot.ManualShoot.Reset();
         _suppressTime = 0;
+        _nextSuppressionJitterTime = 0;
+        _cachedJitteredShootPosition = Vector3.zero;
         //}
     }
 

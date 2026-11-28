@@ -96,6 +96,51 @@ public class PersonalityGeneralSettings : SAINSettingsBase<PersonalityGeneralSet
     [MinMax(0f, 180f, 10f)]
     public float TimeSinceShotToSuppress = 12f;
 
+    [Name("Time Since Squad Report To Suppress")]
+    [Category("Enemy Suppression")]
+    [Description(
+        "How long, after the last fresh position report from a squadmate, a bot can keep giving "
+            + "suppressive fire on a position it never personally confirmed. Any new report from an "
+            + "ally in communication range renews this window."
+    )]
+    [MinMax(0f, 30f, 10f)]
+    public float TimeSinceSquadReportToSuppress = 5f;
+
+    [Name("Suppression Spread Angle")]
+    [Category("Enemy Suppression")]
+    [Description("Angular spread (degrees) applied to squad-support suppression fire, so it is not a disguised aimed shot.")]
+    [MinMax(0f, 15f, 10f)]
+    public float SuppressionSpreadAngle = 3f;
+
+    [Name("Blind Suppression Spread Angle")]
+    [Category("Enemy Suppression")]
+    [Description(
+        "Angular spread (degrees) for the desperate/startled suppression fire a bot gives when hit or "
+            + "nearly hit without ever seeing the shooter — much wider than normal suppression, so it never "
+            + "looks like an aimed shot."
+    )]
+    [MinMax(0f, 35f, 10f)]
+    public float BlindSuppressionSpreadAngle = 22f;
+
+    [Name("Disengage Without Contact Time")]
+    [Category("General")]
+    [Description(
+        "How long without personal visual contact AND without a fresh squad position update before a "
+            + "bot gives up treating a target as an actively engaged enemy."
+    )]
+    [MinMax(0f, 120f, 10f)]
+    public float DisengageWithoutContactTime = 20f;
+
+    [Name("Personal Threat FlyBy Distance")]
+    [Category("General")]
+    [Description(
+        "How close a bullet must pass (in meters) to be treated as 'shot near me' for the purpose of the "
+            + "cover-and-desperate-fire reaction — separate from the native under-fire flyby distance used "
+            + "elsewhere in the mod, so tuning this does not change unrelated behaviors."
+    )]
+    [MinMax(2f, 20f, 10f)]
+    public float PersonalThreatFlyByDistance = 8f;
+
     [Category("Enemy Sniper Reaction")]
     [Description("If a bot thinks it is under fire from a sniper, they will always want to sprint to cover.")]
     [Name("Always Sprint")]

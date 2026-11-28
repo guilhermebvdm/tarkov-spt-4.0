@@ -49,7 +49,16 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
     public override void OnSteeringTicked()
     {
         Enemy enemy = Bot.GoalEnemy;
-        if (!Shoot.ShootAnyVisibleEnemies(enemy) && !Bot.Suppression.TrySuppressAnyEnemy(enemy, Bot.EnemyController.KnownEnemies))
+        // ref: reação pessoal a tiro sem confirmação visual (01-spec.md §10) — uma vez
+        // abrigado (CoverInUse != null), o bot para de atirar de vez e passa a só
+        // inclinar/procurar; o tiro desesperado só valia enquanto se deslocava até lá.
+        // Combate normal (inimigo confirmado) não é afetado — continua suprimindo em cobertura.
+        // ref: CR-01-04 — branch único (os dois faziam a mesma coisa)
+        bool stopFiringInCover = isPersonalThreatLean(enemy) && Bot.Cover.CoverInUse != null;
+        if (
+            stopFiringInCover
+            || (!Shoot.ShootAnyVisibleEnemies(enemy) && !Bot.Suppression.TrySuppressAnyEnemy(enemy, Bot.EnemyController.KnownEnemies))
+        )
         {
             Bot.Aim.LoseAimTarget();
             Bot.Suppression.ResetSuppressing();
@@ -88,24 +97,46 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
         }
     }
 
+    // ref: reação pessoal a tiro sem confirmação visual (01-spec.md §10.3.2) — ciclo de
+    // inclinação repetida com espera aleatória de 1-5s (em vez do timer padrão de combate)
+    // quando o alvo é uma ameaça pessoal nunca confirmada visualmente. NOTA (review PA-02-04
+    // / risco conhecido §10.4): a spec original pedia um "raio de checagem crescente de 50m
+    // por tentativa" — esse conceito não tem um encaixe direto no mecanismo de inclinação
+    // real, que opera a curta distância (MAX_CORNER_DISTANCE_LEAN ~12m, LeanClass.cs) sobre
+    // o VisiblePathPoint já calculado pelo job de raycast existente. Implementado aqui só o
+    // que é concreto (timer 1-5s); o "raio crescente" propriamente dito fica como item
+    // pendente pra um fix futuro, em vez de inventar uma mecânica sem base no código real.
+    // ref: CR-02-02 — DisengageWithoutContactTime (20s fixo), não TimeSinceShotAtToSuppress
+    // (2-30s por personalidade, propriedade de outro sistema — ver EnemyDecisionClass.cs).
+    private bool isPersonalThreatLean(Enemy enemy)
+    {
+        return enemy != null
+            && !enemy.Seen
+            && enemy.Status.PersonalThreat
+            && Time.time - enemy.Status.TimeLastPersonalThreat <= Bot.Info.PersonalitySettings.General.DisengageWithoutContactTime;
+    }
+
     private void setLean()
     {
+        Enemy goalEnemy = Bot.GoalEnemy;
+        bool personalThreat = isPersonalThreatLean(goalEnemy);
+
         LeanSetting newLean;
         switch (CurrentLean)
         {
             case LeanSetting.Left:
             case LeanSetting.Right:
                 newLean = LeanSetting.None;
-                ChangeLeanTimer = Time.time + Random.Range(0.75f, 4f);
+                ChangeLeanTimer = Time.time + (personalThreat ? Random.Range(1f, 5f) : Random.Range(0.75f, 4f));
                 break;
 
             default:
-                newLean = Bot.Mover.Lean.FindLeanFromBlindCornerAngle(Bot.GoalEnemy);
+                newLean = Bot.Mover.Lean.FindLeanFromBlindCornerAngle(goalEnemy);
                 //if (newLean == LeanSetting.None)
                 //{
                 //    newLean = EFTMath.RandomBool() ? LeanSetting.Left : LeanSetting.Right;
                 //}
-                ChangeLeanTimer = Time.time + Random.Range(0.5f, 2f);
+                ChangeLeanTimer = Time.time + (personalThreat ? Random.Range(1f, 5f) : Random.Range(0.5f, 2f));
                 break;
         }
 
