@@ -242,6 +242,11 @@ namespace SPT.Launcher.Helpers
             locale.sync_seg_errors = "{0} erros";
             #endregion
 
+            locale.view_updates_button = "Ver atualização";
+            locale.update_notes_dialog_title = "NOTAS DE ATUALIZAÇÃO";
+            locale.no_updates_available = "Nenhuma nota de atualização disponível no momento.";
+            locale.update_notes_close_button = "FECHAR";
+
             Directory.CreateDirectory(LocalizationProvider.DefaultLocaleFolderPath);
             LauncherSettingsProvider.Instance.DefaultLocale = "Portuguese";
             LauncherSettingsProvider.Instance.SaveSettings();
@@ -1583,6 +1588,18 @@ namespace SPT.Launcher.Helpers
 
         private string _version_launcher_label;
         public string version_launcher_label { get => _version_launcher_label; set => SetProperty(ref _version_launcher_label, value); }
+
+        private string _view_updates_button;
+        public string view_updates_button { get => _view_updates_button; set => SetProperty(ref _view_updates_button, value); }
+
+        private string _update_notes_dialog_title;
+        public string update_notes_dialog_title { get => _update_notes_dialog_title; set => SetProperty(ref _update_notes_dialog_title, value); }
+
+        private string _no_updates_available;
+        public string no_updates_available { get => _no_updates_available; set => SetProperty(ref _no_updates_available, value); }
+
+        private string _update_notes_close_button;
+        public string update_notes_close_button { get => _update_notes_close_button; set => SetProperty(ref _update_notes_close_button, value); }
 
         private string _optional_mods_panel_title;
         public string optional_mods_panel_title { get => _optional_mods_panel_title; set => SetProperty(ref _optional_mods_panel_title, value); }

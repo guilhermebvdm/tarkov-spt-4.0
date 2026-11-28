@@ -137,6 +137,15 @@
                                 <TextBlock Classes="trl-label" Text="{Binding Source={x:Static helpers:LocalizationProvider.Instance}, Path=version_launcher_label}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Classes="trl-mono trl-accent" FontSize="{DynamicResource TrlTextXs}" FontWeight="Bold" Text="{Binding Source={x:Static helpers:LauncherUpdateHelper.CurrentVersion}}" VerticalAlignment="Center"/>
                             </Grid>
+                            <Button Content="{Binding Source={x:Static helpers:LocalizationProvider.Instance}, Path=view_updates_button}"
+                                    Classes="primary sm"
+                                    Cursor="Hand"
+                                    Command="{Binding OpenUpdateNotesCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,6,0,0"
+                                    FontWeight="Bold"
+                                    FontSize="{DynamicResource TrlTextXs}"/>
                         </StackPanel>
                     </cc:TrlPanel>
 

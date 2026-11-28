@@ -23,9 +23,18 @@ namespace SPT.Launcher
         /// </summary>
         public static string TrlServerVersion { get; private set; } = "—";
 
-        private class TrlServerVersionResponse
+        public class TrlUpdateReleaseDto
         {
-            public string version { get; set; }
+            public string Version { get; set; } = string.Empty;
+            public string Date { get; set; } = string.Empty;
+            public List<string> Notes { get; set; } = new();
+            public string Text { get; set; } = string.Empty;
+        }
+
+        public class TrlServerUpdatesResponse
+        {
+            public string Version { get; set; } = string.Empty;
+            public List<TrlUpdateReleaseDto> Updates { get; set; } = new();
         }
 
         private static void LoadTrlServerVersion()
@@ -33,16 +42,33 @@ namespace SPT.Launcher
             try
             {
                 string json = RequestHandler.RequestTrlServerVersion();
-                var data = Json.Deserialize<TrlServerVersionResponse>(json);
+                var data = Json.Deserialize<TrlServerUpdatesResponse>(json);
 
-                if (!string.IsNullOrWhiteSpace(data?.version))
+                if (!string.IsNullOrWhiteSpace(data?.Version))
                 {
-                    TrlServerVersion = data.version;
+                    TrlServerVersion = data.Version;
                 }
             }
             catch
             {
                 // mantém "—" — footer nunca deve quebrar por falha de rede
+            }
+        }
+
+        /// <summary>
+        /// Busca as notas de atualização do servidor (item 035). Síncrono (chamar fora da UI thread).
+        /// </summary>
+        public static TrlServerUpdatesResponse GetServerUpdates()
+        {
+            try
+            {
+                string json = RequestHandler.RequestTrlServerUpdates();
+                var data = Json.Deserialize<TrlServerUpdatesResponse>(json);
+                return data ?? new TrlServerUpdatesResponse();
+            }
+            catch
+            {
+                return new TrlServerUpdatesResponse();
             }
         }
 

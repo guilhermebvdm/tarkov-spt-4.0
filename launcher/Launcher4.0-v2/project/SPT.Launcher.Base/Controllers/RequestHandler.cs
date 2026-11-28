@@ -127,6 +127,14 @@ namespace SPT.Launcher
             return request.GetJson(M("/redline/server/version"), decompressResponse: false);
         }
 
+        /// <summary>
+        /// Busca as notas de atualização e versão TRL do servidor (endpoint redline, JSON puro) (item 035)
+        /// </summary>
+        public static string RequestTrlServerUpdates()
+        {
+            return request.GetJson(M("/redline/server/version"), decompressResponse: false);
+        }
+
         public static string RequestCompatibleGameVersion()
         {
             return request.GetJson("/launcher/profile/compatibleTarkovVersion");

@@ -1,4 +1,5 @@
 using SPT.Launcher.Helpers;
+using SPT.Launcher.Base.Helpers;
 using SPT.Launcher.MiniCommon;
 using SPT.Launcher.Models;
 using SPT.Launcher.Models.Launcher;
@@ -490,6 +491,9 @@ namespace SPT.Launcher.ViewModels
                 LogManager.Instance.Info("[Profile] Jogo base verificado e completo. Executando verificação de mods...");
                 await CheckForUpdates();
             }
+
+            // Item 036: Auto-exibição do modal de notas de atualização pós-login (pop-up de novidades)
+            _ = CheckAndShowAutoUpdateNotesAsync();
         }
 
         public async Task StartBaseGameDownloadAsync()
@@ -1354,6 +1358,110 @@ namespace SPT.Launcher.ViewModels
 
             LogManager.Instance.Info($"[Profile] Wipe completo: {username} → {edition}");
             return AccountStatus.OK;
+        }
+
+        /// <summary>
+        /// Item 035: Abre o modal de notas de atualização do servidor/launcher.
+        /// Item 036: Sincroniza as versões visualizadas no config ao abrir manualmente.
+        /// </summary>
+        public async Task OpenUpdateNotesCommand() => await GuardedAsync(OpenUpdateNotesCore, "OpenUpdateNotes");
+
+        private async Task OpenUpdateNotesCore()
+        {
+            ServerManager.TrlServerUpdatesResponse response = null;
+
+            await Task.Run(() =>
+            {
+                response = ServerManager.GetServerUpdates();
+            });
+
+            // Item 036: sincroniza as versões vistas quando o usuário abre manualmente
+            SyncLastSeenVersions();
+
+            var dialog = new Dialogs.UpdateNotesDialogViewModel(response?.Updates);
+            await ShowDialog(dialog);
+        }
+
+        /// <summary>
+        /// Item 036: Auto-exibição do modal de notas se houver versão nova com notas cadastradas.
+        /// </summary>
+        private async Task CheckAndShowAutoUpdateNotesAsync()
+        {
+            try
+            {
+                // Delay defensivo (600ms) para que a interface inicial complete a renderização
+                await Task.Delay(600);
+
+                string currentLauncher = LauncherUpdateHelper.CurrentVersion;
+                string currentServer = ServerVersion ?? string.Empty;
+                var settings = LauncherSettingsProvider.Instance;
+
+                // Consulta rápida de updates do servidor
+                ServerManager.TrlServerUpdatesResponse response = null;
+                await Task.Run(() =>
+                {
+                    response = ServerManager.GetServerUpdates();
+                });
+
+                bool hasUpdates = response?.Updates != null && response.Updates.Count > 0;
+                bool shouldShow = UpdateNotesHelper.ShouldShowAutoUpdateNotes(
+                    currentLauncher,
+                    settings.LastSeenLauncherVersion,
+                    currentServer,
+                    settings.LastSeenServerVersion,
+                    hasUpdates);
+
+                if (shouldShow)
+                {
+                    SyncLastSeenVersions();
+
+                    await Dispatcher.UIThread.InvokeAsync(async () =>
+                    {
+                        var dialog = new Dialogs.UpdateNotesDialogViewModel(response.Updates);
+                        await ShowDialog(dialog);
+                    });
+                }
+                else if (!hasUpdates && (!string.IsNullOrEmpty(currentLauncher) || !string.IsNullOrEmpty(currentServer)))
+                {
+                    // Se não há notas cadastradas no servidor, marca as versões atuais como vistas para não repetir verificação
+                    SyncLastSeenVersions();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogManager.Instance.Warning($"[Profile] Auto-exibição de notas: {ex.Message}");
+            }
+        }
+
+        private void SyncLastSeenVersions()
+        {
+            try
+            {
+                string currentLauncher = LauncherUpdateHelper.CurrentVersion;
+                string currentServer = ServerVersion ?? string.Empty;
+                var settings = LauncherSettingsProvider.Instance;
+
+                bool changed = false;
+                if (!string.IsNullOrEmpty(currentLauncher) && settings.LastSeenLauncherVersion != currentLauncher)
+                {
+                    settings.LastSeenLauncherVersion = currentLauncher;
+                    changed = true;
+                }
+                if (!string.IsNullOrEmpty(currentServer) && settings.LastSeenServerVersion != currentServer)
+                {
+                    settings.LastSeenServerVersion = currentServer;
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    settings.SaveSettings();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogManager.Instance.Warning($"[Profile] Erro ao sincronizar versões vistas de atualização: {ex.Message}");
+            }
         }
 
         public async Task ChangeEditionCommand() => await GuardedAsync(ChangeEditionCore, "ChangeEdition");

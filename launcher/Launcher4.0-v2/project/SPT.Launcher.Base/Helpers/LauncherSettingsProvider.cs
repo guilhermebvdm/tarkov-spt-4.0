@@ -90,6 +90,18 @@ namespace SPT.Launcher.Helpers
 
         public bool FirstRun { get; set; } = true;
 
+        /// <summary>
+        /// Item 036: Última versão do Launcher visualizada pelo jogador no modal de notas.
+        /// Usado para auto-exibir o pop-up de novidades quando o launcher é atualizado.
+        /// </summary>
+        public string LastSeenLauncherVersion { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Item 036: Última versão do Servidor visualizada pelo jogador no modal de notas.
+        /// Usado para auto-exibir o pop-up de novidades quando o servidor lança atualização.
+        /// </summary>
+        public string LastSeenServerVersion { get; set; } = string.Empty;
+
         public bool SaveSettings()
         {
             if (Server != null && Server.Url != null)

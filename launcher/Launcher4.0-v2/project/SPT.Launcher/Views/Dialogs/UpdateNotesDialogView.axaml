@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+             xmlns:cc="using:SPT.Launcher.CustomControls"
+             xmlns:helpers="using:SPT.Launcher.Helpers"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="400"
+             x:Class="SPT.Launcher.Views.Dialogs.UpdateNotesDialogView"
+             Width="520" MaxWidth="560">
+
+  <cc:TrlDialogChrome Title="{Binding Title}">
+    <cc:TrlDialogChrome.HeaderContent>
+      <!-- ✕ = fechar -->
+      <Button Classes="icon sm" Content="✕" Cursor="Hand"
+              Command="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=dialogHost:DialogHost}, Path=CloseDialogCommand}"/>
+    </cc:TrlDialogChrome.HeaderContent>
+
+    <StackPanel Spacing="12">
+      <!-- Aviso quando não há notas -->
+      <TextBlock Text="{Binding EmptyText}" Foreground="#FFFFFF"
+                 FontSize="{DynamicResource TrlTextSm}" Margin="0,20"
+                 HorizontalAlignment="Center" IsVisible="{Binding !HasUpdates}"/>
+
+      <!-- Lista de releases com rolagem -->
+      <ScrollViewer MaxHeight="450" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasUpdates}">
+        <ItemsControl ItemsSource="{Binding Releases}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Spacing="6" Margin="0,0,10,18">
+                <!-- Cabeçalho de versão + data -->
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
+                  <TextBlock Text="{Binding Version}" Classes="trl-mono trl-accent" FontWeight="Bold"
+                             FontSize="{DynamicResource TrlTextSm}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Date}" Classes="trl-label"
+                             FontSize="{DynamicResource TrlTextXs}" VerticalAlignment="Center"
+                             IsVisible="{Binding HasDate}"/>
+                </Grid>
+                <cc:TrlLaserDivider Margin="0,0,0,8"/>
+
+                <!-- Linhas formatadas da atualização -->
+                <ItemsControl ItemsSource="{Binding Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Panel Margin="0,1">
+                        <!-- Espaçador de linha vazia -->
+                        <Border Height="6" IsVisible="{Binding IsEmpty}"/>
+
+                        <!-- Título (**) -->
+                        <TextBlock Text="{Binding Text}" FontWeight="Bold" FontSize="{DynamicResource TrlTextSm}"
+                                   Foreground="#FFFFFF" Margin="0,6,0,4" TextWrapping="Wrap"
+                                   IsVisible="{Binding IsTitle}"/>
+
+                        <!-- Tópico (*) -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="4,2,0,2" IsVisible="{Binding IsTopic}">
+                          <TextBlock Text="•" Foreground="#FFFFFF" FontWeight="Bold" FontSize="{DynamicResource TrlTextSm}"
+                                     Margin="0,0,8,0" VerticalAlignment="Top"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="#FFFFFF"
+                                     FontSize="{DynamicResource TrlTextSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Adicionado (+) verde -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="4,2,0,2" IsVisible="{Binding IsAdded}">
+                          <Border Background="{DynamicResource TrlSuccessBrush}" Width="16" Height="16" CornerRadius="0"
+                                  Margin="0,0,8,0" VerticalAlignment="Top" HorizontalAlignment="Center">
+                            <TextBlock Text="+" Foreground="#000000" FontWeight="Bold" FontSize="{DynamicResource TrlTextXs}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="#FFFFFF"
+                                     FontSize="{DynamicResource TrlTextSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Removido (-) vermelho -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="4,2,0,2" IsVisible="{Binding IsRemoved}">
+                          <Border Background="{DynamicResource TrlDangerBrush}" Width="16" Height="16" CornerRadius="0"
+                                  Margin="0,0,8,0" VerticalAlignment="Top" HorizontalAlignment="Center">
+                            <TextBlock Text="-" Foreground="#FFFFFF" FontWeight="Bold" FontSize="{DynamicResource TrlTextXs}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="#FFFFFF"
+                                     FontSize="{DynamicResource TrlTextSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Texto normal -->
+                        <TextBlock Text="{Binding Text}" Foreground="#FFFFFF" FontSize="{DynamicResource TrlTextSm}"
+                                   Margin="4,2,0,2" TextWrapping="Wrap"
+                                   IsVisible="{Binding IsNormal}"/>
+                      </Panel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Botão Fechar no rodapé -->
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+        <Button Content="{Binding CloseButtonText}" Classes="primary" Cursor="Hand"
+                Command="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=dialogHost:DialogHost}, Path=CloseDialogCommand}"/>
+      </StackPanel>
+    </StackPanel>
+  </cc:TrlDialogChrome>
+</UserControl>
