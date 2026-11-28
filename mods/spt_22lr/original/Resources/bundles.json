@@ -1,0 +1,126 @@
+﻿{
+  "manifest": [
+    {
+      "key": "c11_shaders_22.bundle",
+      "dependencyKeys": [
+
+      ]
+    },
+   
+    {
+      "key": "22lr.bundle",
+      "dependencyKeys": [
+        "c11_shaders_22.bundle"
+
+      ]
+    }, 
+    
+    {
+      "key": "22soft.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    
+    
+    {
+      "key": "hollowp.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "ratshot.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "tracer.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "eley_sport.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "eley_tenex.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "hyperspeed.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "lapua_sk.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "eley_sport_box.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "eley_tenex_box.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "cci_100rd_box.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "lapua_box.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    },
+    {
+      "key": "40mm_bee.bundle",
+      "dependencyKeys": [
+        "22lr.bundle",
+        "c11_shaders_22.bundle"
+
+      ]
+    }
+
+  ]
+}

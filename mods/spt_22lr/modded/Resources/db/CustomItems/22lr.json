@@ -1,0 +1,1086 @@
+﻿{
+  "694c796b42ae52a1a940f8ba": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "22soft.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "defAmmo": "694c796b42ae52a1a940f8ba",
+
+      "PenetrationPower": 2,
+      "Damage": 25,
+      "Loudness": -25,
+      "ArmorDamage": 8,
+      "InitialSpeed": 326,
+      "BulletMassGram": 2.6,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.1,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.15,
+      "MalfFeedChance": 0.05,
+      "Weight": 0.004,
+      "ammoRec": -20,
+      "ammoAccr": 5,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569",
+        "55d485be4bdc2d962f8b456f",
+        "5448c12b4bdc2d02308b456f",
+        "670e8eab8c1bb0e5a7075acf",
+        "56e0598dd2720bb5668b45a6",
+        "57d14d2524597714373db789",
+        "57d14e1724597714010c3f4b",
+        "57d1519e24597714373db79d",
+        "5a17f98cfcdbcb0980087290",
+        "5a17fb03fcdbcbcae668728f",
+        "5abccb7dd8ce87001773e277",
+        "57f3c6bd24597738e730fa2f"
+
+      ],
+      "Tracer": false,
+
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 Long Rifle Standard Velocity",
+        "ShortName": ".22LR SV",
+        "Description": "A .22 caliber Long Rifle cartridge with a 2.6 gram (40 grain) lead round nose bullet. Famous for its use in plinking and small game hunting, it is known for its low recoil and affordability, but has negligible performance against any kind of body armor."
+      }
+    },
+
+    "fleaPriceRoubles": 10,
+    "handbookPriceRoubles": 11,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+
+    "addtoModSlots": false,
+
+    "addtoStaticLootContainers": true,
+
+    "StaticLootContainers": [
+       {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+
+    "traders": {
+      "SKIER": {
+        "694c7a6a57b84cc7a440f8bc": {
+          "barterSettings": {
+            "loyalLevel": 1,
+            "unlimitedCount": true,
+            "stackObjectsCount": 99999
+          },
+          "barters": [
+            {
+              "count": 10,
+              "_tpl": "MONEY_ROUBLES"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "69504d179eec4a16c140f8df": {
+    "itemTplToClone": "57371e4124597760ff7b25f1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "tracer.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 2,
+      "Damage": 25,
+      "Loudness": -15,
+      "ArmorDamage": 8,
+      "InitialSpeed": 326,
+      "BulletMassGram": 2.6,
+      "HeatFactor":1.03,
+      "LightBleedingDelta":0.10,
+      "MaxFragmentsCount":2,
+      "MinFragmentsCount":1,
+      "PenetrationChanceObstacle":0.01,
+      "Tracer":true,
+      "TracerColor":"red",
+      "TracerDistance":0,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.1,
+      "RicochetChance": 0.5,
+      "MalfMisfireChance": 0.35,
+      "MalfFeedChance": 0.05,
+      "Weight": 0.004,
+      "ammoRec": -25,
+      "ammoAccr": 5,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569",
+        "55d485be4bdc2d962f8b456f",
+        "5448c12b4bdc2d02308b456f",
+        "670e8eab8c1bb0e5a7075acf",
+        "56e0598dd2720bb5668b45a6",
+        "57d14d2524597714373db789",
+        "57d14e1724597714010c3f4b",
+        "57d1519e24597714373db79d",
+        "5a17f98cfcdbcb0980087290",
+        "5a17fb03fcdbcbcae668728f",
+        "5abccb7dd8ce87001773e277",
+        "57f3c6bd24597738e730fa2f"
+
+      ],
+
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 tracer",
+        "ShortName": ".22LR tc",
+        "Description": "A .22 tracer"
+      }
+    },
+
+    "fleaPriceRoubles": 20,
+    "handbookPriceRoubles": 25,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+
+    "addtoModSlots": false,
+
+    "addtoStaticLootContainers": true,
+
+    "StaticLootContainers": [
+       {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+
+    "traders": {
+      "SKIER": {
+        "69504e5113dd1e894040f8e0": {
+          "barterSettings": {
+            "loyalLevel": 2,
+            "unlimitedCount": true,
+            "stackObjectsCount": 99999
+          },
+          "barters": [
+            {
+              "count": 22,
+              "_tpl": "MONEY_ROUBLES"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "694ef9c8bc499b141d40f8d7": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "hollowp.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 1,
+      "Damage": 45,
+      "ArmorDamage": 5,
+      "InitialSpeed": 500,
+      "BulletMassGram": 2.07,
+      "BulletDiameterMilimeters": 5.7,
+      "LightBleedingDelta": 0.5,
+      "FragmentationChance": 0.55,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.25,
+      "MalfFeedChance": 0.05,
+      "HeavyBleedingDelta":0.15,
+      "Weight": 0.003,
+      "ammoRec": -18,
+      "ammoAccr": -2,
+      "StackMaxSize": 50,
+      "Tracer": false,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569",
+        "55d485be4bdc2d962f8b456f",
+        "5448c12b4bdc2d02308b456f",
+        "670e8eab8c1bb0e5a7075acf",
+        "56e0598dd2720bb5668b45a6",
+        "57d14d2524597714373db789",
+        "57d14e1724597714010c3f4b",
+        "57d1519e24597714373db79d",
+        "5a17f98cfcdbcb0980087290",
+        "5a17fb03fcdbcbcae668728f",
+        "5abccb7dd8ce87001773e277",
+        "57f3c6bd24597738e730fa2f"
+
+      ],
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 copper hollow",
+        "ShortName": ".22LR CH",
+        "Description": "A .22 hollowpoint"
+      }
+    },
+
+    "fleaPriceRoubles": 15,
+    "handbookPriceRoubles": 12,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+
+    "addtoModSlots": false,
+
+    "addtoStaticLootContainers": true,
+
+    "StaticLootContainers": [
+       {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+
+    "traders": {
+      "SKIER": {
+        "694efa2a0fcaea659e40f8d9": {
+          "barterSettings": {
+            "loyalLevel": 1,
+            "unlimitedCount": true,
+            "stackObjectsCount": 99999
+          },
+          "barters": [
+            {
+              "count": 15,
+              "_tpl": "MONEY_ROUBLES"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "694efa39da82e820e540f8da": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "ratshot.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "ammoType": "buckshot",
+      "AmmoLifeTimeSec":2,
+      "buckshotBullets": 15,
+      "ProjectileCount": 15,
+      "PenetrationPower": 1,
+      "Damage": 2,
+      "ArmorDamage": 1,
+      "SpeedRetardation": 0.001,
+      "bEffDist": 10,
+      "InitialSpeed": 305,
+      "BulletMassGram": 0.013,
+      "BulletDiameterMilimeters": 1.27,
+      "FragmentationChance": 0.1,
+      "RicochetChance": 0,
+      "LightBleedingDelta": 0.8,
+      "MalfMisfireChance": 0.45,
+      "MalfFeedChance": 0.25,
+      "Weight": 0.004,
+      "ammoRec": -15,
+      "ammoAccr": -80,
+      "StackMaxSize": 50,
+      "Tracer": false,
+
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 RATSHOT",
+        "ShortName": ".22LR RAT",
+        "Description": "A .22 nucleur device"
+      }
+    },
+
+    "fleaPriceRoubles": 15,
+    "handbookPriceRoubles": 12,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+    "ConflictingItems": [
+      "5448bd6b4bdc2dfc2f8b4569",
+        "55d485be4bdc2d962f8b456f",
+        "5448c12b4bdc2d02308b456f",
+        "670e8eab8c1bb0e5a7075acf",
+      "56e0598dd2720bb5668b45a6",
+      "57d14d2524597714373db789",
+        "57d14e1724597714010c3f4b",
+        "57d1519e24597714373db79d",
+      "5a17f98cfcdbcb0980087290",
+      "5a17fb03fcdbcbcae668728f",
+      "5abccb7dd8ce87001773e277",
+      "57f3c6bd24597738e730fa2f"
+      
+    ],
+    "addtoModSlots": false,
+
+    "addtoStaticLootContainers": true,
+
+    "StaticLootContainers": [
+       {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+
+    "traders": {
+      "SKIER": {
+        "694efe1942a7b876eb40f8db": {
+          "barterSettings": {
+            "loyalLevel": 1,
+            "unlimitedCount": true,
+            "stackObjectsCount": 99999
+          },
+          "barters": [
+            {
+              "count": 55,
+              "_tpl": "MONEY_ROUBLES"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "42fb193ffb1315101b1d0441": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "eley_sport.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 2,
+      "Damage": 26,
+      "Loudness": -25,
+      "ArmorDamage": 8,
+      "InitialSpeed": 332,
+      "BulletMassGram": 2.59,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.1,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.10,
+      "MalfFeedChance": 0.05,
+      "Weight": 0.004,
+      "ammoRec": -20,
+      "ammoAccr": 5,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569", "55d485be4bdc2d962f8b456f", "5448c12b4bdc2d02308b456f", "670e8eab8c1bb0e5a7075acf", "56e0598dd2720bb5668b45a6", "57d14d2524597714373db789", "57d14e1724597714010c3f4b", "57d1519e24597714373db79d", "5a17f98cfcdbcb0980087290", "5a17fb03fcdbcbcae668728f", "5abccb7dd8ce87001773e277", "57f3c6bd24597738e730fa2f"
+      ],
+      "Tracer": false,
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 Eley Sport",
+        "ShortName": ".22LR Sport",
+        "Description": "A 40 grain solid lead round nose .22LR cartridge traveling at 1090 fps. A reliable and consistent standard velocity round popular for target shooting and plinking."
+      }
+    },
+    "fleaPriceRoubles": 15,
+    "handbookPriceRoubles": 16,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+            {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+    "traders": {
+      "SKIER": {
+        "69e162ce186f506184ff1842": {
+          "barterSettings": { "loyalLevel": 1, "unlimitedCount": true, "stackObjectsCount": 99999 },
+          "barters": [ { "count": 15, "_tpl": "MONEY_ROUBLES" } ]
+        }
+      }
+    }
+  },
+
+  "2b6a06054693ed3fa9c47542": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "eley_tenex.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 2,
+      "Damage": 25,
+      "Loudness": -25,
+      "ArmorDamage": 8,
+      "InitialSpeed": 329,
+      "BulletMassGram": 2.59,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.05,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.01,
+      "MalfFeedChance": 0.02,
+      "Weight": 0.004,
+      "ammoRec": -30,
+      "ammoAccr": 15,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569", "55d485be4bdc2d962f8b456f", "5448c12b4bdc2d02308b456f", "670e8eab8c1bb0e5a7075acf", "56e0598dd2720bb5668b45a6", "57d14d2524597714373db789", "57d14e1724597714010c3f4b", "57d1519e24597714373db79d", "5a17f98cfcdbcb0980087290", "5a17fb03fcdbcbcae668728f", "5abccb7dd8ce87001773e277", "57f3c6bd24597738e730fa2f"
+      ],
+      "Tracer": false,
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 Eley Tenex Biathlon",
+        "ShortName": ".22LR Tenex",
+        "Description": "A 40 grain premium competition .22LR cartridge traveling at 1080 fps. Engineered specifically for extreme cold weather reliability and match-grade accuracy used in Olympic Biathlon events."
+      }
+    },
+    "fleaPriceRoubles": 45,
+    "handbookPriceRoubles": 50,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 30,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+    "traders": {
+      "SKIER": {
+        "69e1630b638ca9eb4eff1843": {
+          "barterSettings": { "loyalLevel": 3, "unlimitedCount": true, "stackObjectsCount": 99999 },
+          "barters": [ { "count": 65, "_tpl": "MONEY_ROUBLES" } ]
+        }
+      }
+    }
+  },
+
+  "b972903f30708cd41c8265ba": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "hyperspeed.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 3,
+      "Damage": 38,
+      "Loudness": -15,
+      "ArmorDamage": 10,
+      "InitialSpeed": 472,
+      "BulletMassGram": 2.01,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.25,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.15,
+      "MalfFeedChance": 0.10,
+      "Weight": 0.003,
+      "ammoRec": -10,
+      "ammoAccr": -5,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569", "55d485be4bdc2d962f8b456f", "5448c12b4bdc2d02308b456f", "670e8eab8c1bb0e5a7075acf", "56e0598dd2720bb5668b45a6", "57d14d2524597714373db789", "57d14e1724597714010c3f4b", "57d1519e24597714373db79d", "5a17f98cfcdbcb0980087290", "5a17fb03fcdbcbcae668728f", "5abccb7dd8ce87001773e277", "57f3c6bd24597738e730fa2f"
+      ],
+      "Tracer": false,
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 CCI Clean-22 Hyper Velocity",
+        "ShortName": ".22LR Clean",
+        "Description": "A 31 grain polymer-coated .22LR cartridge traveling at a blistering 1550 fps. The lightweight bullet and high velocity give it slightly better penetration and flesh damage, while the polymer coating reduces barrel fouling."
+      }
+    },
+    "fleaPriceRoubles": 25,
+    "handbookPriceRoubles": 28,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 45,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+            {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+    "traders": {
+      "SKIER": {
+        "69e1648116bce3a049ff1844": {
+          "barterSettings": { "loyalLevel": 2, "unlimitedCount": true, "stackObjectsCount": 99999 },
+          "barters": [ { "count": 35, "_tpl": "MONEY_ROUBLES" } ]
+        }
+      }
+    }
+  },
+
+  "e8e8cdc108d343708aa07b2d": {
+    "itemTplToClone": "573719762459775a626ccbc1",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "ExaminedByDefault": true,
+      "Prefab": { "path": "lapua_sk.bundle", "rcid": "" },
+      "Caliber": "Caliber22LR",
+      "PenetrationPower": 2,
+      "Damage": 25,
+      "Loudness": -25,
+      "ArmorDamage": 8,
+      "InitialSpeed": 327,
+      "BulletMassGram": 2.59,
+      "BulletDiameterMilimeters": 5.7,
+      "FragmentationChance": 0.1,
+      "RicochetChance": 0.2,
+      "MalfMisfireChance": 0.08,
+      "MalfFeedChance": 0.05,
+      "Weight": 0.004,
+      "ammoRec": -25,
+      "ammoAccr": 10,
+      "StackMaxSize": 50,
+      "ConflictingItems": [
+        "5448bd6b4bdc2dfc2f8b4569", "55d485be4bdc2d962f8b456f", "5448c12b4bdc2d02308b456f", "670e8eab8c1bb0e5a7075acf", "56e0598dd2720bb5668b45a6", "57d14d2524597714373db789", "57d14e1724597714010c3f4b", "57d1519e24597714373db79d", "5a17f98cfcdbcb0980087290", "5a17fb03fcdbcbcae668728f", "5abccb7dd8ce87001773e277", "57f3c6bd24597738e730fa2f"
+      ],
+      "Tracer": false,
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": ".22 Lapua SK Standard Plus",
+        "ShortName": ".22LR SK+",
+        "Description": "A 40 grain lubricated lead round nose .22LR cartridge traveling at 1073 fps. A highly regarded training ammunition known for its reliability and tight groupings."
+      }
+    },
+    "fleaPriceRoubles": 20,
+    "handbookPriceRoubles": 22,
+    "addtoBots": false,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 50,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+            {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+    "traders": {
+      "SKIER": {
+        "8e63215d543a75202f7fc2ea": {
+          "barterSettings": { "loyalLevel": 1, "unlimitedCount": true, "stackObjectsCount": 99999 },
+          "barters": [ { "count": 22, "_tpl": "MONEY_ROUBLES" } ]
+        }
+      }
+    }
+  },
+  
+  "69e164b6a49a3fc18dff1845": {
+    "itemTplToClone": "573722e82459776104581c21",
+    "parentId": "543be5cb4bdc2deb348b4568",
+    "handbookParentId": "5b47574386f77428ca22b33c",
+    "overrideProperties": {
+      "BackgroundColor": "yellow",
+      "Description": "ammo_box_22lr_50_eley_sport",
+      "Name": "ammo_box_22lr_50_eley_sport",
+      "ShortName": "ammo_box_22lr_50_eley_sport",
+      "Prefab": {
+        "path": "eley_sport_box.bundle",
+        "rcid": ""
+      },
+      "StackMaxRandom":50,
+      "Caliber": "Caliber22LR",
+      "StackMaxSize":1,
+      "StackMinRandom":50,
+      "StackObjectsCount":1,
+      "StackSlots": [
+        {
+          "_id": "69e164efc3fedacb3aff1846",
+          "_max_count": 50,
+          "_name": "cartridges",
+          "_parent": "69e164b6a49a3fc18dff1845",
+          "_props": {
+            "filters": [
+              {
+                "Filter": [
+                  "42fb193ffb1315101b1d0441"
+                ]
+              }
+            ]
+          },
+          "_proto": "5748538b2459770af276a261"
+        }
+      ],
+      "Weight": 0.145,
+      "ammoCaliber": "Caliber22LR"
+    },
+    "locales": {
+      "en": {
+        "Name": "50-round box of .22 Eley Sport",
+        "ShortName": "50-rd Eley Sport",
+        "Description": "A cardboard box containing 50 rounds of .22LR Eley Sport ammunition."
+      }
+    },
+    "fleaPriceRoubles": 800,
+    "handbookPriceRoubles": 850,
+    "addtoBots": true,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 50,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": false,
+    "traders": {    }
+  },
+  "69f291eaefe61a366be34f57": {
+    "itemTplToClone": "573722e82459776104581c21",
+    "parentId": "543be5cb4bdc2deb348b4568",
+    "handbookParentId": "5b47574386f77428ca22b33c",
+    "overrideProperties": {
+      "BackgroundColor": "yellow",
+
+      "Prefab": {
+        "path": "eley_tenex_box.bundle",
+        "rcid": ""
+      },
+      "Caliber": "Caliber22LR",
+
+      "StackMaxRandom":50,
+      "StackMaxSize":1,
+      "StackMinRandom":50,
+      "StackObjectsCount":1,
+      "StackSlots": [
+        {
+          "_id": "69f291fa36648c65cae34f58",
+          "_max_count": 50,
+          "_name": "cartridges",
+          "_parent": "69f291eaefe61a366be34f57",
+          "_props": {
+            "filters": [
+              {
+                "Filter": [
+                  "2b6a06054693ed3fa9c47542"
+                ]
+              }
+            ]
+          },
+          "_proto": "5748538b2459770af276a261"
+        }
+      ],
+      "Weight": 0.145,
+      "ammoCaliber": "Caliber22LR"
+    },
+    "locales": {
+      "en": {
+        "Name": "50-round box of .22 Eley tenex",
+        "ShortName": "50-rd Eley tenex",
+        "Description": "A cardboard box containing 50 rounds of .22LR Eley tenex ammunition."
+      }
+    },
+    "fleaPriceRoubles": 1800,
+    "handbookPriceRoubles": 1850,
+    "addtoBots": true,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 50,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": false,
+    "traders": {    }
+  },
+  "69f292197231a3b514e34f59": {
+    "itemTplToClone": "573722e82459776104581c21",
+    "parentId": "543be5cb4bdc2deb348b4568",
+    "handbookParentId": "5b47574386f77428ca22b33c",
+    "overrideProperties": {
+      "BackgroundColor": "yellow",
+      
+      "Prefab": {
+        "path": "cci_100rd_box.bundle",
+        "rcid": ""
+      },
+      "StackMaxRandom":100,
+      "StackMaxSize":1,
+      "Caliber": "Caliber22LR",
+
+      "StackMinRandom":100,
+      "StackObjectsCount":1,
+      "StackSlots": [
+        {
+          "_id": "69f29234554b4b1007e34f5a",
+          "_max_count": 100,
+          "_name": "cartridges",
+          "_parent": "69f292197231a3b514e34f59",
+          "_props": {
+            "filters": [
+              {
+                "Filter": [
+                  "694ef9c8bc499b141d40f8d7"
+                ]
+              }
+            ]
+          },
+          "_proto": "5748538b2459770af276a261"
+        }
+      ],
+      "Weight": 0.145,
+      "ammoCaliber": "Caliber22LR"
+    },
+    "locales": {
+      "en": {
+        "Name": "100cci",
+        "ShortName": "100cci",
+        "Description": "A cardboard box containing 100cci."
+      }
+    },
+    "fleaPriceRoubles": 300,
+    "handbookPriceRoubles": 550,
+    "addtoBots": true,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 50,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": false,
+    "traders": {    }
+  },
+  "69f2925e692935d7f1e34f5b": {
+    "itemTplToClone": "573722e82459776104581c21",
+    "parentId": "543be5cb4bdc2deb348b4568",
+    "handbookParentId": "5b47574386f77428ca22b33c",
+    "overrideProperties": {
+      "BackgroundColor": "yellow",
+
+      "Prefab": {
+        "path": "lapua_box.bundle",
+        "rcid": ""
+      },
+      "Caliber": "Caliber22LR",
+
+      "StackMaxRandom":50,
+      "StackMaxSize":1,
+      "StackMinRandom":50,
+      "StackObjectsCount":1,
+      "StackSlots": [
+        {
+          "_id": "69f2927fd0f2055555e34f5d",
+          "_max_count": 50,
+          "_name": "cartridges",
+          "_parent": "69f2925e692935d7f1e34f5b",
+          "_props": {
+            "filters": [
+              {
+                "Filter": [
+                  "e8e8cdc108d343708aa07b2d"
+                ]
+              }
+            ]
+          },
+          "_proto": "5748538b2459770af276a261"
+        }
+      ],
+      "Weight": 0.145,
+      "ammoCaliber": "Caliber22LR"
+    },
+    "locales": {
+      "en": {
+        "Name": "lapua box",
+        "ShortName": "lapua box",
+        "Description": "A cardboard box containing lapua."
+      }
+    },
+    "fleaPriceRoubles": 400,
+    "handbookPriceRoubles": 450,
+    "addtoBots": true,
+    "addCaliberToAllCloneLocations": false,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 50,
+    "addtoSpecialSlots": false,
+    "addtoModSlots": false,
+    "addtoStaticLootContainers": true,
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": false,
+    "traders": {    }
+  },
+  "69f2959e00bfd73b3de34f64": {
+    "itemTplToClone": "5ede475339ee016e8c534742",
+    "parentId": "5485a8684bdc2da71d8b4567",
+    "handbookParentId": "5b47574386f77428ca22b33b",
+    "overrideProperties": {
+      "Prefab": 
+      { "path": "40mm_bee.bundle",
+        "rcid": "" },
+      "Caliber": "Caliber40x46",
+
+      "AmmoLifeTimeSec": 20,
+      "AmmoTooltipClass": "SoftTargets",
+      "AnimationVariantsNumber": 0,
+      "ArmorDamage": 65,
+      "ArmorDistanceDistanceDamage": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "BackgroundColor": "yellow",
+      "BallisticCoeficient": 0.13,
+      "Blindness": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+
+      "BulletDiameterMilimeters": 5.7,
+      "BulletMassGram": 2.6,
+  "CanRequireOnRagfair": false,
+  "CanSellOnRagfair": true,
+  "ConflictingItems": [],
+  "Contusion": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "Damage": 150,
+      "Description": "40mm Beehive 18x .22LR Tracer",
+      "Deterioration": 1,
+  "DiscardLimit": -1,
+  "DiscardingBlock": false,
+  "DropSoundType": "None",
+  "DurabilityBurnModificator": 1,
+  
+  "ExaminedByDefault": true,
+  "ExplosionStrength": 0,
+  "ExplosionType": "",
+  
+  "FlareTypes": [],
+  "FragmentType": "5996f6d686f77467977ba6cc",
+  "FragmentationChance": 0,
+  "FragmentsCount": 0,
+  "FuzeArmTimeSec": 0.00,
+  "HasGrenaderComponent": false,
+  "HeatFactor": 1,
+  "HeavyBleedingDelta": 1.5,
+  "Height": 1,
+  "InitialSpeed": 176,
+  "ItemSound": "ammo_launcher",
+  "LightAndSoundShotAngle": 0,
+  "LightAndSoundShotSelfContusionStrength": 0,
+  "LightAndSoundShotSelfContusionTime": 0,
+  "LightBleedingDelta": 15,
+  "MalfFeedChance": 0,
+  "MalfMisfireChance": 0.175,
+  "MaxExplosionDistance": 4,
+  "MaxFragmentsCount": 1,
+  "MinFragmentsCount": 1,
+  "MisfireChance": 0.01,
+  "PenetrationChanceObstacle": 0.01,
+  "PenetrationDamageMod": 0,
+  "PenetrationPower": 2,
+  "PenetrationPowerDiviation": 1,
+  "ProjectileCount": 18,
+  "RicochetChance": 15,
+  "SpeedRetardation": 0.00013,
+  "StaminaBurnPerDamage": 0.2592,
+  "Tracer": true,
+  "TracerColor": "red",
+  "TracerDistance": 1,
+  "Weight": 0.20,
+  "Width": 1,
+  "ammoAccr": 100,
+  "ammoDist": 0,
+  "ammoHear": 0,
+  "ammoRec": -10,
+  "ammoSfx": "standart",
+  "ammoShiftChance": 0,
+  "ammoType": "grenade",
+  "buckshotBullets": 18,
+  "casingEjectPower": 0,
+  "casingMass": 16.5,
+
+      
+      "Grids": [],
+      "Slots": []
+    },
+    "locales": {
+      "en": {
+        "Name": "BEEEES",
+        "ShortName": "BEEEES",
+        "Description": "BEEEESBEEEESBEEEESBEEEESBEEEES"
+      }
+    },
+
+    "fleaPriceRoubles": 100,
+    "handbookPriceRoubles": 110,
+    "addtoBots": true,
+    "addCaliberToAllCloneLocations": true,
+    "addtoStaticAmmo": true,
+    "staticAmmoProbability": 55,
+    "addtoSpecialSlots": false,
+
+    "addtoModSlots": false,
+
+    "addtoStaticLootContainers": true,
+
+    "StaticLootContainers": [
+      {
+        "ContainerName": "LOOTCONTAINER_DEAD_SCAV",
+        "Probability": 100
+      },
+      {
+        "ContainerName": "LOOTCONTAINER_WEAPON_BOX_4X4",
+        "Probability": 250
+      }
+    ],
+    "addtoSecureFilters": true,
+    "addtoTraders": true,
+
+    "traders": {
+      "SKIER": {
+        "69f35906ae9d5f4571e34f66": {
+          "barterSettings": {
+            "loyalLevel": 3,
+            "unlimitedCount": true,
+            "stackObjectsCount": 99999
+          },
+          "barters": [
+            {
+              "count": 1000,
+              "_tpl": "MONEY_ROUBLES"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
