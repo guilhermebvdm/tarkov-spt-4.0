@@ -36,24 +36,37 @@ namespace TRLDynamicSpawn.Components
         private static readonly List<Player> _aliveHumansBuffer = new List<Player>(16);
         private static GameObject _cachedMbssPrefab;
 
-        public static void Enable()
+        public static CorpseCleanupManager EnsureInstance()
         {
-            if (_instance != null) return;
+            if (_instance != null) return _instance;
+            if (Plugin.Instance != null)
+            {
+                _instance = Plugin.Instance.GetComponent<CorpseCleanupManager>() ?? Plugin.Instance.gameObject.AddComponent<CorpseCleanupManager>();
+                return _instance;
+            }
             var go = new GameObject("TRL_CorpseCleanupManager");
+            go.hideFlags = HideFlags.HideAndDontSave;
             _instance = go.AddComponent<CorpseCleanupManager>();
             DontDestroyOnLoad(go);
+            return _instance;
+        }
+
+        public static void Enable()
+        {
+            EnsureInstance();
         }
 
         public static void StartLoop()
         {
-            if (_instance == null) return;
-            if (_instance._corpseRoutine != null) return;
+            var inst = EnsureInstance();
+            if (inst == null) return;
+            if (inst._corpseRoutine != null) return;
 
             // Apenas o Host ou Solo gerencia a limpeza e os timers de corpos
             if (!FikaHelper.IsHostOrSolo()) return;
 
             ClearStaticState();
-            _instance._corpseRoutine = _instance.StartCoroutine(_instance.CorpseLoop());
+            inst._corpseRoutine = inst.StartCoroutine(inst.CorpseLoop());
             Plugin.LogSource?.LogInfo("[TRL-DynamicSpawn] Corpse Cleanup Loop started on Host.");
         }
 

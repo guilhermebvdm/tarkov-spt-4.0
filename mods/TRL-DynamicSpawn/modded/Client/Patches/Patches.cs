@@ -362,10 +362,8 @@ namespace TRLDynamicSpawn.Patches
 
             
             // Se for Scav comum ou PMC do vanilla, bloqueia 100% (inclusive no 1º minuto) para o DynamicSpawn controlar
-            if (wave != null && (wave.WildSpawnType == WildSpawnType.assault || 
-                                wave.WildSpawnType == WildSpawnType.cursedAssault || 
-                                wave.WildSpawnType == WildSpawnType.pmcUSEC || 
-                                wave.WildSpawnType == WildSpawnType.pmcBEAR))
+            // ref: CR-01-04 — mesma classificação de "papel comum" do resto do mod (SpawnPointHelper, fonte única)
+            if (wave != null && SpawnPointHelper.IsNormalBotRole(wave.WildSpawnType))
             {
                 if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
                 {
@@ -569,6 +567,12 @@ namespace TRLDynamicSpawn.Patches
             );
         }
 
+        // ref: 029 — último ponto escolhido por este prefix. Zerado e lido pelo DynamicSpawnManager em volta da chamada
+        // síncrona (main thread); NÃO passar lista vazia ao jogo: com lista não-nula o jogo não escolhe ponto
+        // (Assembly-CSharp/EFT/BotSpawner.cs:524-526) e este prefix sai sem preencher para boss/seguidor (abaixo).
+        public static ISpawnPoint LastChosenPoint;
+
+
         [PatchPrefix]
         private static bool PatchPrefix(BotSpawner __instance, BotZone botZone, BotCreationDataClass data, bool withCheckMinMax, bool newWave, ref List<ISpawnPoint> pointsToSpawn, bool forcedSpawn = false)
         {
@@ -657,145 +661,40 @@ namespace TRLDynamicSpawn.Patches
                 }
             }
 
-            if (pointsToSpawn != null && pointsToSpawn.Count > 0) return true;
+            if (pointsToSpawn != null && pointsToSpawn.Count > 0) return true;   // ponto já escolhido (o mod pré-escolhe desde o item 030)
 
-            // Isentar Bosses e Seguidores nativos do jogo das restrições de SafeZone e LoS do mod
-            string roleStr = botRole.ToString();
-            bool isNativeBossOrFollower = roleStr.StartsWith("boss", StringComparison.OrdinalIgnoreCase) || roleStr.StartsWith("follower", StringComparison.OrdinalIgnoreCase);
-            if (isNativeBossOrFollower)
+            // ref: 030 — spawn do mod nunca é devolvido ao jogo e nunca nasce à vista; o atalho de boss/seguidor vale só para
+            // chamadas do jogo (bosses nativos). Para o mod esta é só a rede de segurança: ele escolhe o ponto antes do pedido.
+            bool modOwned = TRLDynamicSpawn.Components.DynamicSpawnManager.IsGeneratingDynamicWave;
+            if (!modOwned)
             {
-                return true;
+                string roleStr = botRole.ToString();
+                bool isNativeBossOrFollower = roleStr.StartsWith("boss", StringComparison.OrdinalIgnoreCase) || roleStr.StartsWith("follower", StringComparison.OrdinalIgnoreCase);
+                if (isNativeBossOrFollower) return true;
             }
 
             try
             {
-                var allPoints = botZone.SpawnPoints;
-
-                if (allPoints == null || allPoints.Length == 0) return true;
-
                 if (gameWorld == null) return true;
-
-                var mapSettings = MapNameHelper.GetMapSettings(ServerConfigProvider.Config, mapName);
-
-
-                double safeDist = mapSettings != null ? mapSettings.SafeZoneDistance : (mapName.Contains("factory") || mapName.Contains("sandbox") || mapName.Contains("laboratory") ? 15.0 : 30.0);
-
-                bool enableLos = TRLDynamicSpawn.Helpers.Settings.enableLoSCulling.Value;
-                float losDist = TRLDynamicSpawn.Helpers.Settings.losCullingDistance.Value;
-
-                var playersList = gameWorld.AllAlivePlayersList;
-                var players = new List<Player>();
-                if (playersList != null)
+                var point = SpawnPointSelector.Choose(botZone, botRole, modOwned, null, out var stage, out var nearest);
+                if (point != null)
                 {
-                    foreach (var p in playersList)
-                    {
-                        if (p == null || p.Profile == null) continue;
-                        if (p.IsAI && !p.IsYourPlayer) continue;
-                        if (UnityEngine.Application.isBatchMode && p.IsYourPlayer) continue;
-                        players.Add(p);
-                    }
-                }
-
-                var strictPoints = new List<ISpawnPoint>();
-                var noLosPoints = new List<ISpawnPoint>();
-                var noBubblePoints = new List<ISpawnPoint>();
-
-                float maxDist = 300f;
-                bool isBubbleEnabled = TRLDynamicSpawn.Helpers.Settings.enableSpawnBubble.Value;
-
-                if (mapSettings != null)
-                {
-                    isBubbleEnabled = isBubbleEnabled && mapSettings.EnableSpawnBubble;
-                    maxDist = mapSettings.SpawnBubbleDistance;
-                }
-
-                bool isSniperBot = SpawnPointHelper.IsSniperRole(botRole);
-
-                foreach (var checkPoint in allPoints)
-                {
-                    if (checkPoint == null) continue;
-
-                    bool isSniperPoint = SpawnPointHelper.IsSniperSpawnPoint(checkPoint, botZone);
-
-                    // Regra Estrita Bilateral de Sniper:
-                    // 1. Bots não-sniper NUNCA usam pontos de sniper.
-                    // 2. Bots sniper NUNCA usam pontos normais.
-                    if (!isSniperBot && isSniperPoint) continue;
-                    if (isSniperBot && !isSniperPoint) continue;
-
-                    bool insideBubble = true;
-                    bool outsideSafe = true;
-                    bool hasLoS = false;
-
-                    if (players.Count > 0)
-                    {
-                        if (isBubbleEnabled)
-                        {
-                            float maxDistSq = maxDist * maxDist;
-                            bool closeEnough = false;
-                            for (int pIdx = 0; pIdx < players.Count; pIdx++)
-                            {
-                                var p = players[pIdx];
-                                Vector3 diff = p.Position - checkPoint.Position;
-                                if (diff.sqrMagnitude <= maxDistSq)
-                                {
-                                    closeEnough = true;
-                                    break;
-                                }
-                            }
-                            if (!closeEnough) insideBubble = false;
-                        }
-
-                        float heightLimit = (mapName.Contains("factory") || mapName.Contains("sandbox") || mapName.Contains("laboratory") || mapName.Contains("interchange") || mapName.Contains("tarkovstreets") || mapName.Contains("shoreline") || mapName.Contains("rezervbase")) ? 4.0f : 15.0f;
-                        for (int pIdx = 0; pIdx < players.Count; pIdx++)
-                        {
-                            var p = players[pIdx];
-                            float dx = p.Position.x - checkPoint.Position.x;
-                            float dz = p.Position.z - checkPoint.Position.z;
-                            float dh = (float)System.Math.Sqrt(dx * dx + dz * dz);
-                            float dv = System.Math.Abs(p.Position.y - checkPoint.Position.y);
-                            float limitW = System.Math.Max((float)safeDist, 5f);
-                            float limitH = System.Math.Max(heightLimit, 3f);
-                            if ((dh / limitW) + (dv / limitH) <= 1.0f)
-                            {
-                                outsideSafe = false;
-                                break;
-                            }
-                        }
-
-                        if (outsideSafe && enableLos)
-                        {
-                            hasLoS = LoSCache.CheckLoSToPlayers(checkPoint.Position, players, losDist);
-                        }
-                    }
-
-                    if (outsideSafe)
-                    {
-                        if (insideBubble && !hasLoS) strictPoints.Add(checkPoint);
-                        if (insideBubble) noLosPoints.Add(checkPoint);
-                        if (!hasLoS) noBubblePoints.Add(checkPoint);
-                    }
-                }
-
-                List<ISpawnPoint> chosenList = null;
-                if (strictPoints.Count > 0) chosenList = strictPoints;
-                else if (noLosPoints.Count > 0) chosenList = noLosPoints;
-                else if (noBubblePoints.Count > 0)
-                {
-                    Plugin.LogSource.LogWarning($"[TRL-DynamicSpawn] MASTER FALLBACK: Spawning outside bubble in {botZone.NameZone} to prevent spawn drop.");
-                    chosenList = noBubblePoints;
-                }
-
-                if (chosenList != null && chosenList.Count > 0)
-                {
-                    var selectedPoint = chosenList[UnityEngine.Random.Range(0, chosenList.Count)];
                     if (pointsToSpawn == null) pointsToSpawn = new List<ISpawnPoint>();
-                    pointsToSpawn.Add(selectedPoint);
+                    pointsToSpawn.Add(point);
+                    LastChosenPoint = point;   // ref: 029 — lido por DynamicSpawnManager.RequestModSpawn logo após a chamada
+                    if (stage == SpawnStage.OutsideBubbleHidden || TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
+                        TRLDynamicSpawn.Components.DynamicSpawnManager.LogSpawnPoint(stage, botZone, botRole, nearest, "prefix");
+                    return true;
                 }
-                else
+
+                if (modOwned)
                 {
-                    Plugin.LogSource.LogWarning($"[TRL-DynamicSpawn] No safe spawn points found in {botZone.NameZone}. Falling back to default.");
+                    // ref: 030 — sem ponto fora de vista: cancela o pedido do mod (nunca devolve ao jogo)
+                    TRLDynamicSpawn.Components.DynamicSpawnManager.NotifySpawnDeferred(botZone, botRole);
+                    return false;
                 }
+
+                Plugin.LogSource.LogWarning($"[TRL-DynamicSpawn] No safe spawn points found in {botZone?.NameZone}. Falling back to default.");
             }
             catch (Exception ex)
             {

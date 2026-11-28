@@ -28,6 +28,10 @@ namespace TRLDynamicSpawn.Helpers
         public static ConfigEntry<bool> enableDebugLogs;
         public static ConfigEntry<bool> enableDebugHUD;
 
+        // PERF-INSTR AUD-018-01 — temporary, remove after validation (item 018)
+        public static ConfigEntry<bool> enablePerfInstrumentation;
+        public static ConfigEntry<float> hitchThresholdMs;
+
         public static ConfigEntry<bool> masterDespawnToggle;
         public static ConfigEntry<bool> enableSpawnBubble;
 
@@ -121,6 +125,13 @@ namespace TRLDynamicSpawn.Helpers
 
             enableDebugHUD = config.Bind(debugSection, "Enable Developer HUD", false,
                 new ConfigDescription("Displays an on-screen developer HUD showing wave timers, session status, and active bot counts. Disabled by default."));
+
+            // PERF-INSTR AUD-018-01 — temporary, remove after validation (item 018)
+            enablePerfInstrumentation = config.Bind(debugSection, "Enable Perf Instrumentation", false,
+                new ConfigDescription("Liga cronometros temporarios de diagnostico de stuttering no spawn de bots (fases + quadros travados). Gera log extra - deixe desligado em uso normal. Recurso temporario."));
+
+            hitchThresholdMs = config.Bind(debugSection, "Hitch Threshold (ms)", 50f,
+                new ConfigDescription("Duracao de quadro (ms) a partir da qual e registrado como engasgo. So tem efeito com Enable Perf Instrumentation ligado.", new AcceptableValueRange<float>(16f, 500f)));
 
             string teleportSection = "Bot Teleport & Density Settings";
             masterDespawnToggle = config.Bind(teleportSection, "Enable Bot Teleport System", true, 

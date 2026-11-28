@@ -41,13 +41,18 @@ namespace TRLDynamicSpawn.Helpers
             };
         }
 
-        public static BotZone GetRandomZone(BotSpawner botSpawner, bool allowSnipeZone = false)
+        public static BotZone GetRandomZone(BotSpawner botSpawner, bool allowSnipeZone = false, string mapNameForExclusion = null, WildSpawnType? roleForExclusion = null)
         {
             if (botSpawner == null) return null;
             var zones = LocationScene.GetAllObjects<BotZone>();
             if (zones != null)
             {
-                var filtered = zones.Where(z => z != null && (allowSnipeZone || !SpawnPointHelper.IsSniperZone(z))).ToArray();
+                // ref: 020 — PMC comum (USEC/BEAR) nunca deve cair em BotZoneGate1/BotZoneGate2 na Labs
+                bool excludeRaiderZones = roleForExclusion.HasValue && SpawnPointHelper.IsCommonPmcRole(roleForExclusion.Value);
+                var filtered = zones.Where(z => z != null
+                    && (allowSnipeZone || !SpawnPointHelper.IsSniperZone(z))
+                    && !(excludeRaiderZones && SpawnPointHelper.IsRaiderExclusiveZone(mapNameForExclusion, z.NameZone))
+                ).ToArray();
                 if (filtered.Length > 0)
                 {
                     return filtered[UnityEngine.Random.Range(0, filtered.Length)];

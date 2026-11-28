@@ -69,3 +69,12 @@
 | Initial Profile Preload | Nível de Cache de Perfis PMC | `int` | `15` | `5`–`30` | sim | Nível permanente de perfis de bot PMC (USEC e BEAR, dificuldade normal) que o jogo mantém reposto durante toda a raid. Valores altos deixam a primeira onda pronta mais cedo, ao custo de memória. Perfis de Scav são geridos pelo jogo (8 por dificuldade). |
 
 > **Como funciona de verdade (CR-01-01):** o SPT mantém um "estoque-alvo" de perfis por (papel, dificuldade) e o repõe a cada ~30 s quando cai abaixo do nível. Este valor é o nível para USEC/BEAR `normal`; antes do item 010 era fixo em 30/30 (e a chamada para Scav, 20, nunca teve efeito — o jogo já registra 8 por dificuldade). As ondas registram níveis adicionais apenas para dificuldades sorteadas ainda não registradas (no máximo 2 facções × 4 dificuldades) — sem SAIN; com SAIN a dificuldade é sempre `normal`.
+
+## Debug Logs & Developer HUD
+
+| Propriedade | Tradução (pt-BR) | Tipo | Padrão | Faixa | Avançado | Tooltip (pt-BR) |
+|---|---|---|---|---|---|---|
+| Enable Perf Instrumentation | Ativar Instrumentação de Performance | `bool` | `false` | — | sim | Liga cronômetros temporários de diagnóstico de stuttering no spawn de bots (fases de geração/pré-carregamento/montagem/revelação + detecção de quadros travados). Gera log extra — deixe desligado em uso normal. **Recurso temporário** (item 018), será removido depois da investigação de stuttering. |
+| Hitch Threshold (ms) | Limite de Engasgo (ms) | `float` | `50.0` | `16.0`–`500.0` | sim | Duração de quadro (em milissegundos) a partir da qual é registrado como engasgo. Só tem efeito com "Enable Perf Instrumentation" ligado. |
+
+> **PERF-INSTR AUD-018 — temporário.** As duas propriedades acima, o `Update()` de monitoramento em `DynamicSpawnManager`, os marcadores de tempo dentro de `SpawnGroupBotsCoroutine` e os dois patches em `PerfInstrumentationPatches.cs` existem só para medir o custo real de cada fase do spawn de bot antes de decidir se vale investir numa mudança estrutural (pré-montar bots e revelar depois). Remover tudo isso (ou pelo menos esta seção + os `ConfigEntry`) depois que a investigação do item 018 terminar.

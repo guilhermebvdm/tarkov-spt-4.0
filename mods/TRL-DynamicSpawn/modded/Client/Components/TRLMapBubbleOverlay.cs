@@ -25,12 +25,24 @@ namespace TRLDynamicSpawn.Components
 
         private float _lastMapCheckTime = 0f;
 
-        public static void Enable()
+        public static TRLMapBubbleOverlay EnsureInstance()
         {
-            if (_instance != null) return;
+            if (_instance != null) return _instance;
+            if (Plugin.Instance != null)
+            {
+                _instance = Plugin.Instance.GetComponent<TRLMapBubbleOverlay>() ?? Plugin.Instance.gameObject.AddComponent<TRLMapBubbleOverlay>();
+                return _instance;
+            }
             var go = new GameObject("TRL_MapBubbleOverlay");
+            go.hideFlags = HideFlags.HideAndDontSave;
             _instance = go.AddComponent<TRLMapBubbleOverlay>();
             DontDestroyOnLoad(go);
+            return _instance;
+        }
+
+        public static void Enable()
+        {
+            EnsureInstance();
         }
 
         private void Awake()
@@ -75,8 +87,8 @@ namespace TRLDynamicSpawn.Components
                 return;
             }
 
-            // 3. Tentar localizar a MapView sem alocar arrays pesados no GC se ainda não tiver em cache (a cada 2.0s)
-            if (_cachedMapViewGO == null && Time.time - _lastMapCheckTime > 2.0f)
+            // 3. Tentar localizar a MapView sem alocar arrays pesados no GC se ainda não tiver em cache (a cada 0.5s)
+            if (_cachedMapViewGO == null && Time.time - _lastMapCheckTime > 0.5f)
             {
                 _lastMapCheckTime = Time.time;
                 FindActiveMapView();
@@ -133,6 +145,11 @@ namespace TRLDynamicSpawn.Components
 
             try
             {
+                if (_safeZoneSprite == null || _spawnBubbleSprite == null || _losConeSprite == null)
+                {
+                    GenerateProceduralSprites();
+                }
+
                 _overlayContainer = new GameObject("TRL_OverlayContainer", typeof(RectTransform));
                 _overlayContainer.transform.SetParent(parentTransform, false);
                 _overlayContainer.transform.SetAsFirstSibling();
@@ -202,7 +219,7 @@ namespace TRLDynamicSpawn.Components
                 containerRect.anchoredPosition = mapPos;
 
                 // Obter distâncias configuradas para o mapa atual
-                string mapName = mainPlayer.Location?.ToLower() ?? "";
+                string mapName = (gameWorld.LocationId ?? mainPlayer.Location)?.ToLower() ?? "";
                 double minSafeDist = 100.0;
                 double maxBubbleDist = 300.0;
 

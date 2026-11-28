@@ -9,6 +9,10 @@ public record TRLConfig : IRequestData
     [JsonPropertyName("factionDistribution")]
     public string FactionDistribution { get; set; } = "Balanced"; // "Balanced", "PMC War", "Scav Infestation", "Quiet Raid", "Warzone", "Random"
 
+    // ref: 031 — chave global: false (padrão) = grupos de PMC mistos (BEAR+USEC); true = grupos de uma facção só
+    [JsonPropertyName("pmcGroupsSingleFaction")]
+    public bool PmcGroupsSingleFaction { get; set; } = false;
+
     [JsonPropertyName("activePreset")] 
     public string ActivePreset { get; set; } = "balanced"; // "high_end", "balanced", "performance"
 
@@ -110,7 +114,10 @@ public record CustomSpawnsConfig
 
 public record WaveTimerConfig
 {
-    [JsonPropertyName("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 60;
+    // ref: 025 — não é mais lido (a espera inicial vem de MapSettings.DelayBeforeFirstWave); fica para não quebrar arquivos
+    // já salvos, com padrão 30 para nunca trazer de volta os 60 s que o modelo recriava por mapa.
+    [System.Obsolete("Item 025: a espera inicial vem de MapSettings.DelayBeforeFirstWave.")]
+    [JsonPropertyName("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 30;
     [JsonPropertyName("secondsBetweenWaves")] public int SecondsBetweenWaves { get; set; } = 360;
 }
 
@@ -269,6 +276,10 @@ public record ValidLocationString
 
 public record MapSettings
 {
+    // ref: 025 — espera inicial da primeira onda, por mapa e por perfil (0 a 120 s; padrão 30)
+    [JsonPropertyName("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 30;
+    // ref: 026 — mínimo de bots comuns (PMC/Scav) vivos; abaixo disso o mod repõe sem esperar o cooldown (0 a 10; 0 = desligado)
+    [JsonPropertyName("minAliveBots")] public int MinAliveBots { get; set; } = 3;
     [JsonPropertyName("secondsBetweenWaves")] public int SecondsBetweenWaves { get; set; } = 360;
     [JsonPropertyName("sniperChance")] public int SniperChance { get; set; } = 30;
     [JsonPropertyName("safeZoneDistance")] public double SafeZoneDistance { get; set; } = 30.0;

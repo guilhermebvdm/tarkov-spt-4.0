@@ -8,6 +8,9 @@ public record TRLConfig
     [JsonProperty("factionDistribution")]
     public string FactionDistribution { get; set; } = "Balanced"; // "Balanced", "PMC War", "Scav Infestation", "Quiet Raid", "Warzone", "Random"
 
+    [JsonProperty("pmcGroupsSingleFaction")]
+    public bool PmcGroupsSingleFaction { get; set; } = false;   // ref: 031
+
     [JsonProperty("activePreset")] 
     public string ActivePreset { get; set; } = "balanced"; // "high_end", "balanced", "performance"
 
@@ -79,7 +82,9 @@ public record CustomSpawnsConfig
 
 public record WaveTimerConfig
 {
-    [JsonProperty("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 60;
+    // ref: 025 — não é mais lido (a espera inicial vem de MapSettings.DelayBeforeFirstWave)
+    [System.Obsolete("Item 025: a espera inicial vem de MapSettings.DelayBeforeFirstWave.")]
+    [JsonProperty("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 30;
     [JsonProperty("secondsBetweenWaves")] public int SecondsBetweenWaves { get; set; } = 360;
 }
 
@@ -235,6 +240,8 @@ public record ValidLocationString
 
 public class MapSettings
 {
+    [JsonProperty("delayBeforeFirstWave")] public int DelayBeforeFirstWave { get; set; } = 30;   // ref: 025
+    [JsonProperty("minAliveBots")] public int MinAliveBots { get; set; } = 3;                     // ref: 026
     [JsonProperty("secondsBetweenWaves")] public int SecondsBetweenWaves { get; set; } = 360;
     [JsonProperty("sniperChance")] public int SniperChance { get; set; } = 30;
     [JsonProperty("safeZoneDistance")] public double SafeZoneDistance { get; set; } = 30.0;

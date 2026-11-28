@@ -17,6 +17,7 @@ namespace TRLDynamicSpawn.Helpers
         {
             if (gameWorld == null || gameWorld.MainPlayer == null) return;
             if (gameWorld.MainPlayer is HideoutPlayer) return;   // hideout is not a raid
+            TRLMapBubbleOverlay.EnsureInstance();
             // ref: 015-spawn-point-reviewer-debug — inicia sessão de auditoria visual se ativado no F12 (funciona para Solo, Host e Client)
             if (Settings.enableSpawnPointReviewer != null && Settings.enableSpawnPointReviewer.Value)
             {

@@ -653,13 +653,14 @@ html, body {
                             </select>
                             <span id="presetDescriptionText" style="font-size:11px; color:var(--trl-accent); margin-top:4px;"></span>
                         </div>
-
+                        <!-- ref: 025 — a espera inicial da primeira onda passou para a configuração de cada mapa (abaixo) -->
+                        <!-- ref: 031 — chave global: grupos de PMC de uma facção só (desligada = grupos mistos BEAR/USEC) -->
                         <div class="trl-field">
-                            <label class="trl-field__label">
-                                <span data-i18n="delay_first_wave">ESPERA INICIAL DA PRIMEIRA ONDA (SEGUNDOS)</span>
-                                <span id="val_delayBeforeFirstWave" class="trl-slider-val">60</span>
+                            <label class="trl-switch">
+                                <input type="checkbox" id="pmcGroupsSingleFaction">
+                                <span data-i18n="single_faction_groups">GRUPOS DE PMC SEMPRE DA MESMA FACÇÃO</span>
                             </label>
-                            <input type="range" id="delayBeforeFirstWave" class="trl-slider" min="0" max="120" step="10" value="60">
+                            <span data-i18n="single_faction_groups_hint" style="font-size:var(--trl-text-xs); color:var(--trl-fg-muted); margin-top:4px;">Desligado: cada grupo de PMC mistura BEAR e USEC (sorteio livre; ajustes da facção do líder).</span>
                         </div>
                     </div>
                 </div>
@@ -818,15 +819,15 @@ html, body {
                     <div class="trl-form-grid" style="margin-bottom:16px;">
                         <label class="trl-switch">
                             <input type="checkbox" id="enableCustomPmcSpawns">
-                            <span data-i18n="custom_pmc">Ativar Spawnpoints Adicionais de PMCs (MOAR)</span>
+                            <span data-i18n="custom_pmc">Usar meus pontos de spawn de PMC (somados aos do jogo)</span>
                         </label>
                         <label class="trl-switch">
                             <input type="checkbox" id="enableCustomScavSpawns">
-                            <span data-i18n="custom_scav">Ativar Spawnpoints Adicionais de Scavs (MOAR)</span>
+                            <span data-i18n="custom_scav">Usar meus pontos de spawn de Scav (somados aos do jogo)</span>
                         </label>
                         <label class="trl-switch">
                             <input type="checkbox" id="enableCustomSniperSpawns">
-                            <span data-i18n="custom_sniper">Ativar Spawnpoints Adicionais de Snipers (MOAR)</span>
+                            <span data-i18n="custom_sniper">Usar meus pontos de spawn de Sniper (somados aos do jogo)</span>
                         </label>
                         <label class="trl-switch">
                             <input type="checkbox" id="enableCustomPlayerSpawns">
@@ -882,7 +883,7 @@ html, body {
             preset_desc_balanced: "Bolha Dinâmica (~350m) com teleporte de esquadrões e densidade equilibrada ao redor do jogador.",
             preset_desc_highend: "Sem Bolha e Sem Teleporte. Bots espalhados livremente pelo mapa aberto igual ao Tarkov vanilla.",
             preset_desc_perf: "Bolha Compacta (~220m) com teleporte ativo e contagem reduzida de bots para máximo ganho de FPS.",
-            active_preset: "DISTRIBUIÇÃO ENTRE FACÇÕES", faction_distribution: "DISTRIBUIÇÃO ENTRE FACÇÕES", delay_first_wave: "ESPERA INICIAL DA PRIMEIRA ONDA (SEGUNDOS)",
+            active_preset: "DISTRIBUIÇÃO ENTRE FACÇÕES", faction_distribution: "DISTRIBUIÇÃO ENTRE FACÇÕES", delay_first_wave: "ESPERA INICIAL DA PRIMEIRA ONDA (SEGUNDOS)", single_faction_groups: "GRUPOS DE PMC SEMPRE DA MESMA FACÇÃO", single_faction_groups_hint: "Desligado: cada grupo de PMC mistura BEAR e USEC (sorteio livre; ajustes da facção do líder).", min_alive_bots: "QUANTIDADE MÍNIMA DE BOTS COMUNS VIVOS", min_alive_bots_hint: "Abaixo disso o mod repõe bots sem esperar o cooldown (0 = desligado).",
             disable_bosses: "Desativar Todos os Bosses em Todos os Mapas", boss_open_zones: "Permitir Bosses em Qualquer Zona do Mapa",
             evt_raiders: "Raiders Aleatórios em Qualquer Mapa", evt_rogues: "Rogues Aleatórios em Qualquer Mapa",
             disable_vanilla_rogues: "Desativar Rogues Nativos da Lighthouse (Vanilla)", disable_vanilla_raiders: "Desativar Raiders Nativos (Vanilla)",
@@ -914,7 +915,7 @@ html, body {
             alert_raiders_vanilla: "Nota: Por padrão, Raiders nativos nascem em eventos (Reserve/Labs). As configurações de chance de spawn abaixo são para grupos ADICIONAIS além do vanilla. Desative a opção abaixo se quiser bloquear o spawn nativo.",
             alert_sain_diff_note: "Nota: Se o mod SAIN estiver instalado, as configurações de dificuldade abaixo serão totalmente ignoradas (o SAIN prevalecerá no controle da IA).",
             alert_custom_spawns_note: "Nota: Ao ativar as opções abaixo, o mod injetará centenas de pontos de spawn adicionais (herdados do sistema MOAR) espalhados por todos os mapas. Isso expande as localizações onde bots, PMCs e Snipers podem nascer.",
-            custom_pmc: "Ativar Spawnpoints Adicionais de PMCs (MOAR)", custom_scav: "Ativar Spawnpoints Adicionais de Scavs (MOAR)", custom_sniper: "Ativar Spawnpoints Adicionais de Snipers (MOAR)", custom_player: "Ativar Spawnpoints Adicionais de Jogadores (MOAR)",
+            custom_pmc: "Usar meus pontos de spawn de PMC (somados aos do jogo)", custom_scav: "Usar meus pontos de spawn de Scav (somados aos do jogo)", custom_sniper: "Usar meus pontos de spawn de Sniper (somados aos do jogo)", custom_player: "Ativar Spawnpoints Adicionais de Jogadores (MOAR)",
             opt_balanced: "Equilibrado (50% PMC / 50% Scav)", opt_pmc_war: "Guerra de PMCs (70% PMC / 30% Scav)", opt_scav_infestation: "Infestação de Scavs (20% PMC / 80% Scav)", opt_quiet_raid: "Raid Tranquilo (Baixa Densidade)", opt_warzone: "Zona de Guerra (Alta Densidade)", opt_random: "Aleatório por Match",
             sub_global_bosses: "CONTROLES GLOBAIS DE BOSSES", sub_boss_invasion: "SISTEMA DE INVASÃO DE BOSSES (BOSS INVASION)", enable_boss_invasion: "Ativar Sistema de Invasão de Bosses", invasion_map_chance: "CHANCE DE INVASÃO NO MAPA (%)", invasion_boss_chance: "CHANCE DE SPAWN DE CADA BOSS (%)", allowed_invasion_bosses: "BOSSES PERMITIDOS NA INVASÃO", allowed_invasion_maps: "MAPAS PERMITIDOS NA INVASÃO", sub_raiders_rogues: "GRUPOS DE RAIDERS E ROGUES ALEATÓRIOS", raider_chance: "CHANCE DE RAIDERS (%)", rogue_chance: "CHANCE DE ROGUES (%)",
             waves_interval: "INTERVALO ENTRE ONDAS (SEGUNDOS)", sniper_chance: "CHANCE DE SPAWN DE SNIPER (%)", spawn_radius_sub: "RAIO DE SPAWN E BOLHA DE LIMITAÇÃO", min_safe_dist: "DISTÂNCIA MÍNIMA SEGURA DOS JOGADORES (M)", enable_bubble: "Ativar Bolha Máxima de Spawn/Despawn", max_bubble_dist: "DISTÂNCIA MÁXIMA DA BOLHA (M)", teleport_sub: "TELEPORT DE BOTS E DESPAWN DENSITÁRIO", enable_teleport: "Ativar Teleport de Bots Distantes", include_pmcs: "Incluir PMCs no Teleport / Despawn", teleport_min_dist: "DISTÂNCIA MÍNIMA DE ALVO DO TELEPORT (M)", teleport_check_interval: "INTERVALO DE VERIFICAÇÃO DO TELEPORT (SEGUNDOS)",
@@ -935,7 +936,7 @@ html, body {
             guide_step4_title: "4. EVENTOS E INVASÕES", guide_step4_desc: "Configure o sistema de Invasão de Bosses para permitir que chefões apareçam em mapas não nativos, além de habilitar grupos aleatórios de Raiders e Rogues em qualquer localização.",
             home_section_tips_title: "DICAS E RECOMENDAÇÕES DE DESEMPENHO", tip_perf_title: "💡 Otimização de FPS (Teleport & Despawn):", tip_perf_desc: " Mantenha o 'Teleport de Bots Distantes' ativado. Isso recicla automaticamente bots que se distanciaram demais do combate, preservando a taxa de quadros (FPS) em mapas grandes como Streets e Lighthouse.",
             tip_save_title: "⚠️ Persistência sem Reiniciar:", tip_save_desc: " Ao salvar suas configurações pelo painel, as alterações são gravadas diretamente no servidor (config/config.json) e aplicadas na próxima partida ou onda de spawn imediatamente!",
-            toast_success: "SUCESSO", toast_saved: "Configuração salva com sucesso no servidor!", toast_reset: "PADRÃO", toast_reset_msg: "Configuração restaurada para os padrões originais.", toast_undo: "DESFAZER", toast_undo_msg: "Alterações locais desfeitas.",
+            toast_success: "SUCESSO", toast_saved: "Configuração salva com sucesso no servidor!", toast_save_mismatch: "O servidor não guardou:",toast_reset: "PADRÃO", toast_reset_msg: "Configuração restaurada para os padrões originais.", toast_undo: "DESFAZER", toast_undo_msg: "Alterações locais desfeitas.",
             saving: "SALVANDO...", unsaved: "SALVANDO EM 1S..."
         },
         en: {
@@ -953,7 +954,7 @@ html, body {
             preset_desc_balanced: "Dynamic Bubble (~350m) with squad teleport and balanced density around the player.",
             preset_desc_highend: "No Bubble & No Teleport. Bots distributed freely across the open map like vanilla Tarkov.",
             preset_desc_perf: "Compact Bubble (~220m) with active teleport and reduced bot cap for maximum FPS boost.",
-            active_preset: "FACTION DISTRIBUTION", faction_distribution: "FACTION DISTRIBUTION", delay_first_wave: "INITIAL FIRST WAVE DELAY (SECONDS)",
+            active_preset: "FACTION DISTRIBUTION", faction_distribution: "FACTION DISTRIBUTION", delay_first_wave: "INITIAL FIRST WAVE DELAY (SECONDS)", single_faction_groups: "PMC GROUPS ALWAYS SINGLE-FACTION", single_faction_groups_hint: "Off: each PMC group mixes BEAR and USEC (free draw; leader's faction settings).", min_alive_bots: "MINIMUM COMMON BOTS ALIVE", min_alive_bots_hint: "Below this the mod replenishes bots without waiting for the cooldown (0 = off).",
             disable_bosses: "Disable All Bosses on All Maps", boss_open_zones: "Allow Bosses in Any Map Zone",
             evt_raiders: "Random Raiders on Any Map", evt_rogues: "Random Rogues on Any Map",
             disable_vanilla_rogues: "Disable Native Lighthouse Rogues (Vanilla)", disable_vanilla_raiders: "Disable Native Raiders (Vanilla)",
@@ -985,7 +986,7 @@ html, body {
             alert_raiders_vanilla: "Note: By default, native Raiders spawn during map events (Reserve/Labs). The spawn chance settings below are for EXTRA groups in addition to vanilla. Disable the option below to block native spawns.",
             alert_sain_diff_note: "Note: If SAIN mod is installed, the difficulty settings below will be completely ignored (SAIN will take full control of AI difficulty).",
             alert_custom_spawns_note: "Note: Enabling the options below will inject hundreds of additional custom spawnpoints (inherited from the MOAR system) scattered across all maps. This significantly increases the spawn location variety for bots and PMCs.",
-            custom_pmc: "Enable Additional PMC Spawnpoints (MOAR)", custom_scav: "Enable Additional Scav Spawnpoints (MOAR)", custom_sniper: "Enable Additional Sniper Spawnpoints (MOAR)", custom_player: "Enable Additional Player Spawnpoints (MOAR)",
+            custom_pmc: "Use my PMC spawn points (added to the game ones)", custom_scav: "Use my Scav spawn points (added to the game ones)", custom_sniper: "Use my Sniper spawn points (added to the game ones)", custom_player: "Enable Additional Player Spawnpoints (MOAR)",
             opt_balanced: "Balanced (50% PMC / 50% Scav)", opt_pmc_war: "PMC War (70% PMC / 30% Scav)", opt_scav_infestation: "Scav Infestation (20% PMC / 80% Scav)", opt_quiet_raid: "Quiet Raid (Low Density)", opt_warzone: "Warzone (High Density)", opt_random: "Random per Match",
             sub_global_bosses: "GLOBAL BOSS CONTROLS", sub_boss_invasion: "BOSS INVASION SYSTEM", enable_boss_invasion: "Enable Boss Invasion System", invasion_map_chance: "MAP INVASION CHANCE (%)", invasion_boss_chance: "EACH BOSS SPAWN CHANCE (%)", allowed_invasion_bosses: "ALLOWED INVASION BOSSES", allowed_invasion_maps: "ALLOWED INVASION MAPS", sub_raiders_rogues: "RANDOM RAIDER & ROGUE GROUPS", raider_chance: "RAIDER SPAWN CHANCE (%)", rogue_chance: "ROGUE SPAWN CHANCE (%)",
             waves_interval: "SECONDS BETWEEN WAVES (SECONDS)", sniper_chance: "SNIPER SPAWN CHANCE (%)", spawn_radius_sub: "SPAWN RADIUS & LIMITING BUBBLE", min_safe_dist: "MIN SAFE DISTANCE FROM PLAYERS (M)", enable_bubble: "Enable Max Spawn/Despawn Bubble", max_bubble_dist: "MAX BUBBLE LIMIT DISTANCE (M)", teleport_sub: "BOT TELEPORT & DENSITY DESPAWN", enable_teleport: "Enable Teleport for Distant Bots", include_pmcs: "Include PMCs in Teleport / Despawn", teleport_min_dist: "MINIMUM TARGET TELEPORT DISTANCE (M)", teleport_check_interval: "TELEPORT CHECK INTERVAL (SECONDS)",
@@ -1006,7 +1007,7 @@ html, body {
             guide_step4_title: "4. EVENTS & INVASIONS", guide_step4_desc: "Configure the Boss Invasion system to spawn bosses in non-native maps, and enable random Raider or Rogue groups in any raid location.",
             home_section_tips_title: "PERFORMANCE TIPS & RECOMMENDATIONS", tip_perf_title: "💡 FPS Optimization (Teleport & Despawn):", tip_perf_desc: " Keep 'Teleport for Distant Bots' enabled. It automatically recycles bots out of combat range, preserving high frame rates (FPS) on large maps like Streets and Lighthouse.",
             tip_save_title: "⚠️ Instant Save without Restarting:", tip_save_desc: " Saving configurations via the web panel updates server files (config/config.json) immediately for the next raid or wave without restarting the game!",
-            toast_success: "SUCCESS", toast_saved: "Config saved successfully on server!", toast_reset: "DEFAULT", toast_reset_msg: "Config reset to original defaults.", toast_undo: "UNDO", toast_undo_msg: "Local changes undone.",
+            toast_success: "SUCCESS", toast_saved: "Config saved successfully on server!", toast_save_mismatch: "The server did not keep:",toast_reset: "DEFAULT", toast_reset_msg: "Config reset to original defaults.", toast_undo: "UNDO", toast_undo_msg: "Local changes undone.",
             saving: "SAVING...", unsaved: "SAVING IN 1S..."
         }
     };
@@ -1251,6 +1252,41 @@ html, body {
         }
     }
 
+    // ref: 025 / PA-01-01 — campos por mapa que o painel confere depois de gravar (o item 026 acrescenta "minAliveBots").
+    // Um campo que o modelo do servidor não conhece é descartado em silêncio pelo JSON; esta conferência transforma isso em erro.
+    const VERIFIED_MAP_FIELDS = ["delayBeforeFirstWave", "minAliveBots"];
+    const VERIFIED_GLOBAL_FIELDS = ["pmcGroupsSingleFaction"];   // ref: 031 — campos na raiz da config
+
+    // Relê a config do servidor e compara, em todos os perfis e mapas, os campos pedidos que existem no que foi ENVIADO.
+    // Devolve a lista "perfil/mapa.campo" que voltou diferente (vazia = tudo gravado).
+    // ref: CR-01-01 (025) — compara com o snapshot enviado, não com stateCurrent (que pode mudar durante o salvamento)
+    async function verifySavedFields(fields, sent) {
+        try {
+            const res = await fetch("/trldynamicspawn/getConfig");
+            if (!res.ok) return ["(getConfig HTTP " + res.status + ")"];
+            const saved = await parseResponseBody(res);
+            const wrong = [];
+            for (const f of VERIFIED_GLOBAL_FIELDS) {   // ref: 031
+                if (sent && sent[f] !== undefined && saved?.[f] !== sent[f]) wrong.push(f);
+            }
+            const localPresets = sent?.presets || {};
+            for (const profileKey of Object.keys(localPresets)) {
+                const localMaps = localPresets[profileKey]?.mapConfigs || {};
+                const savedMaps = saved?.presets?.[profileKey]?.mapConfigs || {};
+                for (const mapId of Object.keys(localMaps)) {
+                    for (const f of fields) {
+                        const localVal = localMaps[mapId]?.[f];
+                        if (localVal === undefined) continue;
+                        if (savedMaps[mapId]?.[f] !== localVal) wrong.push(`${profileKey}/${mapId}.${f}`);
+                    }
+                }
+            }
+            return wrong;
+        } catch (err) {
+            return ["(" + err.message + ")"];
+        }
+    }
+
     async function saveConfig(isAutoSave = false) {
         if (autoSaveTimer) {
             clearTimeout(autoSaveTimer);
@@ -1262,13 +1298,16 @@ html, body {
             if (!stateCurrent) {
                 throw new Error("Objeto de configuração não inicializado.");
             }
+            // ref: CR-01-01 (025) — congela o que vai ser enviado: a conferência e o stateInitial usam este snapshot
+            const sentBody = JSON.stringify(stateCurrent);
+            const sent = JSON.parse(sentBody);
             const res = await fetch("/trldynamicspawn/saveConfig", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     "requestcompressed": "0"
                 },
-                body: JSON.stringify(stateCurrent)
+                body: sentBody
             });
 
             if (!res.ok) throw new Error("Erro HTTP ao salvar " + res.status);
@@ -1276,8 +1315,15 @@ html, body {
             const result = await parseResponseBody(res);
 
             if (result && (result.status === "success" || result.err === 0)) {
-                stateInitial = JSON.parse(JSON.stringify(stateCurrent));
-                markDirty(false);
+                // ref: 025 / PA-01-01 — "salvo" só depois de conferir que o servidor guardou os campos por mapa
+                const wrong = await verifySavedFields(VERIFIED_MAP_FIELDS, sent);
+                if (wrong.length > 0) {
+                    markDirty(true);
+                    showToast("error", "ERRO", t("toast_save_mismatch") + " " + wrong.join(", "));
+                    return;
+                }
+                stateInitial = sent;   // ref: CR-01-01 (025) — alteração feita durante o salvamento continua pendente
+                markDirty(JSON.stringify(stateCurrent) !== sentBody);
                 if (!isAutoSave) {
                     showToast("ok", t("toast_success"), t("toast_saved"));
                 }
@@ -1396,9 +1442,11 @@ html, body {
             document.getElementById("presetDescriptionText").textContent = descDict[factionEl.value] || "";
         }
 
-        const globalTimer = stateCurrent.mapTimers?.bigmap?.delayBeforeFirstWave ?? 60;
-        setSliderVal("delayBeforeFirstWave", globalTimer);
+        // ref: 031 — chave global de facção dos grupos de PMC
+        const singleFactionEl = document.getElementById("pmcGroupsSingleFaction");
+        if (singleFactionEl) singleFactionEl.checked = !!stateCurrent.pmcGroupsSingleFaction;
 
+        // ref: 025 — a seção antiga mapTimers não é mais lida; a espera inicial é por mapa (renderActiveMapConfig)
         renderMapSubtabs();
         renderActiveMapConfig();
 
@@ -1524,6 +1572,23 @@ html, body {
             <div class="trl-form-grid">
                 <div class="trl-field">
                     <label class="trl-field__label">
+                        <span>${t('delay_first_wave')}</span>
+                        <span id="val_mc_delay_first" class="trl-slider-val">${cfg.delayBeforeFirstWave ?? 30}</span>
+                    </label>
+                    <input type="range" id="mc_delay_first" class="trl-slider" min="0" max="120" step="10" value="${cfg.delayBeforeFirstWave ?? 30}">
+                </div>
+
+                <div class="trl-field">
+                    <label class="trl-field__label">
+                        <span title="${t('min_alive_bots_hint')}">${t('min_alive_bots')}</span>
+                        <span id="val_mc_min_alive" class="trl-slider-val">${cfg.minAliveBots ?? 3}</span>
+                    </label>
+                    <input type="range" id="mc_min_alive" class="trl-slider" min="0" max="10" step="1" value="${cfg.minAliveBots ?? 3}">
+                    <span style="font-size:var(--trl-text-xs); color:var(--trl-fg-muted); margin-top:4px;">${t('min_alive_bots_hint')}</span>
+                </div>
+
+                <div class="trl-field">
+                    <label class="trl-field__label">
                         <span>${t('waves_interval')}</span>
                         <span id="val_mc_waves" class="trl-slider-val">${cfg.secondsBetweenWaves ?? 360}</span>
                     </label>
@@ -1602,6 +1667,8 @@ html, body {
             </div>
         `;
 
+        bindSlider("mc_delay_first", val => { ensureMapConfig(mapInfo.id).delayBeforeFirstWave = parseInt(val); });   // ref: 025
+        bindSlider("mc_min_alive", val => { ensureMapConfig(mapInfo.id).minAliveBots = parseInt(val); });             // ref: 026
         bindSlider("mc_waves", val => { ensureMapConfig(mapInfo.id).secondsBetweenWaves = parseInt(val); });
         bindSlider("mc_sniper", val => { ensureMapConfig(mapInfo.id).sniperChance = parseInt(val); });
         bindSlider("mc_safe", val => { ensureMapConfig(mapInfo.id).safeZoneDistance = parseFloat(val); });
@@ -1687,6 +1754,8 @@ html, body {
             const isHighEnd = profileKey === 'high_end';
             const isPerf = profileKey === 'performance';
             currentProfile.mapConfigs[mapId] = {
+                delayBeforeFirstWave: 30,   // ref: 025 — padrão único
+                minAliveBots: 3,            // ref: 026 — 0 = desligado
                 secondsBetweenWaves: isPerf ? 420 : 360,
                 sniperChance: isHighEnd ? 40 : (isPerf ? 20 : 30),
                 safeZoneDistance: isHighEnd ? 40.0 : (isPerf ? 25.0 : 30.0),
@@ -2202,6 +2271,10 @@ html, body {
         if (factionEl) {
             stateCurrent.factionDistribution = factionEl.value;
         }
+        const singleFactionEl = document.getElementById("pmcGroupsSingleFaction");   // ref: 031
+        if (singleFactionEl) {
+            stateCurrent.pmcGroupsSingleFaction = singleFactionEl.checked;
+        }
         stateCurrent.activePreset = activePresetTab;
 
         if (!stateCurrent.eliteConfig) stateCurrent.eliteConfig = {};
@@ -2248,11 +2321,6 @@ html, body {
             };
         }
 
-        bindSlider("delayBeforeFirstWave", val => {
-            const firstMap = MAP_LIST[0].id;
-            ensureMapConfig(firstMap).delayBeforeFirstWave = parseInt(val);
-        });
-
         bindSlider("evt_boss_invasion_map_chance", val => { ensureInvasion().mapChance = parseInt(val); });
         bindSlider("evt_boss_invasion_boss_chance", val => { ensureInvasion().bossChance = parseInt(val); });
         bindSlider("evt_raiders_chance", val => { stateCurrent.eliteConfig.randomRaiderGroupChance = parseInt(val); });
@@ -2270,6 +2338,7 @@ html, body {
         document.getElementById("evt_raiders_enable").onchange = () => { updateEventDependents(); markDirty(true); };
         document.getElementById("evt_rogues_enable").onchange = () => { updateEventDependents(); markDirty(true); };
         document.getElementById("enableCustomPmcSpawns").onchange = () => markDirty(true);
+        { const sf = document.getElementById("pmcGroupsSingleFaction"); if (sf) sf.onchange = () => markDirty(true); }   // ref: 031
         document.getElementById("enableCustomScavSpawns").onchange = () => markDirty(true);
         document.getElementById("enableCustomSniperSpawns").onchange = () => markDirty(true);
         document.getElementById("enableCustomPlayerSpawns").onchange = () => markDirty(true);

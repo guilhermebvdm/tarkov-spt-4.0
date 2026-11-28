@@ -33,12 +33,24 @@ namespace TRLDynamicSpawn.Components
         private static FieldInfo _botsGroupMembersField;
         private static bool _botsGroupMembersReflectionDone = false;
 
-        public static void Enable()
+        public static BotDespawnManager EnsureInstance()
         {
-            if (_instance != null) return;
+            if (_instance != null) return _instance;
+            if (Plugin.Instance != null)
+            {
+                _instance = Plugin.Instance.GetComponent<BotDespawnManager>() ?? Plugin.Instance.gameObject.AddComponent<BotDespawnManager>();
+                return _instance;
+            }
             var go = new GameObject("TRL_BotDespawnManager");
+            go.hideFlags = HideFlags.HideAndDontSave;
             _instance = go.AddComponent<BotDespawnManager>();
             DontDestroyOnLoad(go);
+            return _instance;
+        }
+
+        public static void Enable()
+        {
+            EnsureInstance();
         }
 
         private void Start()
@@ -50,13 +62,17 @@ namespace TRLDynamicSpawn.Components
         /// <summary>Idempotent: one DespawnLoop per raid, never two. ref: AUD-01-02</summary>
         public static void StartLoop()
         {
-            if (_instance == null) return;
-            if (_instance._despawnRoutine != null) return;
+            var inst = EnsureInstance();
+            if (inst == null) return;
+            if (inst._despawnRoutine != null) return;
             _teleportCooldowns.Clear();                 // NR-4: previously done in Start() once per process
             _lastTeleportPositions.Clear();
             _lastTeleportZone = null;
-            _instance._currentLocation = null;
-            _instance._despawnRoutine = _instance.StartCoroutine(_instance.DespawnLoop());
+            _warnedWipeFailed = false;                  // ref: 027 — aviso único por raid
+            _warnedPatrolFailed = false;
+            inst._currentLocation = null;
+            inst._despawnRoutine = inst.StartCoroutine(inst.DespawnLoop());
+            Plugin.LogSource?.LogInfo("[TRL-DynamicSpawn] BotDespawnManager loop started on Host.");
         }
 
         public static void ClearStaticState()
@@ -64,12 +80,22 @@ namespace TRLDynamicSpawn.Components
             _teleportCooldowns.Clear();
             _lastTeleportPositions.Clear();
             _lastTeleportZone = null;
+            _warnedWipeFailed = false;                  // ref: 027
+            _warnedPatrolFailed = false;
+            // ref: CR-01-01 — o componente vive o processo inteiro (DontDestroyOnLoad); não deixar Player de raid presos nele
+            if (_instance != null)
+            {
+                _instance._humansBuffer.Clear();
+                _instance._lastBubbleDist = 300f;
+            }
         }
 
         /// <summary>Stops the raid loop. No-op when not running. ref: AUD-01-02</summary>
         public static void StopLoop()
         {
-            if (_instance == null || _instance._despawnRoutine == null) return;
+            if (_instance == null) return;
+            _instance._humansBuffer.Clear();   // ref: CR-01-01 — antes da guarda: limpa mesmo sem loop ativo
+            if (_instance._despawnRoutine == null) return;
             _instance.StopCoroutine(_instance._despawnRoutine);
             _instance._despawnRoutine = null;
         }
@@ -96,9 +122,10 @@ namespace TRLDynamicSpawn.Components
 
                 // Resolve a localização atual do jogador no início do ciclo
                 string loc = null;
-                if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance?.MainPlayer != null)
+                if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance != null)
                 {
-                    loc = Singleton<GameWorld>.Instance.MainPlayer.Location?.ToLower();
+                    var gw = Singleton<GameWorld>.Instance;
+                    loc = (gw.LocationId ?? gw.MainPlayer?.Location)?.ToLower();
                 }
 
                 if (!string.IsNullOrEmpty(loc) && _currentLocation != loc)
@@ -118,6 +145,11 @@ namespace TRLDynamicSpawn.Components
                 if (interval < 5f) interval = 5f;
 
                 yield return new WaitForSeconds(interval);
+
+                // ref: CR-019-02 — item 019 (otimizacao-teleporte-bot-despawn). Fila preenchida
+                // dentro do try abaixo (inalterado) e drenada depois dele (yield não é permitido
+                // dentro de try/catch).
+                var teleportQueue = new List<BotOwner>();
 
                 try
                 {
@@ -154,21 +186,9 @@ namespace TRLDynamicSpawn.Components
                         continue;
 
                     // Get all alive human players to check distance against
-                    var alivePlayers = new List<Player>();
-                    for (int i = 0; i < gameWorld.AllAlivePlayersList.Count; i++)
-                    {
-                        var p = gameWorld.AllAlivePlayersList[i];
-                        if (p != null && (p.IsYourPlayer || !p.IsAI))
-                        {
-                            if (DynamicSpawnManager.IsHeadlessPlayer(p)) continue;
-                            alivePlayers.Add(p);
-                        }
-                    }
-
-                    if (alivePlayers.Count == 0 && gameWorld.MainPlayer != null && !DynamicSpawnManager.IsHeadlessPlayer(gameWorld.MainPlayer))
-                    {
-                        alivePlayers.Add(gameWorld.MainPlayer);
-                    }
+                    // ref: PA-02-03 (024) — uma só cópia da coleta, compartilhada com a reconferência de AttemptToTeleportGroup
+                    CollectAliveHumans(gameWorld, _humansBuffer);
+                    var alivePlayers = _humansBuffer;
 
                     if (alivePlayers.Count == 0)
                         continue;
@@ -179,6 +199,7 @@ namespace TRLDynamicSpawn.Components
                     float despawnDist = (float)mapSettings.SpawnBubbleDistance;
                     if (despawnDist <= 0) despawnDist = 300f;
                     bool despawnPmcs = mapSettings.DespawnPMCs;
+                    _lastBubbleDist = despawnDist;   // ref: PA-02-02 (024) — a reconferência na vez do grupo usa a mesma bolha da varredura
 
                     if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
                     {
@@ -188,6 +209,7 @@ namespace TRLDynamicSpawn.Components
                     // Iterate backwards or use array to avoid collection modified
                     var allBots = botsController.Bots.BotOwners.ToArray();
                     var processedInLoop = new HashSet<string>();
+                    _skippedCombat = 0; _skippedForming = 0; _skippedLeaving = 0;   // ref: 027 — resumo por varredura
 
                     foreach (var bot in allBots)
                     {
@@ -207,43 +229,60 @@ namespace TRLDynamicSpawn.Components
                         if (isPmc && !despawnPmcs)
                             continue;
 
-                        // Check distance and Line of Sight against ALL human players
-                        bool canDespawn = true;
-                        foreach (var human in alivePlayers)
+                        // ref: CR-019-02 — não teleporta mais aqui. GetGroupMembers já usa o cache de reflection de
+                        // BotsGroup.Members (linhas 32-34, não tocado); só enfileira o representante pra teleportar
+                        // depois, escalonado.
+                        // ref: 024 — o grupo inteiro decide: antes só o representante tinha distância e visão conferidas
+                        // e o grupo todo era enfileirado. O grupo é avaliado UMA vez, elegível ou não.
+                        var groupMembers = GetGroupMembers(bot);
+                        foreach (var member in groupMembers)
                         {
-                            if (human == null) continue;
-                            float dist = Vector3.Distance(bot.Position, human.Position);
-                            
-                            // Se o bot estiver dentro da bolha (< despawnDist), ele NUNCA é teleportado
-                            if (dist < despawnDist)
+                            if (member != null && member.Profile != null)
                             {
-                                canDespawn = false;
-                                break;
-                            }
-
-                            if (IsBotVisibleToPlayer(human, bot))
-                            {
-                                canDespawn = false;
-                                break;
+                                processedInLoop.Add(DynamicSpawnManager.SanitizeMongoId(member.Profile.Id));
                             }
                         }
 
-                        if (canDespawn)
-                        {
-                            var teleportedGroup = AttemptToTeleportGroup(bot);
-                            foreach (var member in teleportedGroup)
-                            {
-                                if (member != null && member.Profile != null)
-                                {
-                                    processedInLoop.Add(DynamicSpawnManager.SanitizeMongoId(member.Profile.Id));
-                                }
-                            }
-                        }
+                        if (!IsGroupEligibleForTeleport(groupMembers, alivePlayers, despawnDist, count: true))
+                            continue;
+
+                        teleportQueue.Add(bot);
                     }
+
+                    // ref: 027 — um resumo por varredura, sem linha por bot
+                    if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value && (_skippedCombat + _skippedForming + _skippedLeaving) > 0)
+                        Plugin.LogSource.LogInfo($"[TRL] Teleport scan: skipped combat={_skippedCombat} forming={_skippedForming} leaving={_skippedLeaving}");
                 }
                 catch (System.Exception ex)
                 {
                     Plugin.LogSource.LogError($"[TRL-DynamicSpawn] Error in DespawnLoop: {ex.Message}");
+                }
+
+                // ref: CR-019-02 — dreno fora do try/catch de varredura (yield não é permitido lá
+                // dentro). Um grupo por iteração; bot elegível já está fora de vista de todo jogador
+                // (é o próprio critério de elegibilidade), então 1 frame de espaço já evita empilhar
+                // raycast+NavMesh+reflection de vários grupos no mesmo quadro, sem atraso perceptível.
+                for (int qIdx = 0; qIdx < teleportQueue.Count; qIdx++)
+                {
+                    var queuedBot = teleportQueue[qIdx];
+                    try
+                    {
+                        // Corner case (spec funcional): bot pode ter morrido entre ser enfileirado e
+                        // sua vez chegar na fila.
+                        if (queuedBot != null && queuedBot.HealthController != null && queuedBot.HealthController.IsAlive)
+                        {
+                            AttemptToTeleportGroup(queuedBot);
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        Plugin.LogSource.LogError($"[TRL-DynamicSpawn] Error in DespawnLoop (teleport): {ex.Message}");
+                    }
+
+                    if (qIdx < teleportQueue.Count - 1)
+                    {
+                        yield return null;
+                    }
                 }
             }
         }
@@ -297,16 +336,115 @@ namespace TRLDynamicSpawn.Components
             return true; // Fallback para Solo clássico
         }
 
+        // ref: 024 — só Scav e PMC comuns são elegíveis ao teleporte; todo o resto (Raider, Rogue, Bloodhound, boss, guarda,
+        // cultista, sniper...) é especial. A lista anterior usava números soltos ((WildSpawnType)41/42 = followerBoarClose1/2,
+        // NÃO arenaFighter; pmcBot = 9, NÃO 39) e tratava Raider e guardas do Kaban como bots comuns.
+        // ref: Assembly-CSharp/EFT/WildSpawnType.cs:14 (pmcBot), :45-46 (followerBoarClose1/2)
         private bool IsSpecialBot(BotOwner bot)
         {
-            var role = bot.Profile.Info.Settings.Role;
-            // Only allow normal Scavs (Assault) and PMCs (Usec/Bear) to despawn.
-            // pmcBot = 39, exUsec = 40 (Rogue), arenaFighter = 41, etc. Just check enums.
-            if (role == WildSpawnType.assault || role == WildSpawnType.cursedAssault || role == WildSpawnType.pmcBot || role == (WildSpawnType)41 || role == (WildSpawnType)42 || role == WildSpawnType.pmcUSEC || role == WildSpawnType.pmcBEAR)
+            var role = bot?.Profile?.Info?.Settings?.Role;
+            if (role == null) return true;   // sem perfil legível: não mexe
+            return SpawnPointHelper.IsSpecialRole(role.Value);
+        }
+
+        // ref: PA-02-03 (024) — uma só cópia da coleta de humanos vivos (headless fora; cai para MainPlayer se a lista ficar vazia)
+        private readonly List<Player> _humansBuffer = new List<Player>(8);
+        private float _lastBubbleDist = 300f;   // ref: PA-02-02 — bolha da varredura, reusada na reconferência
+
+        private void CollectAliveHumans(GameWorld gw, List<Player> into)
+        {
+            into.Clear();
+            var list = gw.AllAlivePlayersList;
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var p = list[i];
+                    if (p != null && (p.IsYourPlayer || !p.IsAI) && !DynamicSpawnManager.IsHeadlessPlayer(p)) into.Add(p);
+                }
+            }
+            if (into.Count == 0 && gw.MainPlayer != null && !DynamicSpawnManager.IsHeadlessPlayer(gw.MainPlayer)) into.Add(gw.MainPlayer);
+        }
+
+        // ref: 024 / PA-02-05 — ÚNICO ponto de decisão de elegibilidade ao teleporte (varredura e reconferência chamam esta
+        // função). O grupo só é elegível se NENHUM membro vivo é especial, todos estão além da bolha e fora de vista de todo
+        // humano vivo. Antes só o representante era conferido. Ordem das condições (mais barata primeiro): especial →
+        // (itens 029/027: formação, saída do mapa, combate) → bolha → visão.
+        // ref: 027 / PA-01-03 — count=true só na varredura (resumo de pulados); a reconferência na vez do grupo passa false.
+        private bool IsGroupEligibleForTeleport(List<BotOwner> members, List<Player> humans, float bubbleDist, bool count)
+        {
+            // ref: CR-01-03 — passada 1 (barata): qualquer especial vivo segura o grupo, antes de qualquer linecast
+            for (int i = 0; i < members.Count; i++)
+            {
+                var m = members[i];
+                if (m == null || m.GetPlayer == null || m.HealthController == null || !m.HealthController.IsAlive) continue;
+                if (IsSpecialBot(m)) return false;   // grupo com especial fica de fora
+                if (DynamicSpawnManager.IsGroupForming(m)) { if (count) _skippedForming++; return false; }   // ref: 029 — grupo ainda nascendo
+                // ref: 027 — ordem de saída do mapa já dada: não teleportar (ref: Assembly-CSharp/BotLeaveData.cs:31, ZoneLeaveControllerClass.cs:265)
+                if (m.LeaveData != null && m.LeaveData.WannaLeave) { if (count) _skippedLeaving++; return false; }
+                // ref: 027 — grupo em combate fica de fora até o combate acabar (decisão do usuário em 2026-11-09)
+                if (IsBotInCombat(m)) { if (count) _skippedCombat++; return false; }
+            }
+
+            // passada 2: bolha e visão
+            float bubbleSq = bubbleDist * bubbleDist;
+            for (int i = 0; i < members.Count; i++)
+            {
+                var m = members[i];
+                if (m == null || m.GetPlayer == null || m.HealthController == null || !m.HealthController.IsAlive) continue;
+                for (int h = 0; h < humans.Count; h++)
+                {
+                    var human = humans[h];
+                    if (human == null) continue;
+                    if ((m.Position - human.Position).sqrMagnitude < bubbleSq) return false;   // dentro da bolha
+                    if (IsBotVisibleToPlayer(human, m)) return false;                          // à vista
+                }
+            }
+            return true;
+        }
+
+        // ==== ref: 027 — combate, resumo por varredura e limpezas reais ====
+        private const float CombatWindowSeconds = 15f;                 // dano recebido / inimigo visto há menos de 15 s (decisão do usuário)
+        private int _skippedCombat, _skippedForming, _skippedLeaving;  // instância; zerados a cada varredura
+        private static bool _warnedWipeFailed, _warnedPatrolFailed;    // aviso único por raid; limpos em StartLoop/ClearStaticState
+
+        // Combate = tem alvo, está sob fogo (janela do próprio jogo, UNDER_FIRE_PERIOD = 2,5 s), levou dano ou viu inimigo
+        // há menos de 15 s, ou o SAIN tem um alvo. O alvo recém-morto não conta: HaveEnemy já vira falso.
+        // ref: Assembly-CSharp/BotMemoryClass.cs:428 (IsUnderFire), :430 (HaveEnemy), :209 (LastTimeHit), :372 (LastEnemyTimeSeen)
+        private static bool IsBotInCombat(BotOwner bot)
+        {
+            var mem = bot?.Memory;
+            if (mem == null) return false;
+            if (mem.HaveEnemy || mem.IsUnderFire) return true;
+            float now = Time.time;
+            if (now - mem.LastTimeHit < CombatWindowSeconds) return true;
+            if (now - mem.LastEnemyTimeSeen < CombatWindowSeconds) return true;   // TODO confirmar em raid a semântica (Float_9)
+            return IsSainEnemyActive(bot);
+        }
+
+        // ref: 027 / PA-01-01 — o SAIN tem o próprio alvo. A spec citava "ActiveEnemy" (a confirmar); no SAIN instalado o nome é
+        // GoalEnemy, propriedade pública do BotComponent (mods/SAIN/modded/SAIN/Components/BotComponent.cs:111).
+        private static PropertyInfo _sainGoalEnemyProp;
+        private static bool _sainGoalEnemyResolved;
+
+        private static bool IsSainEnemyActive(BotOwner bot)
+        {
+            if (bot == null || bot.gameObject == null) return false;
+            try
+            {
+                var sain = bot.gameObject.GetComponent("SAIN.Components.BotComponent");
+                if (sain == null) return false;
+                if (!_sainGoalEnemyResolved)
+                {
+                    _sainGoalEnemyResolved = true;
+                    _sainGoalEnemyProp = sain.GetType().GetProperty("GoalEnemy", BindingFlags.Public | BindingFlags.Instance);
+                }
+                return _sainGoalEnemyProp?.GetValue(sain) != null;
+            }
+            catch
             {
                 return false;
             }
-            return true;
         }
 
         private static void WipeMemoryResidue(BotMemoryClass memory)
@@ -314,32 +452,48 @@ namespace TRLDynamicSpawn.Components
             if (memory == null) return;
             try
             {
-                var field = typeof(BotMemoryClass).GetField("LastEnemy", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-                           ?? typeof(BotMemoryClass).GetField("_lastEnemy", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                field?.SetValue(memory, null);
+                memory.LastEnemy = null;   // ref: Assembly-CSharp/BotMemoryClass.cs:267 — propriedade (antes: GetField, sempre nulo)
             }
-            catch { }
+            catch (System.Exception ex)
+            {
+                if (!_warnedWipeFailed)
+                {
+                    _warnedWipeFailed = true;
+                    Plugin.LogSource.LogWarning($"[TRL] LastEnemy não pôde ser limpo após o teleporte: {ex.Message}");
+                }
+            }
         }
 
+        // ref: 027 — o método ComeToPatrol procurado por reflection não existe no jogo (código morto, removido).
         private static void ForceBackToPatrol(BotOwner bot)
         {
             if (bot == null || bot.PatrollingData == null) return;
+            if (bot.LeaveData != null && bot.LeaveData.WannaLeave) return;   // não cancelar a saída do mapa
             try
             {
+                var before = bot.PatrollingData.Status;
                 bot.DecisionQueue?.Clear();
-                bot.PatrollingData.Unpause();
-                var comeToPatrolMethod = bot.PatrollingData.GetType().GetMethod("ComeToPatrol", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-                if (comeToPatrolMethod != null)
+                bot.PatrollingData.Unpause();         // ref: Assembly-CSharp/PatrollingData.cs:166
+                bot.PatrollingData.RefreshStatus();   // ref: Assembly-CSharp/PatrollingData.cs:419 — TODO confirmar efeito em raid
+                if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
+                    Plugin.LogSource.LogInfo($"[TRL] Patrol after teleport: bot={bot.Id} status {before} -> {bot.PatrollingData.Status}");
+            }
+            catch (System.Exception ex)
+            {
+                if (!_warnedPatrolFailed)
                 {
-                    var parameters = comeToPatrolMethod.GetParameters();
-                    if (parameters.Length == 2) comeToPatrolMethod.Invoke(bot.PatrollingData, new object[] { true, true });
-                    else if (parameters.Length == 1) comeToPatrolMethod.Invoke(bot.PatrollingData, new object[] { true });
-                    else comeToPatrolMethod.Invoke(bot.PatrollingData, null);
+                    _warnedPatrolFailed = true;
+                    Plugin.LogSource.LogWarning($"[TRL] Volta à patrulha falhou após o teleporte: {ex.Message}");
                 }
             }
-            catch { }
         }
+
+        // ref: CR-019-01 — item 019 (otimizacao-teleporte-bot-despawn). Mesma lógica: GetComponent
+        // continua por instância (não dá pra cachear, cada bot tem seu próprio componente), só a
+        // reflection de tipo (PropertyInfo/MethodInfo) é resolvida 1x.
+        private static PropertyInfo _enemyControllerProp;
+        private static MethodInfo _clearEnemyMethod;
+        private static bool _sainPropResolved = false;
 
         private static void ResetExternalAI(BotOwner bot)
         {
@@ -349,17 +503,27 @@ namespace TRLDynamicSpawn.Components
                 var sainComponent = bot.gameObject.GetComponent("SAIN.Components.BotComponent");
                 if (sainComponent != null)
                 {
-                    var enemyControllerProp = sainComponent.GetType().GetProperty("EnemyController", BindingFlags.Public | BindingFlags.Instance);
-                    var enemyController = enemyControllerProp?.GetValue(sainComponent);
+                    if (!_sainPropResolved)
+                    {
+                        _sainPropResolved = true;
+                        _enemyControllerProp = sainComponent.GetType().GetProperty("EnemyController", BindingFlags.Public | BindingFlags.Instance);
+                    }
+
+                    var enemyController = _enemyControllerProp?.GetValue(sainComponent);
                     if (enemyController != null)
                     {
-                        var clearEnemyMethod = enemyController.GetType().GetMethod("ClearEnemy", BindingFlags.Public | BindingFlags.Instance);
-                        clearEnemyMethod?.Invoke(enemyController, null);
+                        if (_clearEnemyMethod == null)
+                        {
+                            _clearEnemyMethod = enemyController.GetType().GetMethod("ClearEnemy", BindingFlags.Public | BindingFlags.Instance);
+                        }
+                        _clearEnemyMethod?.Invoke(enemyController, null);
                     }
                 }
             }
             catch { }
         }
+
+        private readonly List<ISpawnPoint> _teleportCandidates = new List<ISpawnPoint>(64);   // ref: 028 — reaproveitado (main thread)
 
         private ISpawnPoint GetValidTeleportPoint(BotOwner bot, string mapName, double minTeleportDist, double maxTeleportDist, out BotZone targetZone)
         {
@@ -414,11 +578,13 @@ namespace TRLDynamicSpawn.Components
             for (int zIdx = 0; zIdx < zonesToScan.Count; zIdx++)
             {
                 var z = zonesToScan[zIdx];
-                if (z == null || z.SpawnPoints == null) continue;
+                if (z == null) continue;
 
-                for (int spIdx = 0; spIdx < z.SpawnPoints.Length; spIdx++)
+                // ref: 028 — candidatos do teleporte = pontos do jogo + próprios do tipo do representante
+                SpawnPointHelper.AppendCandidates(z, botRole, _teleportCandidates);
+                for (int spIdx = 0; spIdx < _teleportCandidates.Count; spIdx++)
                 {
-                    var sp = z.SpawnPoints[spIdx];
+                    var sp = _teleportCandidates[spIdx];
                     if (sp == null) continue;
 
                     bool isSniperPoint = SpawnPointHelper.IsSniperSpawnPoint(sp, z);
@@ -726,6 +892,17 @@ namespace TRLDynamicSpawn.Components
                     }
                 }
 
+                // ref: 024 / PA-02-02..04 — reconferência na vez do grupo: as posições e a composição mudam entre o enfileiramento
+                // e a vez do grupo. Usa a bolha da varredura (_lastBubbleDist), não uma releitura via MainPlayer.Location; sem
+                // humano vivo não é elegível. Cancelamento aqui não grava cooldown: tenta de novo na próxima varredura.
+                CollectAliveHumans(gameWorld, _humansBuffer);
+                if (_humansBuffer.Count == 0 || !IsGroupEligibleForTeleport(groupMembers, _humansBuffer, _lastBubbleDist, count: false))
+                {
+                    if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
+                        Plugin.LogSource.LogInfo($"[TRL] Group teleport skipped at its turn: special, forming, leaving, in combat, in bubble/line of sight or no human alive (size {groupMembers.Count}).");
+                    return teleportedList;
+                }
+
                 string mapName = gameWorld.MainPlayer?.Location?.ToLower() ?? "";
                 var role = bot.Profile.Info.Settings.Role;
 
@@ -757,8 +934,10 @@ namespace TRLDynamicSpawn.Components
                         continue;
 
                     // Aplica pequenos desvios radiais de 1.5m para os seguidores não nascerem colados/clipando
-                    Vector3 offset = (i == 0) ? Vector3.zero : new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0f, UnityEngine.Random.Range(-1.5f, 1.5f));
-                    Vector3 targetPos = spawnPoint.Position + offset;
+                    // ref: PA-02-01 (024) — desvio em DISCO de 1,5 m (antes: ±1,5 m por eixo = até 2,1 m na diagonal);
+                    // com o ajuste de NavMesh de 1 m o pior caso é 2,5 m do ponto do grupo. Membro 0 fica exato.
+                    Vector2 disc = (i == 0) ? Vector2.zero : UnityEngine.Random.insideUnitCircle * 1.5f;
+                    Vector3 targetPos = spawnPoint.Position + new Vector3(disc.x, 0f, disc.y);
 
                     // ref: 013-estabilizacao-spawn-e-visual-cadaver — snap seguro de teleporte
                     // Evita soterramento em declives sem arriscar puxar o bot para o subsolo em pontes e armazéns
@@ -773,6 +952,12 @@ namespace TRLDynamicSpawn.Components
                     if (UnityEngine.AI.NavMesh.SamplePosition(targetPos, out UnityEngine.AI.NavMeshHit navHit, 1.0f, UnityEngine.AI.NavMesh.AllAreas))
                     {
                         targetPos = navHit.position;
+                    }
+                    else if (i > 0)
+                    {
+                        // ref: 024 — seguidor sem malha caminhável a 1 m do desvio: usa o ponto do jogo (sabidamente válido)
+                        // em vez de uma posição bruta fora do mapa; pior caso 2,5 m do ponto do grupo.
+                        targetPos = spawnPoint.Position;
                     }
 
                     // 1. Interrompe navegação de NavMesh no ponto de origem ANTES de teleportar
@@ -792,6 +977,27 @@ namespace TRLDynamicSpawn.Components
                     // 3. Teleporta fisicamente sincronizando a malha
                     m.GetPlayer.Teleport(targetPos, true);
 
+                    // ref: 027 / PA-01-04 — ponto de origem do caminho (ConnectionGroupId, BotPathFinderClass.cs:415) passa a ser
+                    // o do destino, ANTES do reset da mente/patrulha. Isolado e reversível; null (ex.: ponto próprio com
+                    // CorePointId inválido) não escreve. ref: BotOwner.cs:254, BotCreatorClass.cs:156, AICorePointHolder.cs:112
+                    try
+                    {
+                        var holder = Singleton<IBotGame>.Instance?.BotsController?.CoversData?.AICorePointsHolder;
+                        var core = holder?.GetCorePoint(spawnPoint.CorePointId);
+                        if (core != null)
+                        {
+                            int beforeGroup = m.StartCorePoint != null ? m.StartCorePoint.ConnectionGroupId : -1;
+                            m.StartCorePoint = core;
+                            if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
+                                Plugin.LogSource.LogInfo($"[TRL] StartCorePoint updated: bot={m.Id} connectionGroup {beforeGroup} -> {core.ConnectionGroupId}");
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        if (TRLDynamicSpawn.Helpers.Settings.enableDebugLogs.Value)
+                            Plugin.LogSource.LogWarning($"[TRL] StartCorePoint update failed: {ex.Message}");
+                    }
+
                     // 4. Executa o reset de mente, IA externa e reconvocação de patrulha
                     SafeResetBotForTeleport(m);
 
@@ -804,6 +1010,11 @@ namespace TRLDynamicSpawn.Components
             catch (System.Exception ex)
             {
                 Plugin.LogSource.LogError($"[TRL] Error during group teleport: {ex.Message}\n{ex.StackTrace}");
+            }
+            finally
+            {
+                // ref: CR-01-01 — a varredura já terminou quando a fila é drenada e cada chamada repreenche a lista
+                _humansBuffer.Clear();
             }
             return teleportedList;
         }
