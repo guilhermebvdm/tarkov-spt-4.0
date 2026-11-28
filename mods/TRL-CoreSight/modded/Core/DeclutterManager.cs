@@ -33,6 +33,10 @@ namespace TRLCoreSight.Core
         public bool OriginalActive;
         public bool[] OriginalRendererStates;
         public bool IsHidden;
+
+        // ref: Item 012 - peça já fundida pelo jogo (Renderer destruído), só resta o Collider
+        public Collider[] Colliders;
+        public bool[] OriginalColliderStates;
     }
 
     public class DeclutterManager : MonoBehaviour
@@ -43,6 +47,10 @@ namespace TRLCoreSight.Core
         private Coroutine _scanCoroutine;
         private bool _isScanning = false;
         private string _currentLocationId = string.Empty;
+
+        // ref: Item 012 - contador de peças fundidas pelo jogo (GClass1042, em tempo de criação
+        // do mapa - confirmado em raid real que não acontece durante a raid, CR-01-01)
+        private int _skippedNoRendererCount = 0;
 
         private void Awake()
         {
@@ -161,6 +169,16 @@ namespace TRLCoreSight.Core
                                     item.Renderers[i].enabled = false;
                             }
                         }
+
+                        // ref: Item 012 - peça já fundida (sem Renderer), só desativa o Collider residual
+                        if (item.Colliders != null)
+                        {
+                            for (int i = 0; i < item.Colliders.Length; i++)
+                            {
+                                if (item.Colliders[i] != null)
+                                    item.Colliders[i].enabled = false;
+                            }
+                        }
                     }
                     else // FullGameObject
                     {
@@ -171,6 +189,15 @@ namespace TRLCoreSight.Core
                             {
                                 if (item.Renderers[i] != null && i < item.OriginalRendererStates.Length)
                                     item.Renderers[i].enabled = item.OriginalRendererStates[i];
+                            }
+                        }
+
+                        if (item.Colliders != null && item.OriginalColliderStates != null)
+                        {
+                            for (int i = 0; i < item.Colliders.Length; i++)
+                            {
+                                if (item.Colliders[i] != null && i < item.OriginalColliderStates.Length)
+                                    item.Colliders[i].enabled = item.OriginalColliderStates[i];
                             }
                         }
 
@@ -217,6 +244,18 @@ namespace TRLCoreSight.Core
                 }
             }
 
+            // ref: Item 012 - Restaura Colliders residuais se foram desligados
+            if (item.Colliders != null && item.OriginalColliderStates != null)
+            {
+                for (int i = 0; i < item.Colliders.Length; i++)
+                {
+                    if (item.Colliders[i] != null && i < item.OriginalColliderStates.Length)
+                    {
+                        item.Colliders[i].enabled = item.OriginalColliderStates[i];
+                    }
+                }
+            }
+
             // Se pertencer a um LODGroup, forçar recálculo para renderização instantânea (in live)
             LODGroup lod = item.GameObject.GetComponentInParent<LODGroup>();
             if (lod != null)
@@ -238,6 +277,7 @@ namespace TRLCoreSight.Core
             _isScanning = false;
             _trackedItems.Clear();
             _currentLocationId = string.Empty;
+            _skippedNoRendererCount = 0;
         }
 
         private IEnumerator TimeSlicedScanRoutine()
@@ -248,6 +288,8 @@ namespace TRLCoreSight.Core
             int sceneCount = SceneManager.sceneCount;
             int totalProcessed = 0;
             int totalFound = 0;
+            int totalColliderOnlyTracked = 0;
+            int totalBakedMeshFound = 0;
             const int batchSizePerFrame = 250;
             int processedInBatch = 0;
 
@@ -308,7 +350,30 @@ namespace TRLCoreSight.Core
                         }
                     }
 
-                    if (validRenderers.Count == 0) continue;
+                    if (validRenderers.Count == 0)
+                    {
+                        // ref: Item 012 - peça já fundida pelo jogo (GClass1042, em tempo de
+                        // criação do mapa - confirmado em raid real, CR-01-01) perdeu o Renderer.
+                        // Ainda assim pode sobrar um Collider físico - desativa, se houver.
+                        _skippedNoRendererCount++;
+
+                        Collider[] colliders = obj.GetComponentsInChildren<Collider>(true);
+                        if (colliders != null && colliders.Length > 0)
+                        {
+                            bool[] origColliderStates = colliders.Select(c => c != null && c.enabled).ToArray();
+                            _trackedItems.Add(new TrackedClutterItem
+                            {
+                                GameObject = obj,
+                                Type = category,
+                                OriginalActive = obj.activeSelf,
+                                Colliders = colliders,
+                                OriginalColliderStates = origColliderStates,
+                                IsHidden = false
+                            });
+                            totalColliderOnlyTracked++;
+                        }
+                        continue;
+                    }
                     Renderer[] renderers = validRenderers.ToArray();
                     bool[] origRendererStates = renderers.Select(r => r != null && r.enabled).ToArray();
 
@@ -324,6 +389,12 @@ namespace TRLCoreSight.Core
 
                     _trackedItems.Add(item);
                     totalFound++;
+                    // ref: Item 012 / CR-01-02 - confirma no log que o objeto fundido pelo jogo
+                    // não está mais sendo rejeitado pela checagem de altura/volume
+                    if (obj.name.StartsWith("Baked_mesh_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        totalBakedMeshFound++;
+                    }
                 }
 
                 if (processedInBatch >= batchSizePerFrame)
@@ -336,7 +407,7 @@ namespace TRLCoreSight.Core
             _isScanning = false;
             _scanCoroutine = null;
 
-            Plugin.LogSource?.LogInfo($"[TRL-CoreSight][Declutter] Varredura concluída. Objetos avaliados: {totalProcessed}. Detritos cosméticos identificados: {totalFound}.");
+            Plugin.LogSource?.LogInfo($"[TRL-CoreSight][Declutter] Varredura concluída. Objetos avaliados: {totalProcessed}. Detritos cosméticos identificados (Renderer desativado): {totalFound} (dos quais {totalBakedMeshFound} são objetos fundidos 'Baked_mesh_...'). Já fundidos pelo jogo sem Renderer: {_skippedNoRendererCount} (dos quais {totalColliderOnlyTracked} tinham Collider e foram rastreados para desativação).");
 
             // Aplica os estados imediatamente após o fim da varredura
             ApplyDeclutterStates();
@@ -407,8 +478,13 @@ namespace TRLCoreSight.Core
             }
 
             // 6. Verificação de Altura Vertical e Volume 3D de Móveis
+            // ref: Item 012 / CR-01-02 - objeto fundido pelo jogo (GClass1042.cs:72) tem o
+            // Bounds igual à UNIÃO de todas as peças já fundidas pra esse material - pode
+            // abranger uma área grande do mapa sem ser, em si, um móvel/estrutura. Pular a
+            // checagem de volume pra esses (o nome/categoria já filtrou o que importa).
+            bool isBakedMesh = obj.name.StartsWith("Baked_mesh_", StringComparison.OrdinalIgnoreCase);
             bool isDecalOrParticle = obj.GetComponent<StaticDeferredDecal>() != null || obj.GetComponent("ParticleSystem") != null;
-            if (!isDecalOrParticle)
+            if (!isDecalOrParticle && !isBakedMesh)
             {
                 Bounds combined = GetCombinedBounds(obj);
                 if (combined.size.y > ModConfig.DeclutterScaleLimit.Value)

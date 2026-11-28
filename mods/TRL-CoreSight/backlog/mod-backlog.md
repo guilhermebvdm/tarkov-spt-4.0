@@ -15,6 +15,7 @@
 | 009 | catalogo-dinamico-vegetacao-malhas | Catálogo dinâmico de malhas 3D de vegetação sem colisor com indexação espacial O(1) para camuflagem zonal | [009-catalogo-dinamico-vegetacao-malhas/](./009-catalogo-dinamico-vegetacao-malhas/) | 🔵 |
 | 010 | afinidade-cpu-topologia-threads | Gerenciador universal de afinidade de CPU e fixação de threads para eliminar micro-stutters e latência inter-CCX/E-Cores | [010-afinidade-cpu-topologia-threads/](./010-afinidade-cpu-topologia-threads/) | 🔵 |
 | 011 | remocao-otimizador-lunetas-smart-pip | Remoção completa do Smart PiP (PiPExternalLODBias, PiPShadowDistance, StripOpticVolumetrics e patch) para eliminar bugs visuais | [011-remocao-otimizador-lunetas-smart-pip/](./011-remocao-otimizador-lunetas-smart-pip/) | 🔵 |
+| 012 | declutter-lixo-fundido-colisor | Corrige o DeclutterManager para também remover o lixo fundido pelo jogo (AdditiveMeshBaker) e o Collider que sobra nas peças originais, via patch no momento da fusão (sem varredura repetida) | [012-declutter-lixo-fundido-colisor/](./012-declutter-lixo-fundido-colisor/) | 🔵 |
 
 ## Legenda
 

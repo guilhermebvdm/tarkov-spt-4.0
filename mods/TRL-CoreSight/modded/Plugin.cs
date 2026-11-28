@@ -5,12 +5,12 @@ using TRLCoreSight.Patches;
 
 namespace TRLCoreSight
 {
-    [BepInPlugin("com.trl.coresight", "TRL-CoreSight", "0.4.19")]
+    [BepInPlugin("com.trl.coresight", "TRL-CoreSight", "0.4.22")]
     public class Plugin : BaseUnityPlugin
     {
         public const string ModGuid = "com.trl.coresight";
         public const string ModName = "TRL-CoreSight";
-        public const string ModVersion = "0.4.19";
+        public const string ModVersion = "0.4.22";
 
         public static Plugin Instance { get; private set; }
         public static ManualLogSource LogSource { get; private set; }
