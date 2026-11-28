@@ -61,7 +61,7 @@ public class WindowManager : MonoBehaviour
         }
     }
 
-    public void OnClose(Window<WindowContext> window)
+    public void OnClose(UIInputNode window)
     {
         var openWindow = _openWindows.FirstOrDefault(w => w.Window == window);
         if (openWindow == null)
@@ -153,5 +153,25 @@ public class WindowManager : MonoBehaviour
         _openWindows.Clear();
         _inspectWindowPositions.Clear();
         _gridWindowPositions.Clear();
+    }
+
+    // ref: item 002 do backlog — ItemUiContext.CloseAllWindows() (nativo) nunca fecha os
+    // GridWindow/InfoWindow de container rastreados aqui, só um conjunto fixo de diálogos/tooltips
+    // especiais. Fechar de verdade cada janela rastreada (não só limpar a lista, como Clear() faz)
+    // garante que ela suma da tela — Close() dispara o Postfix de WindowClosePatch, que chama
+    // OnClose e remove a entrada corretamente, então itera sobre uma cópia (ToArray()) pra não
+    // mutar _openWindows durante a própria iteração.
+    public void CloseAll()
+    {
+        foreach (var openWindow in _openWindows.ToArray())
+        {
+            openWindow.Window?.Close();
+        }
+    }
+
+    // TEMP DIAG (item 002, fix-02) — remover junto com o resto do diagnóstico.
+    public int DebugOpenWindowCount()
+    {
+        return _openWindows.Count;
     }
 }

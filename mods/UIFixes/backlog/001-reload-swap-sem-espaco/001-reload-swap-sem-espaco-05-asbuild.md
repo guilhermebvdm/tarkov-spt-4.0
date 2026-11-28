@@ -42,6 +42,8 @@
 
 **Fix 01 (2026-09-08):** ver [001-reload-swap-sem-espaco-06-fix-01.md](001-reload-swap-sem-espaco-06-fix-01.md) — descoberto que o cenário "0% de espaço livre em qualquer lugar" nunca funcionava mesmo com o fallback CR-01-01, porque o motor nativo (`GClass2006.Run`) colide consigo mesmo ao mover o carregador antigo pra vaga que o novo ainda ocupa. Corrigido com `InteractionsHandlerClass.Swap` atômico (bypassando `ReloadMag` nativo nesse caso específico) + replicação manual de `RemoveLeftHandItem(3f)`/`ForceStopInteractions()` pra preservar a animação/tempo de "recarga penalizada". Validado in-game em Fika Host + Headless, sem `GClass1561`. Versão final: `5.3.26`.
 
+**Fix 02 (2026-10-28, fork `modded-V2`):** ver [001-reload-swap-sem-espaco-06-fix-02.md](001-reload-swap-sem-espaco-06-fix-02.md) — removido o filtro restritivo `candidateAddress.Equals(magAddress)` para que o `InteractionsHandlerClass.Swap` atômico cubra também colisões parciais ("meio espaço vazio" em bolsos `1x3`/`2x2` onde `candidateAddress` se sobrepõe ao carregador novo sem ter a mesma coordenada inicial), e removidos os logs temporários `[UIFixes-Diag]` (`P-9.1` / `C-04`) e `InsertMagDebugPatch`.
+
 ## Histórico
 
 | Data | Evento |
@@ -49,3 +51,4 @@
 | 2026-09-06 | Build concluído via `/code-mod` |
 | 2026-09-06 | Aplicação de 1 achado de code-review 01 via `/apply-code-review` — ID: CR-01-01 |
 | 2026-09-08 | Fix 01 aplicado — swap atômico pro caso "0% de espaço livre" + pacing de animação. Versão `5.3.24` → `5.3.26` |
+| 2026-10-28 | Fix 02 aplicado (`modded-V2`) — swap atômico estendido para sobreposição parcial ("meio espaço vazio") + limpeza de logs `[UIFixes-Diag]` |

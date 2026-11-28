@@ -20,6 +20,8 @@ public static class WindowPatches
         new WindowOpenPatch(nameof(ItemUiContext.Inspect)).Enable();
         new WindowOpenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
         new WindowClosePatch().Enable();
+        new CloseAllWindowsPatch().Enable();
+        new InventoryScreenCloseDiagPatch().Enable(); // TEMP DIAG (item 002, fix-02)
 
         new InventoryShowPatch().Enable();
         new InventoryClosePatch().Enable();
@@ -48,6 +50,10 @@ public static class WindowPatches
             if (___list_1.LastOrDefault() is WindowData windowData)
             {
                 WindowManager.Instance.OnOpen(windowData);
+
+                // TEMP DIAG (item 002, fix-02) — remover junto com o resto do diagnóstico.
+                Plugin.Instance.Logger.LogWarning(
+                    $"[UIFixes-Diag-002b] OnOpen: tipo={windowData.WindowType.Name} ItemId={windowData.Item.Id} RefHash={windowData.Window?.GetHashCode()}");
             }
         }
     }
@@ -56,13 +62,95 @@ public static class WindowPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(Window<>).MakeGenericType([typeof(WindowContext)]), nameof(Window<>.method_0));
+            // ref: Assembly-CSharp/EFT.UI/UIInputNode.cs:19 — Close() virtual, não-genérico.
+            // Window<TContext>.Close() (EFT.UI/Window-1.cs:155-169) e os overrides mais derivados
+            // (GridWindow.cs:193-210, InfoWindow.cs:138-153) sempre chamam base.Close()
+            // incondicionalmente, não importa qual TContext fechado a instância usa. Esse é o único
+            // ponto que InfoWindow (Window<GClass3829>/WindowContext) e GridWindow
+            // (Window<GClass3831>/GridWindowContext) têm em comum — o alvo anterior
+            // (Window<WindowContext>.method_0) só cobria a instanciação genérica fechada de
+            // InfoWindow; GridWindow usa uma instanciação fechada diferente (GClass3831), então o
+            // patch nunca disparava pra ele (item 002 do backlog: painéis de container/corpo nunca
+            // eram removidos de WindowManager._openWindows ao fechar, só ao reabrir o mesmo item).
+            return AccessTools.Method(typeof(UIInputNode), nameof(UIInputNode.Close));
         }
 
         [PatchPostfix]
-        public static void Postfix(Window<WindowContext> __instance)
+        public static void Postfix(UIInputNode __instance)
         {
-            WindowManager.Instance.OnClose(__instance);
+            // ref: PA-01-02 (review 01 do item 002) — alvo agora dispara pra QUALQUER UIInputNode do
+            // jogo (não só InfoWindow/GridWindow), então isola qualquer efeito colateral inesperado
+            // do mod do fechamento nativo da janela.
+            try
+            {
+                // TEMP DIAG (item 002, fix-02) — remover junto com o resto do diagnóstico.
+                if (__instance is GridWindow or InfoWindow)
+                {
+                    Plugin.Instance.Logger.LogWarning(
+                        $"[UIFixes-Diag-002b] UIInputNode.Close(): tipo={__instance.GetType().Name} RefHash={__instance.GetHashCode()}");
+                }
+
+                WindowManager.Instance.OnClose(__instance);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Instance.Logger.LogError(ex);
+            }
+        }
+    }
+
+    public class CloseAllWindowsPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            // ref: Assembly-CSharp/EFT.UI/ItemUiContext.cs (DECOMPILE-ERROR no dump automático —
+            // QuickFindAppropriatePlace quebra o ILSpy; decompilado via `ilspycmd -il` nesta sessão).
+            // CloseAllWindows() só fecha um conjunto fixo de diálogos/tooltips especiais
+            // (_itemsListWindow, _handoverItemsWindow, _clothingConfirmation, ContextMenu,
+            // splitDialog_0, tooltips) — nunca itera list_1 (os GridWindow/InfoWindow dinâmicos de
+            // container, ex.: o rig de um corpo). Apertar Tab pra fechar a tela de inventário chama
+            // exatamente esse método (via UserInterfaceClass<T>.method_4, o "fechar tela" genérico
+            // de todo screen do jogo) — o painel do corpo nunca recebe Close(), só fica escondido
+            // junto com a tela; ao reabrir (Tab de novo, corpo novo), ele reaparece por cima do
+            // painel novo. Confirmado em log real (item 002 do backlog): zero Close() de GridWindow
+            // durante o raid inteiro, só nas trocas de cena (menu→raid, carregamento, raid→menu).
+            return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.CloseAllWindows));
+        }
+
+        [PatchPostfix]
+        public static void Postfix()
+        {
+            try
+            {
+                // TEMP DIAG (item 002, fix-02) — remover assim que confirmarmos que CloseAllWindows()
+                // realmente dispara quando o jogador aperta Tab pra fechar o inventário, e que
+                // CloseAll() encontra as entradas certas em _openWindows nesse momento.
+                Plugin.Instance.Logger.LogWarning(
+                    $"[UIFixes-Diag-002b] ItemUiContext.CloseAllWindows() disparou — CloseAll() vai fechar {WindowManager.Instance.DebugOpenWindowCount()} janela(s) rastreada(s)");
+
+                WindowManager.Instance.CloseAll();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Instance.Logger.LogError(ex);
+            }
+        }
+    }
+
+    // TEMP DIAG (item 002, fix-02) — remover junto com o resto do diagnóstico. Só pra correlacionar
+    // no tempo: InventoryScreen.Close() dispara quando o Tab fecha a tela? Confirma se o caminho que
+    // assumimos (Tab → InventoryScreen.Close() → ... → CloseAllWindows()) é real.
+    public class InventoryScreenCloseDiagPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(InventoryScreen), nameof(InventoryScreen.Close));
+        }
+
+        [PatchPostfix]
+        public static void Postfix()
+        {
+            Plugin.Instance.Logger.LogWarning("[UIFixes-Diag-002b] InventoryScreen.Close() disparou");
         }
     }
 

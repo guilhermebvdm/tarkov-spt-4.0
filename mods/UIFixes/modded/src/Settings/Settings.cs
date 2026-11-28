@@ -105,6 +105,7 @@ internal partial class Settings
     public static ConfigEntry<bool> AlwaysSwapMags { get; set; }
     public static ConfigEntry<bool> SwapImpossibleContainers { get; set; }
     public static ConfigEntry<ModifierKey> ForceSwapModifier { get; set; }
+    public static ConfigEntry<bool> ConservativeGuestMagSwap { get; set; }
 
     // ItemStacking
     public static ConfigEntry<bool> StackBeforeSort { get; set; }
@@ -926,6 +927,24 @@ internal partial class Settings
             ModifierKey.Alt,
             new ConfigDescription(
                 "Holding this modifer when moving items will force swap to take precedence over other interactions (except ammo)",
+                null,
+                new ConfigurationManagerAttributes { })));
+
+        // ref: item 003 do backlog do UIFixes — em Fika, trocar o carregador no mesmo slot da
+        // própria arma em mãos (arrastando ou via "R" com o rig cheio) podia travar a arma do
+        // CONVIDADO pro resto da raid (o host às vezes nunca confirmava a operação). Desligado por
+        // padrão desde 2026-10-24: o FIKA corrigiu a causa raiz na origem (item 030 do backlog do
+        // FIKA, host força a conclusão via CurrentOperation.FastForward() após 8s sem resposta de
+        // animação) — confirmado pelo usuário em teste real, sem travamento. Mantido como opção (não
+        // removido do código) porque o fix vive num fork de teste do FIKA (modded-V4-teste-sync),
+        // não necessariamente o fork de produção pra sempre — ligar de volta restaura o fallback
+        // seguro (derruba o carregador antigo) se algum fork futuro sem esse fix for usado.
+        configEntries.Add(ConservativeGuestMagSwap = config.Bind(
+            Section.ItemSwapping,
+            "Conservative Guest Magazine Swap",
+            false,
+            new ConfigDescription(
+                "In Fika, prevents the guest player from attempting an in-place magazine swap on their own held weapon when the magazine slot is full, since some Fika versions never confirmed that operation and the weapon could get stuck. Disabled by default since the root cause was fixed on Fika's side (confirmed working); enable this only if you're running a Fika fork/version without that fix.",
                 null,
                 new ConfigurationManagerAttributes { })));
 

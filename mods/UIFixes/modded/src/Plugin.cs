@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
@@ -175,6 +176,37 @@ public class Plugin : BaseUnityPlugin
         }
 
         return IsFikaPresent.Value;
+    }
+
+    private static Type _fikaBackendUtilsType;
+    private static PropertyInfo _fikaIsServerProperty;
+
+    // ref: item 003 do backlog — true só quando o Fika está carregado E esta máquina é quem SE
+    // CONECTOU numa sessão de outra pessoa (nunca o host, nunca solo; numa sessão Headless, todo
+    // jogador humano conta como convidado, já que só o processo Headless em si é IsServer==true).
+    // Motivo: uma operação de inventário genérica (Swap) envolvendo a arma nas mãos de um jogador
+    // OBSERVADO (como o host vê um convidado) cai em Player.FirearmController.Execute ->
+    // CurrentOperation.Execute (Assembly-CSharp/EFT/Player.cs:13297-13300) e pode nunca concluir —
+    // só os métodos nomeados de recarga (ReloadMag/QuickReloadMag) são corretamente replicados pro
+    // lado observado. Reflection pura (sem `using Fika.Core`) pelo mesmo motivo do Type.GetType em
+    // SwapIfNoSpacePatch.GetTargetMethod() — este arquivo precisa continuar carregando sem Fika
+    // instalado (partida solo).
+    public static bool FikaIsClient()
+    {
+        if (!FikaPresent())
+        {
+            return false;
+        }
+
+        _fikaBackendUtilsType ??= Type.GetType("Fika.Core.Main.Utils.FikaBackendUtils, Fika.Core");
+        _fikaIsServerProperty ??= _fikaBackendUtilsType?.GetProperty("IsServer", BindingFlags.Public | BindingFlags.Static);
+        if (_fikaIsServerProperty == null)
+        {
+            Instance.Logger.LogWarning("[UIFixes] FikaBackendUtils.IsServer não encontrado por reflection — assumindo não-convidado (comportamento anterior preservado)");
+            return false;
+        }
+
+        return !(bool)_fikaIsServerProperty.GetValue(null);
     }
 
     private static bool? IsMergeConsumablesPresent;

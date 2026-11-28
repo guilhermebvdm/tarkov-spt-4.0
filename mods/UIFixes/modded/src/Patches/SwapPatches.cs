@@ -837,6 +837,25 @@ public static class SwapPatches
                 return;
             }
 
+            // ref: item 003 do backlog — mesmo motivo do guard em SwapIfNoSpacePatch
+            // (ReloadInPlacePatches.cs): a Swap atômica na arma em mãos pode nunca ser confirmada
+            // pelo host quando quem arrasta é um CONVIDADO no Fika. Só desarma esse caminho quando a
+            // arma-alvo é a que o jogador LOCAL está segurando agora (mesma checagem de isHeldWeapon
+            // já usada em ActiveWeaponMagDropPatch, acima) — trocar carregador numa arma guardada
+            // (fora das mãos de qualquer um) não passa pelo caminho observado problemático e continua
+            // funcionando igual. Desligável no F12 (Settings.ConservativeGuestMagSwap).
+            if (Settings.ConservativeGuestMagSwap.Value && Plugin.FikaIsClient())
+            {
+                Player mainPlayer = Singleton<GameWorld>.Instance?.MainPlayer;
+                bool isHeldWeapon = mainPlayer?.HandsController is Player.FirearmController firearmController
+                    && firearmController.Item?.Id == __instance.Id;
+                if (isHeldWeapon)
+                {
+                    Plugin.Instance.Logger.LogWarning($"[UIFixes-Diag] WeaponApplyPatch: sou convidado no Fika (ConservativeGuestMagSwap ligado) e a arma {__instance.Id} está nas minhas mãos — não arrisco o Swap, deixando a rejeição original (slot ocupado) valer");
+                    return;
+                }
+            }
+
             __result = InteractionsHandlerClass.Swap(item, currentMagAddress, magazineSlot.ContainedItem, itemAddress, itemController, simulate);
         }
     }
@@ -910,12 +929,16 @@ public static class SwapPatches
                 return;
             }
 
-            // If the item is a magazine or the target/origin is a weapon slot, allow the in-place magazine swap
-            bool isMagazineAction = item is MagazineItemClass || 
-                                    location?.Container?.ParentItem is Weapon || 
-                                    item?.Parent?.Container?.ParentItem is Weapon;
+            // ref: FIKA item 023, Fix 04 — a condição original também incluía "item is MagazineItemClass"
+            // isolado (sem exigir nenhuma arma envolvida), o que suprimia QUALQUER GClass1561 em
+            // QUALQUER carregador, em qualquer lugar — inclusive a trava deliberada que o FIKA agora
+            // acende num carregador compartilhado dentro de um corpo/contêiner (NativeItemLockBridge),
+            // fazendo o jogo ignorar silenciosamente essa trava. Estreitado pra só cobrir o cenário
+            // original do patch: troca de carregador numa arma (na mão ou no slot mod_magazine).
+            bool isWeaponMagazineSwap = location?.Container?.ParentItem is Weapon ||
+                                        item?.Parent?.Container?.ParentItem is Weapon;
 
-            if (isMagazineAction)
+            if (isWeaponMagazineSwap)
             {
                 Plugin.Instance.Logger.LogWarning($"[UIFixes-Diag] CheckItemAction: Suprimindo GClass1561 para item {item?.Id} ({item?.GetType().Name}) em location {location?.Container?.ID} - permitindo swap no mesmo slot!");
                 __result = default;

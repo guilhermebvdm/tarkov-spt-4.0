@@ -238,9 +238,24 @@ public static class ReloadInPlacePatches
             // old magazine into vestTargetAddress BEFORE moving the new magazine out of that same spot,
             // so the Move always collides with itself (GridSpaceTakenError) and the whole reload silently
             // aborts. A true atomic Swap (both items exchange positions in one operation) is required
-            // instead — same mechanism the drag-and-drop weapon-apply swap already uses successfully
-            // under Fika (SwapPatches.cs WeaponApplyPatch, relying on FIKA's ObservedInventoryController
-            // self-referential-magazine-swap grace window to avoid GClass1561 on Headless).
+            // instead for the HOST and for solo play — confirmed safe for those two cases.
+            //
+            // ref: item 003 do backlog — pro CONVIDADO no Fika, esse Swap pode nunca ser confirmado
+            // pelo host: uma operação de inventário genérica na arma nas mãos de um jogador observado
+            // cai em FirearmController.Execute -> CurrentOperation.Execute (nativo, pode nunca
+            // concluir pra Swap), ao contrário de ReloadMag/QuickReloadMag, que o Fika já replica
+            // corretamente pro lado observado (ver spec técnica do item 003). Por padrão
+            // (Settings.ConservativeGuestMagSwap), o convidado cai no mesmo fallback nativo do caso
+            // "nenhuma vaga encontrada" (derruba o carregador antigo no chão, deixando itemAddress no
+            // valor de entrada — null no cenário real deste bug) — pior que a troca no mesmo slot, mas
+            // nunca mais trava a arma. Desligável no F12 pra testar se uma correção do lado do FIKA já
+            // resolve o travamento na raiz.
+            if (candidateAddress.Equals(magAddress) && Settings.ConservativeGuestMagSwap.Value && Plugin.FikaIsClient())
+            {
+                Plugin.Instance.Logger.LogWarning("[UIFixes-Diag] same-slot case detected, mas sou convidado no Fika (ConservativeGuestMagSwap ligado) — não arrisco o Swap atômico, deixando o nativo derrubar o carregador no chão");
+                return true;
+            }
+
             if (candidateAddress.Equals(magAddress))
             {
                 Plugin.Instance.Logger.LogWarning("[UIFixes-Diag] same-slot case detected — using atomic Swap instead of native Move+Move");
