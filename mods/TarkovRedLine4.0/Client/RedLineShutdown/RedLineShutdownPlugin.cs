@@ -1,46 +1,69 @@
 using BepInEx;
+using System;
 using System.Collections;
+using System.Net;
+using System.Net.Http;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace RedLineShutdown
 {
-    [BepInPlugin("com.umbigopreto.redlineshutdown", "RedLine Shutdown Headless", "1.0.2")]
+    [BepInPlugin("com.umbigopreto.redlineshutdown", "RedLine Shutdown Headless", "1.0.5")]
     public class RedLineShutdownPlugin : BaseUnityPlugin
     {
         private const string GistUrl = "https://gist.githubusercontent.com/rockettechnology-dev/1fe6a8a243ea568c07e46a84744dff41/raw/gistfile1.txt";
-        private string _serverUrl = "http://100.106.152.7:6969";
+
+        // UnityWebRequest falhava o handshake TLS contra o cert self-signed do SPT.Server mesmo com
+        // CertificateHandler customizado ("Unable to complete SSL connection", conexão nunca chega a
+        // validar o certificado). Trocado para System.Net.Http.HttpClient — mesma stack que o
+        // RedLineRestart já usa com sucesso do lado do jogador contra esse mesmo backend.
+        private static readonly HttpClient _client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+
+        private string _serverUrl = "https://100.106.152.7:6969";
 
         private void Awake()
         {
-            var configServerUrl = Config.Bind("General", "ServerUrl", "http://100.106.152.7:6969", "URL do Servidor SPT / Tarkov Red Line (ex: http://100.106.152.7:6969)");
+            ServicePointManager.Expect100Continue = true;
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
+
+            var configServerUrl = Config.Bind("General", "ServerUrl", "https://100.106.152.7:6969", "URL do Servidor SPT / Tarkov Red Line (ex: https://100.106.152.7:6969)");
             _serverUrl = configServerUrl.Value.TrimEnd('/');
 
-            Logger.LogInfo($"[RedLineShutdown] Plugin 1.0.2 iniciado. Buscando URL atualizada via Gist...");
+            Logger.LogInfo($"[RedLineShutdown] Plugin 1.0.5 iniciado. Buscando URL atualizada via Gist...");
             StartCoroutine(FetchGistUrlAndStart());
         }
 
         private IEnumerator FetchGistUrlAndStart()
         {
-            using (UnityWebRequest req = UnityWebRequest.Get(GistUrl))
+            Task<string> task = null;
+            try
             {
-                req.timeout = 5;
-                yield return req.SendWebRequest();
+                task = _client.GetStringAsync(GistUrl);
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning($"[RedLineShutdown] Erro ao criar request do Gist: {e.Message}");
+            }
 
-                if (req.result == UnityWebRequest.Result.Success)
+            if (task != null)
+            {
+                while (!task.IsCompleted) yield return null;
+
+                if (task.Status == TaskStatus.RanToCompletion)
                 {
-                    string content = req.downloadHandler.text?.Trim();
+                    string content = task.Result?.Trim();
                     if (!string.IsNullOrWhiteSpace(content))
                     {
-                        string formatted = content.Replace("https://", "http://").TrimEnd('/');
-                        _serverUrl = formatted;
+                        // Mantém o scheme como veio do Gist (https) — o backend não aceita HTTP puro.
+                        _serverUrl = content.TrimEnd('/');
                         Logger.LogInfo($"[RedLineShutdown] ServerUrl atualizado via Gist para: {_serverUrl}");
                     }
                 }
                 else
                 {
-                    Logger.LogWarning($"[RedLineShutdown] Falha ao consultar Gist ({req.error}). Usando ServerUrl configurado: {_serverUrl}");
+                    Logger.LogWarning($"[RedLineShutdown] Falha ao consultar Gist (timeout ou erro de rede). Usando ServerUrl configurado: {_serverUrl}");
                 }
             }
 
@@ -53,6 +76,7 @@ namespace RedLineShutdown
             yield return new WaitForSecondsRealtime(5f);
 
             int checkCount = 0;
+            bool wasInProgress = false;
 
             while (true)
             {
@@ -62,32 +86,45 @@ namespace RedLineShutdown
                 checkCount++;
                 string url = $"{_serverUrl}/redline/vote/status";
 
-                using (UnityWebRequest webRequest = UnityWebRequest.Get(url))
+                Task<string> task = null;
+                try
                 {
-                    webRequest.timeout = 5;
-                    yield return webRequest.SendWebRequest();
+                    task = _client.GetStringAsync(url);
+                }
+                catch (Exception e)
+                {
+                    Logger.LogError($"[RedLineShutdown] [CHECK #{checkCount}] Erro ao criar request: {e.Message} | URL: {url}");
+                    continue;
+                }
 
-                    if (webRequest.result == UnityWebRequest.Result.Success)
+                while (!task.IsCompleted) yield return null;
+
+                if (task.Status == TaskStatus.RanToCompletion)
+                {
+                    string json = task.Result;
+                    bool isInProgress = json.Contains("\"inProgress\":true") || json.Contains("\"inProgress\": true");
+
+                    // Só loga o JSON completo quando o estado da votação muda (evita spam a cada 10s em idle).
+                    if (isInProgress != wasInProgress)
                     {
-                        string json = webRequest.downloadHandler.text;
-
-                        // LOG VERBOSE: mostra o JSON a cada check para diagnóstico
-                        Logger.LogInfo($"[RedLineShutdown] [CHECK #{checkCount}] Resposta do servidor: {json}");
-
-                        if (json.Contains("\"triggerRestart\":true") || json.Contains("\"triggerRestart\": true"))
-                        {
-                            Logger.LogWarning("[RedLineShutdown] !!! FLAG DE RESTART DETECTADA !!! Confirmando ao servidor e encerrando...");
-                            // Primeiro confirma ao servidor que recebeu o comando (handshake ACK)
-                            yield return StartCoroutine(AckRestartRoutine());
-                            // Depois encerra o processo
-                            Application.Quit();
-                            System.Diagnostics.Process.GetCurrentProcess().Kill();
-                        }
+                        Logger.LogInfo($"[RedLineShutdown] [CHECK #{checkCount}] Votação {(isInProgress ? "iniciada" : "encerrada")}. Resposta: {json}");
+                        wasInProgress = isInProgress;
                     }
-                    else
+
+                    if (json.Contains("\"triggerRestart\":true") || json.Contains("\"triggerRestart\": true"))
                     {
-                        Logger.LogError($"[RedLineShutdown] [CHECK #{checkCount}] ERRO de conexão: {webRequest.error} (HTTP {webRequest.responseCode}) | URL: {url}");
+                        Logger.LogWarning("[RedLineShutdown] !!! FLAG DE RESTART DETECTADA !!! Confirmando ao servidor e encerrando...");
+                        // Primeiro confirma ao servidor que recebeu o comando (handshake ACK)
+                        yield return StartCoroutine(AckRestartRoutine());
+                        // Depois encerra o processo
+                        Application.Quit();
+                        System.Diagnostics.Process.GetCurrentProcess().Kill();
                     }
+                }
+                else
+                {
+                    string reason = task.Exception?.InnerException?.Message ?? task.Exception?.Message ?? "timeout";
+                    Logger.LogError($"[RedLineShutdown] [CHECK #{checkCount}] ERRO de conexão: {reason} | URL: {url}");
                 }
             }
         }
@@ -99,26 +136,33 @@ namespace RedLineShutdown
         private IEnumerator AckRestartRoutine()
         {
             string ackUrl = $"{_serverUrl}/redline/headless/ack-restart";
-            byte[] bodyRaw = Encoding.UTF8.GetBytes("{}");
+            Task<bool> task = PostAckTask(ackUrl);
+            while (!task.IsCompleted) yield return null;
 
-            using (UnityWebRequest webRequest = new UnityWebRequest(ackUrl, "POST"))
+            if (task.Status == TaskStatus.RanToCompletion && task.Result)
             {
-                webRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
-                webRequest.downloadHandler = new DownloadHandlerBuffer();
-                webRequest.SetRequestHeader("Content-Type", "application/json");
-                webRequest.timeout = 5;
-                yield return webRequest.SendWebRequest();
+                Logger.LogInfo("[RedLineShutdown] ACK enviado ao servidor com sucesso. Encerrando...");
+            }
+            else
+            {
+                // Mesmo se falhar o ACK, o processo será encerrado de qualquer forma.
+                // O servidor tem um fallback de 60s para limpar a flag automaticamente.
+                Logger.LogWarning("[RedLineShutdown] Falha ao enviar ACK, encerrando mesmo assim.");
+            }
+        }
 
-                if (webRequest.result == UnityWebRequest.Result.Success)
-                {
-                    Logger.LogInfo("[RedLineShutdown] ACK enviado ao servidor com sucesso. Encerrando...");
-                }
-                else
-                {
-                    // Mesmo se falhar o ACK, o processo será encerrado de qualquer forma.
-                    // O servidor tem um fallback de 60s para limpar a flag automaticamente.
-                    Logger.LogWarning($"[RedLineShutdown] Falha ao enviar ACK ({webRequest.error}), encerrando mesmo assim.");
-                }
+        private async Task<bool> PostAckTask(string url)
+        {
+            try
+            {
+                var content = new StringContent("{}", Encoding.UTF8, "application/json");
+                var response = await _client.PostAsync(url, content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning($"[RedLineShutdown] Erro de POST no ACK: {e.Message}");
+                return false;
             }
         }
     }

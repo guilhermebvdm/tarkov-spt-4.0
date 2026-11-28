@@ -57,17 +57,7 @@ public class ModUpdaterController : ControllerBase
     /// </summary>
     private static string GetServerVersionString()
     {
-        try
-        {
-            var path = Path.Combine(GetUpdaterBasePath(), "server-version.txt");
-            if (System.IO.File.Exists(path))
-            {
-                var v = System.IO.File.ReadAllText(path).Trim();
-                if (!string.IsNullOrEmpty(v)) return v;
-            }
-        }
-        catch { }
-        return ServerVersionController.DefaultServerVersion; // fonte única do default
+        return ServerVersionController.GetServerVersionInfo().Version;
     }
 
     /// <summary>

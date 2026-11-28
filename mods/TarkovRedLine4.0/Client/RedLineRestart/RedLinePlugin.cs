@@ -2,12 +2,13 @@ using BepInEx;
 using Comfort.Common;
 using EFT.UI;
 using UnityEngine;
+using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 
 namespace RedLineRestart
 {
-    [BepInPlugin("com.umbigopreto.redlinerestart", "RedLine Restarter", "2.5.0")]
+    [BepInPlugin("com.umbigopreto.redlinerestart", "RedLine Restarter", "2.5.2")]
     public class RedLinePlugin : BaseUnityPlugin
     {
         private const string GistUrl = "https://gist.githubusercontent.com/rockettechnology-dev/1fe6a8a243ea568c07e46a84744dff41/raw/gistfile1.txt";
@@ -23,7 +24,14 @@ namespace RedLineRestart
 
         void Awake()
         {
-            var configServerUrl = Config.Bind("General", "ServerUrl", "http://100.106.152.7:6969", "URL do Servidor SPT / Tarkov Red Line (ex: http://100.106.152.7:6969 ou http://127.0.0.1:6969)");
+            // O SPT.Server 4.0 serve as rotas do RedLine no mesmo Kestrel HTTPS (cert self-signed)
+            // do core — mesma exigência que o Launcher já trata em Request.cs. Sem isso, todo
+            // HttpClient/WebRequest deste plugin recebe conexão fechada (TLS handshake falha).
+            ServicePointManager.Expect100Continue = true;
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
+
+            var configServerUrl = Config.Bind("General", "ServerUrl", "https://100.106.152.7:6969", "URL do Servidor SPT / Tarkov Red Line (ex: https://100.106.152.7:6969 ou https://127.0.0.1:6969)");
             RedLineState.ServerUrl = configServerUrl.Value.TrimEnd('/');
 
             var configMsgEnabled = Config.Bind("ServerMessage", "Enabled", true, "Ativa o banner de mensagem/timer administrativo lido do Pastebin.");
@@ -35,7 +43,7 @@ namespace RedLineRestart
             _serverMessageCheckInterval = Mathf.Max(5f, configMsgInterval.Value);
             _serverMessage = new ServerMessageService(Logger);
 
-            Logger.LogInfo($"[RedLine] Plugin 2.5.0 iniciado. Buscando URL atualizada via Gist...");
+            Logger.LogInfo($"[RedLine] Plugin 2.5.2 iniciado. Buscando URL atualizada via Gist...");
             _ = FetchGistUrlAsync();
         }
 
@@ -48,7 +56,8 @@ namespace RedLineRestart
                     string content = await client.GetStringAsync(GistUrl);
                     if (!string.IsNullOrWhiteSpace(content))
                     {
-                        string formatted = content.Trim().Replace("https://", "http://").TrimEnd('/');
+                        // Mantém o scheme como veio do Gist (https) — o backend não aceita HTTP puro.
+                        string formatted = content.Trim().TrimEnd('/');
                         RedLineState.ServerUrl = formatted;
                         Logger.LogInfo($"[RedLine] ServerUrl atualizado via Gist para: {RedLineState.ServerUrl}");
                     }
@@ -84,10 +93,13 @@ namespace RedLineRestart
             {
                 _ui.UpdateButtonVisuals();
 
-                // Check no servidor a cada 1.5s
+                // Poll adaptativo: 1.5s (responsivo) só durante votação ativa; 8s no resto do tempo
+                // (idle é a imensa maioria), pra não floodar o console/servidor com N jogadores x
+                // request constante sem nenhuma votação rolando.
                 if (Time.time > _nextUpdate)
                 {
-                    _nextUpdate = Time.time + 1.5f;
+                    float pollInterval = RedLineState.InProgress ? 1.5f : 8f;
+                    _nextUpdate = Time.time + pollInterval;
                     StartCoroutine(RedLineAPI.CheckVoteStatus());
                 }
 

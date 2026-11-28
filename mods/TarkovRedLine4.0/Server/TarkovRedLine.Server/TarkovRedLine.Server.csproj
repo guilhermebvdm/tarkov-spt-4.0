@@ -28,5 +28,12 @@
     <PackageReference Include="SPTarkov.DI" Version="4.0.2" />
     <PackageReference Include="SPTarkov.Common" Version="4.0.2" />
     <PackageReference Include="SemanticVersioning" Version="3.0.0" />
+    <!-- 0Harmony ships com o runtime do SPT.Server; Lib.Harmony só expõe a API HarmonyLib pra
+         compilar contra. PrivateAssets evita copiar um 0Harmony.dll duplicado pro lado do nosso
+         DLL (mesmo padrão já validado no CompoundingPerf.csproj). -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.3">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

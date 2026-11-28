@@ -1,4 +1,5 @@
 using System;
+using HarmonyLib;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,16 @@ public record TarkovRedLineModMetadata : AbstractModMetadata, IModWebMetadata
     {
         // Register Harmony Patches
         Patches.FikaProfilePatch.Enable();
+
+        try
+        {
+            var harmony = new Harmony(ModRouting.ModGuid);
+            Patches.VoteStatusLogSuppressorPatch.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RedLine] Harmony patch (log suppressor de vote/status) falhou: {ex.Message}");
+        }
 
         // Item 001: prepara o manifesto em background no boot (carrega do disco se a impressão do
         // mods_repo bate; senão gera). Fire-and-forget — não bloqueia o startup. O try/catch garante
