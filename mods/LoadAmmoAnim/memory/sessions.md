@@ -1,9 +1,23 @@
 # LoadAmmoAnim — Memória de Sessões
 
 ## Snapshot Delta
-- **Versão:** 1.8.14 (SPT 4.0 / EFT 0.16.9)
-- **Estado:** Restauração incondicional dos patches de coexistência com o ContinuousLoadAmmo (`ContinuousLoadAmmoCompatPatches.cs`), vinculação defensiva de `WeaponRootAnim` no `vmethod_0` e no `VisualPassNullGuardPatch` para desobstrução da cinemática em 1ª pessoa do EFT, refinamento da desativação de malhas embutidas em `DynamicItemAttachmentService`, bump para v1.8.14 e compilação Release com 0 erros/avisos.
-- **Pendências:** 🟢 Nenhuma pendência registrada.
+- **Versão:** 1.8.18 (SPT 4.0 / EFT 0.16.9)
+- **Estado:** Fork `modded-V2` implementado e compilado em Release com 0 erros/avisos. Otimização de reflexão em `ClaStopOnHandsChangePatch` e `HandsDiag.cs` usando `AccessTools.TypeByName`, guarda defensiva especializada para troca externa de mãos no `AnimLoop` com emissão de eventos/Hands-Diag (CR-02-01), ativação de telemetria `HandsDiag.Enabled = true` em sincronia com o CLA V2, bump para SemVer 1.8.18.
+- **Pendências:** 🟡 Aguardando validação in-game do usuário (restrição mandatória).
+
+---
+
+## 2026-10-28 — Sessão 5: Criação do Fork modded-V2, Compatibilidade com CLA V2, Otimizações IL e Release v1.8.18
+
+**Tema central:** Auditoria com `il-index`, criação do fork `modded-V2`, otimização de reflexão na interoperabilidade com `SPT-ContinuousLoadAmmo` (CLA V2 v1.2.0), blindagem de coroutines no ciclo de mãos e compilação limpa.
+
+**Decisões-chave:**
+1. **Fork `modded-V2` Isolado:** Criada a estrutura do fork `mods/LoadAmmoAnim/modded-V2/` com os projetos `LoadAmmoAnimClient`, `LoadAmmoAnimClientFika` e `LoadAmmoAnimServer`. Pasta `modded/` preservada intocada.
+2. **Otimização de Reflexão no `ClaStopOnHandsChangePatch`:** Substituída a varredura ampla do AppDomain por `AccessTools.TypeByName("ContinuousLoadAmmo.Controllers.LoadAmmoController")` e `AccessTools.Method`, eliminando alocações desnecessárias no carregamento.
+3. **Telemetria Compartilhada (`HandsDiag.cs`):** Adicionada flag `public static bool Enabled = true;` (sincronizada com o CLA V2) e otimizada a resolução de `ClaEstado()` com `AccessTools.TypeByName`.
+4. **Guarda Defensiva no `AnimLoop` (`LoadAmmoAnimDriver.cs`):** Separada a guarda do loop (CR-02-01): `!session.IsOurAnimation || controller == null` dá break original; `player == null` desativa a animação; `player.HandsController != controller` desativa animação, registra diagnóstico `anim-abortada-troca-externa` com schedule pós-1.5s e emite `LoadAmmoAnimEvents.RaiseStopped(player, false)` sem reequipar.
+5. **SemVer & Compilação:** Bump para `1.8.18` em `Directory.Build.props`. Solução compilada com êxito (0 erros, 0 avisos) gerando `LoadAmmoAnimClient.dll`, `LoadAmmoAnimClientFika.dll` e `LoadAmmoAnimServer.dll`.
+6. **Validação IL:** 279 métodos, 1.658 chamadas e 13 patches Harmony validados via `il-index`.
 
 ---
 

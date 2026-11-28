@@ -2,6 +2,7 @@ using BepInEx.Bootstrap;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
+using Manimal.LoadAmmoAnim.Diagnostics;
 using SPT.Reflection.Patching;
 using System;
 using System.Linq;
@@ -43,7 +44,12 @@ namespace Manimal.LoadAmmoAnim.Patches
         {
             if (!__instance.IsYourPlayer) return true;
             var session = LoadAmmoAnimState.TryGet(__instance);
-            if (session != null && session.IsLoading) return false;
+            if (session != null && session.IsLoading)
+            {
+                // diagnostics only: shows how long the session has been alive (stuck-session detector).
+                HandsDiag.LogSetEmptyHandsBloqueado(__instance, session);
+                return false;
+            }
             return true;
         }
     }
@@ -104,6 +110,7 @@ namespace Manimal.LoadAmmoAnim.Patches
             if (session == null || !session.IsOurAnimation) return;
 
             session.IsOurAnimation = false;
+            HandsDiag.Begin(__instance, "interrompido", "teardown-a-pedido-do-CLA"); // diagnostics only, single line
             LoadAmmoAnimDriver.StopAnimationInstantly(__instance);
         }
     }

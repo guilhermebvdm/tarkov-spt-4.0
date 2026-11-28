@@ -3,6 +3,7 @@ using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using Manimal.LoadAmmoAnim.CustomEFTData;
+using Manimal.LoadAmmoAnim.Diagnostics;
 using SPT.Reflection.Patching;
 using System;
 using System.Collections;
@@ -80,6 +81,12 @@ namespace Manimal.LoadAmmoAnim.Patches
         public bool IsAnimationBanned;
 
         public bool IsLoading => LoadingCount > 0;
+
+        // diagnostics only (backlog 002, Hands-Diag). session start time on the 0 to 1 edge,
+        // pairs before/after log lines, throttles the SetEmptyHands-blocked line.
+        public float SessionStartedAt;
+        public int DiagSeq;
+        public float DiagLastBlockLogAt = -10f;
     }
 
     // registry of per-player sessions. patches that have a Player handle look up
@@ -132,6 +139,7 @@ namespace Manimal.LoadAmmoAnim.Patches
             if (s.LoadingCount++ == 0 && !s.IsOurAnimation)
             {
                 s.DrawPhasePending = true;
+                s.SessionStartedAt = Time.realtimeSinceStartup;
                 player.StartCoroutine(LoadAmmoAnimDriver.StartNextFrame(player));
                 // notify Fika compat layer so it can broadcast.
                 LoadAmmoAnimEvents.RaiseStarted(player, s.CurrentMagTemplateId, s.CurrentAmmoTemplateId, s.LoadOneAmmoSpeed);
@@ -282,6 +290,9 @@ namespace Manimal.LoadAmmoAnim.Patches
                 {
                     Plugin.LogSource?.LogError("[LoadAmmoAnim] smethod_1 returned null controller.");
                     session.IsOurAnimation = false;
+                    // diagnostics only: the hands were already dropped and nothing restores them on
+                    // this path. do NOT add a restore here (backlog 002 is observe-only).
+                    HandsDiag.ScheduleAfter(player, HandsDiag.Begin(player, "interrompido", "controller-nulo-sem-devolucao"));
                     return;
                 }
 
@@ -337,7 +348,9 @@ namespace Manimal.LoadAmmoAnim.Patches
 
                 if (player != null && player.HandsIsEmpty)
                 {
-                    player.TrySetLastEquippedWeapon();
+                    var diag = HandsDiag.Begin(player, "interrompido", "falha-no-spawn");
+                    player.TrySetLastEquippedWeapon(true, HandsDiag.ReequipCallback(diag));
+                    HandsDiag.ScheduleAfter(player, diag);
                 }
             }
         }
@@ -425,9 +438,11 @@ namespace Manimal.LoadAmmoAnim.Patches
         // is off-screen disable it, destroy the controller, equip the last weapon.
         // DestroyController + TrySetLastEquippedWeapon back-to-back hits Process.Execute's
         // null-hands fast-path so the swap is synchronous and PWA rebinds cleanly.
+        // diagAcao only feeds the Hands-Diag log (encher | cancelar | interrompido).
         internal static IEnumerator PlayPutawayThenRestore(
             Player player,
-            LoadAmmoBundleController controller)
+            LoadAmmoBundleController controller,
+            string diagAcao = "interrompido")
         {
             controller?.PlayPutAway();
 
@@ -454,8 +469,17 @@ namespace Manimal.LoadAmmoAnim.Patches
             }
 
             if (!(player.HandsController is Player.FirearmController))
-                player.TrySetLastEquippedWeapon(true, null);
+            {
+                var diag = HandsDiag.Begin(player, diagAcao);
+                player.TrySetLastEquippedWeapon(true, HandsDiag.ReequipCallback(diag)); // diag == null -> null callback, as before
+                HandsDiag.ScheduleAfter(player, diag);
+            }
         }
+
+        // Hands-Diag label for a session that ended on its own: a full mag is "encher", anything
+        // else is "cancelar" (the load task completed before the mag was full).
+        private static string EndAcao(MagazineItemClass mag) =>
+            mag != null && mag.Count >= mag.MaxCount ? "encher" : "cancelar";
 
         // entry point for the Fika compat layer to start the anim on a remote
         // (observed) player when a Start packet arrives. doesnt fire AnimStarted —
@@ -564,7 +588,7 @@ namespace Manimal.LoadAmmoAnim.Patches
                         session.IsOurAnimation = false;
                         LoadAmmoAnimEvents.RaiseStopped(player, true);
                         if (player != null)
-                            player.StartCoroutine(PlayPutawayThenRestore(player, controller));
+                            player.StartCoroutine(PlayPutawayThenRestore(player, controller, EndAcao(sessionMag)));
                         break;
                     }
 
@@ -574,7 +598,7 @@ namespace Manimal.LoadAmmoAnim.Patches
                         session.IsOurAnimation = false;
                         LoadAmmoAnimEvents.RaiseStopped(player, true);
                         if (player != null)
-                            player.StartCoroutine(PlayPutawayThenRestore(player, controller));
+                            player.StartCoroutine(PlayPutawayThenRestore(player, controller, EndAcao(sessionMag)));
                         break;
                     }
 
@@ -600,7 +624,7 @@ namespace Manimal.LoadAmmoAnim.Patches
                             LoadAmmoAnimState.ForceResetLoading(player);
                             LoadAmmoAnimEvents.RaiseStopped(player, true);
                             if (player != null)
-                                player.StartCoroutine(PlayPutawayThenRestore(player, controller));
+                                player.StartCoroutine(PlayPutawayThenRestore(player, controller, "encher"));
                             break;
                         }
 
@@ -635,7 +659,7 @@ namespace Manimal.LoadAmmoAnim.Patches
                     LoadAmmoAnimState.ForceResetLoading(player);
                     LoadAmmoAnimEvents.RaiseStopped(player, true);
                     if (player != null)
-                        player.StartCoroutine(PlayPutawayThenRestore(player, controller));
+                        player.StartCoroutine(PlayPutawayThenRestore(player, controller, "encher"));
 
                     break;
                 }
