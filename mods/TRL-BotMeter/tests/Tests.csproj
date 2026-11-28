@@ -1,0 +1,24 @@
+<!-- tests/Tests.csproj (em mods/TRL-BotMeter/tests/, ao lado de modded/) -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- LayerTok só é preenchido pelos ganchos (Hooks.cs), que não entram neste projeto de teste. -->
+    <NoWarn>CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../modded/Client/Core/Sys.cs" />
+    <Compile Include="../modded/Client/Core/Probe.cs" />
+    <Compile Include="../modded/Client/Core/LogHistogram.cs" />
+    <Compile Include="../modded/Client/Core/SessionPacer.cs" />
+    <Compile Include="../modded/Client/Core/Continuation.cs" />
+    <Compile Include="../modded/Client/Core/BotCounts.cs" />
+    <Compile Include="../modded/Client/Core/Window.cs" />
+    <Compile Include="../modded/Client/Core/LineWriters.cs" />
+    <Compile Include="../modded/Client/Output/LineBuilder.cs" />
+    <Compile Include="../modded/Client/Output/FileSink.cs" />
+    <Compile Include="../modded/Client/Output/Retention.cs" />
+  </ItemGroup>
+</Project>
