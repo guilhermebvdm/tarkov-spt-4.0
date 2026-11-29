@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net471</TargetFramework>
+    <AssemblyName>MoreBotsPrepatch</AssemblyName>
+    <Description>MoreBotsAPI Prepatch needed to add custom bots to the client.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <Configurations>Debug;Release</Configurations>
+    <RootNamespace>MoreBotsAPI.Prepatch</RootNamespace>
+    <GameDir Condition="'$(GameDir)' == ''">E:\Tarkov Red Line</GameDir>
+  </PropertyGroup>
+  
+  <ItemGroup>
+		<Reference Include="Assembly-CSharp">
+		  <HintPath>$(GameDir)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
+		</Reference>
+		<Reference Include="spt-common">
+		  <HintPath>$(GameDir)\BepInEx\plugins\spt\spt-common.dll</HintPath>
+		</Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(GameDir)\BepInEx\core\BepInEx.dll</HintPath>
+    </Reference>
+    <Reference Include="Mono.Cecil">
+      <HintPath>$(GameDir)\BepInEx\core\Mono.Cecil.dll</HintPath>
+    </Reference>
+		<Reference Include="Newtonsoft.Json">
+		  <HintPath>$(GameDir)\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll</HintPath>
+		</Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameDir)\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameDir)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

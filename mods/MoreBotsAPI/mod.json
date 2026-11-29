@@ -1,0 +1,11 @@
+{
+  "name": "MoreBotsAPI",
+  "upstream_url": "https://github.com/TacticalToaster/MoreBotsAPI.git",
+  "upstream_sha": "fbc561f633a03c3f1502dba21ef6bfee388b1aed",
+  "upstream_branch": "(detached)",
+  "forge_url": "",
+  "license": "see LICENSE",
+  "version_base": "2.0.1",
+  "spt_version": "4.0",
+  "created_at": "2026-11-29T02:55:22Z"
+}
