@@ -34,6 +34,7 @@ namespace TRLDynamicSpawn.Components
         private static readonly Dictionary<string, TrackedCorpse> _trackedCorpses = new Dictionary<string, TrackedCorpse>();
         private static readonly List<Renderer> _tempRenderers = new List<Renderer>(256);
         private static readonly List<Player> _aliveHumansBuffer = new List<Player>(16);
+        private static readonly System.Reflection.FieldInfo _playerCorpseField = HarmonyLib.AccessTools.Field(typeof(Player), "Corpse");
         private static GameObject _cachedMbssPrefab;
 
         public static CorpseCleanupManager EnsureInstance()
@@ -351,30 +352,29 @@ namespace TRLDynamicSpawn.Components
                 return;
             }
 
+            // O EFT cria o EFT.Interactive.Corpse (InteractableObject) no campo protected Player.Corpse (GameObject separado).
+            var corpseComponent = _playerCorpseField?.GetValue(corpsePlayer) as Corpse;
+            GameObject targetCorpseGO = (corpseComponent != null && corpseComponent.gameObject != null)
+                ? corpseComponent.gameObject
+                : corpsePlayer.gameObject;
+
             // 2. Congelar física do Ragdoll (CPU = 0% de física contínua)
-            var rbs = corpsePlayer.GetComponentsInChildren<Rigidbody>();
-            foreach (var rb in rbs)
+            FreezeRagdollPhysics(corpsePlayer.gameObject);
+            if (targetCorpseGO != corpsePlayer.gameObject)
             {
-                if (rb != null)
-                {
-                    rb.velocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                    rb.isKinematic = true;
-                }
+                FreezeRagdollPhysics(targetCorpseGO);
             }
 
-            var joints = corpsePlayer.GetComponentsInChildren<Joint>();
-            foreach (var j in joints)
-            {
-                if (j != null) j.enableCollision = false;
-            }
-
-            // 3. Instanciar o modelo 3D visual padrão da mochila Flyye MBSS (UCP) no mundo estático
+            // 3. Instanciar o modelo 3D visual padrão da mochila Flyye MBSS (UCP) no mundo estático (ainda sem parent)
             GameObject backpackVisual = null;
             try
             {
-                Vector3 backpackPos = corpsePlayer.Position + Vector3.up * 0.12f;
-                if (corpsePlayer.PlayerBones?.Spine3?.Original != null)
+                Vector3 backpackPos = targetCorpseGO.transform.position + Vector3.up * 0.12f;
+                if (corpseComponent != null && corpseComponent.TrackableTransform != null)
+                {
+                    backpackPos = corpseComponent.TrackableTransform.position;
+                }
+                else if (corpsePlayer.PlayerBones?.Spine3?.Original != null)
                 {
                     backpackPos = corpsePlayer.PlayerBones.Spine3.Original.position;
                 }
@@ -385,7 +385,7 @@ namespace TRLDynamicSpawn.Components
                     backpackPos = groundHit.point + Vector3.up * 0.05f;
                 }
 
-                // Desacoplamento físico: parent = null (independente no mundo, sem sofrer impulsos dos rigidbodies de ragdoll)
+                // Desacoplamento físico: parent = null inicialmente (evita que os loops de ocultar corpo desliguem a mochila)
                 backpackVisual = UnityEngine.Object.Instantiate(
                     mbssPrefab,
                     backpackPos,
@@ -404,17 +404,6 @@ namespace TRLDynamicSpawn.Components
                     if (c != null) UnityEngine.Object.DestroyImmediate(c);
                 }
 
-                // Garantir que os renderers da mochila instanciada estejam visíveis
-                var mbssRenderers = backpackVisual.GetComponentsInChildren<Renderer>();
-                foreach (var r in mbssRenderers)
-                {
-                    if (r != null)
-                    {
-                        r.forceRenderingOff = false;
-                        r.enabled = true;
-                    }
-                }
-
                 // Adicionar BoxCollider sólido estático dimensionado para responder ao raycast de interação do EFT
                 var boxCollider = backpackVisual.AddComponent<BoxCollider>();
                 boxCollider.size = new Vector3(0.5f, 0.5f, 0.45f);
@@ -422,7 +411,7 @@ namespace TRLDynamicSpawn.Components
                 boxCollider.isTrigger = false;
 
                 // Ignorar colisão física mútua contra todos os colliders do ragdoll do cadáver
-                var corpseColliders = corpsePlayer.GetComponentsInChildren<Collider>();
+                var corpseColliders = targetCorpseGO.GetComponentsInChildren<Collider>();
                 foreach (var cc in corpseColliders)
                 {
                     if (cc != null && cc != boxCollider)
@@ -434,10 +423,6 @@ namespace TRLDynamicSpawn.Components
                 // Setar a layer para Deadbody (LayerMaskClass.DeadbodyLayer)
                 int deadbodyLayer = LayerMaskClass.DeadbodyLayer;
                 TransformHelperClass.SetLayersRecursively(backpackVisual, deadbodyLayer);
-
-                // Anexar como filho do corpsePlayer para que GetComponentInParent<InteractableObject>()
-                // encontre nativamente o Corpse do bot no clique/raycast de saque do EFT
-                backpackVisual.transform.SetParent(corpsePlayer.gameObject.transform, true);
 
                 tracked.SpawnedBackpackVisual = backpackVisual;
             }
@@ -452,7 +437,7 @@ namespace TRLDynamicSpawn.Components
                 return; // Aborta sem ocultar o corpo original
             }
 
-            // 4. Somente após a mochila visual estar com sucesso no mundo, ocultamos as malhas humanas
+            // 4. Ocultar as malhas humanas ANTES de anexar a mochila como filha (evita desligar os renderers da mochila!)
             _tempRenderers.Clear();
             if (corpsePlayer.PlayerBody != null)
             {
@@ -466,16 +451,63 @@ namespace TRLDynamicSpawn.Components
                 }
             }
 
-            var allRenderers = corpsePlayer.GetComponentsInChildren<Renderer>();
-            foreach (var r in allRenderers)
+            HideAllRenderers(corpsePlayer.gameObject);
+            if (targetCorpseGO != corpsePlayer.gameObject)
+            {
+                HideAllRenderers(targetCorpseGO);
+            }
+
+            // 5. Anexar como filho do EFT.Interactive.Corpse (targetCorpseGO) para que GetComponentInParent<InteractableObject>()
+            // encontre nativamente o Corpse no raycast de saque do EFT, e garantir que os renderers da mochila fiquem ativos
+            backpackVisual.transform.SetParent(targetCorpseGO.transform, true);
+            var mbssRenderers = backpackVisual.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in mbssRenderers)
+            {
+                if (r != null)
+                {
+                    r.forceRenderingOff = false;
+                    r.enabled = true;
+                }
+            }
+
+            Plugin.LogSource?.LogInfo($"[TRL-DynamicSpawn] Corpse Cleanup: Converted '{corpsePlayer.Profile.Nickname}' to standard Flyye MBSS Backpack (Physics Frozen + 0 Draw Calls). Loot remains interactive.");
+        }
+
+        private static void FreezeRagdollPhysics(GameObject root)
+        {
+            if (root == null) return;
+            var rbs = root.GetComponentsInChildren<Rigidbody>();
+            foreach (var rb in rbs)
+            {
+                if (rb != null)
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.velocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                        rb.isKinematic = true;
+                    }
+                }
+            }
+
+            var joints = root.GetComponentsInChildren<Joint>();
+            foreach (var j in joints)
+            {
+                if (j != null) j.enableCollision = false;
+            }
+        }
+
+        private static void HideAllRenderers(GameObject root)
+        {
+            if (root == null) return;
+            var renderers = root.GetComponentsInChildren<Renderer>();
+            foreach (var r in renderers)
             {
                 if (r != null)
                 {
                     r.forceRenderingOff = true;
                 }
             }
-
-            Plugin.LogSource?.LogInfo($"[TRL-DynamicSpawn] Corpse Cleanup: Converted '{corpsePlayer.Profile.Nickname}' to standard Flyye MBSS Backpack (Physics Frozen + 0 Draw Calls). Loot remains interactive.");
         }
 
         private GameObject GetMbssBackpackPrefab()
