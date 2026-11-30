@@ -1326,7 +1326,6 @@ public sealed class ObservedPlayer : FikaPlayer
                 NotificationManagerClass.DisplayWarningNotification(string.Format(LocaleUtils.UI_REVIVING_BEEN_DOWNED.Localized(),
                                 ColorizeText(EColor.GREEN, Profile.GetCorrectedNickname())));
             }
-            Speaker.Play(EPhraseTrigger.OnAgony, HealthStatus, true);
             if (_reviveInteractable != null)
             {
                 FikaGlobals.LogWarning($"ReviveInteractable was not null on {Profile.GetCorrectedNickname()}");
@@ -1852,6 +1851,11 @@ public sealed class ObservedPlayer : FikaPlayer
 
     public void HandleProceedPacket(ProceedPacket packet)
     {
+        if (Corpse != null)
+        {
+            return;
+        }
+
         switch (packet.ProceedType)
         {
             case EProceedType.EmptyHands:

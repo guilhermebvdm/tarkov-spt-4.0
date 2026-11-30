@@ -34,8 +34,6 @@ internal sealed class Bleedout : MonoBehaviour
 
         FikaPlayer.OnPlayerDeath += OnPlayerDeath;
         FikaPlayer.OnPlayerDownedChanged += OnPlayerDownedChange;
-
-        InvokeRepeating(nameof(AgonySFX), 10f, 10f);
     }
 
     private void OnPlayerDownedChange(FikaPlayer player, bool downed)
@@ -71,7 +69,6 @@ internal sealed class Bleedout : MonoBehaviour
             Destroy(_giveUpText);
         }
         HideUI();
-        CancelInvoke(nameof(AgonySFX));
     }
 
     private void Update()
@@ -99,16 +96,6 @@ internal sealed class Bleedout : MonoBehaviour
         {
             BleedOut();
         }
-    }
-
-    private void AgonySFX()
-    {
-        if (_healthController.Player == null || _healthController.Player.Speaker == null)
-        {
-            return;
-        }
-
-        _healthController.Player.Speaker.Play(EPhraseTrigger.OnAgony, _healthController.Player.HealthStatus, true);
     }
 
     private void BleedOut()

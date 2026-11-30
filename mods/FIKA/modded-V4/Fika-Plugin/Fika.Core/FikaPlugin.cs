@@ -46,7 +46,7 @@ namespace Fika.Core;
 [BepInDependency("com.SPT.debugging", BepInDependency.DependencyFlags.HardDependency)] // This is used so that we guarantee to load after spt-debugging, that way we can disable its patches
 public class FikaPlugin : BaseUnityPlugin
 {
-    public const string FikaVersion = "2.10.7";
+    public const string FikaVersion = "2.10.8";
     public const string FikaNATPunchMasterServer = "natpunch.project-fika.com";
     public const ushort FikaNATPunchMasterPort = 6790;
 
@@ -208,6 +208,18 @@ public class FikaPlugin : BaseUnityPlugin
             FikaGlobals.LogError(
                 "Falha ao habilitar HandsBookkeepingTimestampPatch.RecordHandsBookkeepingEvent — " +
                 "Fix 1b do item 006 (tolerância GEventArgs9/10) fica inativo, resto do plugin segue normal: " +
+                ex.Message);
+        }
+
+        try
+        {
+            _patchManager.EnablePatch(new Fika.Core.Main.Patches.Bugfixes.ObservedMedsControllerClass_HideWeapon_Patch());
+        }
+        catch (Exception ex)
+        {
+            FikaGlobals.LogError(
+                "Falha ao habilitar ObservedMedsControllerClass_HideWeapon_Patch — " +
+                "guard pós-morte de HideWeapon fica inativo, resto do plugin segue normal: " +
                 ex.Message);
         }
     }

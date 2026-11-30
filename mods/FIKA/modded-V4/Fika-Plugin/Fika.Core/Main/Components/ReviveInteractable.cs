@@ -46,11 +46,6 @@ internal sealed class ReviveInteractable : InteractableObject
         return component;
     }
 
-    private void OnDestroy()
-    {
-        CancelInvoke(nameof(AgonySFX));
-    }
-
     private void Init()
     {
         if (FikaBackendUtils.IsHeadless)
@@ -98,17 +93,6 @@ internal sealed class ReviveInteractable : InteractableObject
         );
 
         _observedPlayer.enabled = false;
-        InvokeRepeating(nameof(AgonySFX), 10f, 10f);
-    }
-
-    private void AgonySFX()
-    {
-        if (_observedPlayer == null || _observedPlayer.Speaker == null)
-        {
-            return;
-        }
-
-        _observedPlayer.Speaker.Play(EPhraseTrigger.OnAgony, _observedPlayer.HealthStatus, true);
     }
 
     public void RemoveRagdoll()
