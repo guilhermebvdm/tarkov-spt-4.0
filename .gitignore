@@ -18,6 +18,8 @@ mods/**/References/*.dll
 # Heavy mod assets — Unity bundles and showcase images (re-fetchable from upstream).
 mods/**/*.bundle
 mods/**/*.webp
+# Scope-Handjob upstream demo GIFs (~90 MB per copy; re-fetchable from upstream).
+mods/Scope-Handjob/**/*.gif
 
 # Generated icon-review contact sheet — reproducible via scripts/preview-icons.mjs.
 mods/**/scripts/preview/

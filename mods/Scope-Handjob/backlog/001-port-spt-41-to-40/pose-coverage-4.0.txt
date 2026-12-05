@@ -1,0 +1,38 @@
+scope_30mm_burris_fullfield_tac30_1_4x24 | 5b2388675acfc4771e1be0be | knob | switch_000_LOD0 | chave direta (via Links) | 
+scope_30mm_eotech_vudu_1_6x24 | 5b3b99475acfc432ff4dcbee | knob | switch_000_LOD0 | chave direta (via Links) | 
+scope_30mm_leupold_mark4_lr_6,5_20x50 | 5a37cb10c4a282329a73b4e7 | knob | zoom_switch | chave direta (via Links) | 
+scope_30mm_march_tactical_3-24x42 | 57c5ac0824597754771e88a9 | knob | zoom_switch | chave direta (via Links) | 
+scope_30mm_razor_hd_gen_2_1_6x24 | 618ba27d9008e4636a67f61d | knob | switch | chave direta (via Links) | 
+scope_30mm_s&b_pm_ii_1_8x24 | 617151c1d92c473c770214ab | knob | switch_000_LOD0 | chave direta (via Links) | 
+scope_30mm_sig_tango6t_1_6x24 | 6567e7681265c8a131069b0f | knob | switch_001_LOD0 | chave direta (via Links) | 
+scope_34mm_hensoldt_zf_4_16x56_ff | 56ea70acd2720b844b8b4594 | knob | switch | chave direta (via Links) | 
+scope_34mm_nightforce_atacr_7_35x56 | 5aa66be6e5b5b0214e506e97 | knob | switch_000_LOD0 | chave direta (via Links) | 
+scope_34mm_s&b_pm_ii_3_12x50 | 61714eec290d254f5e6b2ffc | knob | switch | chave direta (via Links) | 
+scope_34mm_s&b_pm_ii_5_25x56 | 62850c28da09541f43158cca | knob | switch | chave direta (via Links) | 
+scope_35mm_leupold_mark_5hd_5_25x56_fde | 676175789dcee773150c6925 | knob | switch_000_LOD0 | chave direta | 
+scope_all_aksion_ekp_8_18 | 591c4efa86f7741030027726 | botão | scope_all_aksion_ekp_8_18_LOD0 | chave direta | 
+scope_all_belomo_pk_06 | 57ae0171245977343c27bfcf | botão | scope_all_belomo_pk_06_LOD0 | chave direta | 
+scope_all_elcan_specter_dr_1-4 | 57ac965c24597706be5f975c | alavanca | Switch_000_LOD0 | variante de cor | 
+scope_all_elcan_specter_dr_1-4_fde | 57aca93d2459771f2c7e26db | alavanca | Switch_000_LOD0 | outra alavanca | 
+scope_all_eotech_hhs_1 | 5c07dd120db834001c39092d | magnificador | scope_all_eotech_g33_pos_1_LOD0 | chave direta (via Links) | 
+scope_all_eotech_hhs_1_tan | 5c0a2cec0db834001b7ce47d | magnificador | scope_all_eotech_g33_pos_1_LOD0 | chave direta (via Links) | 
+scope_all_flir_rs32_225_9x_35_60hz | 5d1b5e94d7ad1a2b865a96b0 | botão | scope_all_flir_rs32_225_9x_35_60hz_LOD0 | chave direta | 
+scope_all_holosun_hs401g5 | 5b30b0dc5acfc400153b7124 | botão | scope_all_holosun_hs401g5_LOD0 | chave direta | 
+scope_all_leapers_utg_38_ita_1x30 | 6165ac8c290d254f5e6b2f6c | alavanca | switch_000_LOD0 | chave direta | 
+scope_all_monstrum_compact_prism_scope_2x32 | 5d2dc3e548f035404a1a4798 | alavanca | switch_000_LOD0 | chave direta | 
+scope_all_ncstar_advance_dual_optic_3_9x_42 | 5dfe6104585a0c3e995c7b82 | knob | switch | chave direta (via Links) | 
+scope_all_sig_sauer_echo1_thermal_reflex_sight_1_2x_30hz | 6478641c19d732620e045e17 | botão | scope_all_sig_sauer_echo1_thermal_reflex_sight_1_2x_30hz_LOD0 | chave direta | 
+scope_all_valday_ps320 | 5c0517910db83400232ffee5 | alavanca | switch_000_LOD0 | chave direta | 
+scope_all_vomz_pilad_p1x42_weaver | 584984812459776a704a82a6 | botão | None | sem peça | 
+scope_all_walther_mrs | 570fd721d2720bc5458b4596 | alavanca | switch_000_LOD0 | chave direta | 
+scope_all_wilcox_boss_xe_hp | 655f13e0a246670fb0373245 | alavanca | switch_000 | chave direta | 
+scope_base_armasight_zeus_pro_640_2_16x50_30hz | 63fc44e2429a8a166c7f61e6 | botão | scope_base_armasight_zeus_pro_640_2_16x50_30hz_LOD0 | chave direta | 
+scope_base_kmz_1p59_3_10x | 5d0a3a58d7ad1a669c15ca14 | knob | switch | chave direta (via Links) | 
+scope_base_kmz_1p69_3_10x | 5d0a3e8cd7ad1a6f6a3d35bd | knob | switch | chave direta (via Links) | 
+scope_base_trijicon_reap-ir | 5a1eaa87fcdbcb001865f75e | botão | scope_base_trijicon_reap-ir_LOD0 | chave direta | 
+scope_dovetail_aksion_ekp_1s_03 | 6544d4187c5457729210d277 | botão | scope_dovetail_aksion_ekp_1s_03_LOD0 | chave direta | 
+scope_dovetail_aksion_ekp_8_02 | 5947db3f86f77447880cf76f | botão | scope_dovetail_aksion_ekp_8_02_LOD0 | chave direta | 
+scope_dovetail_belomo_pso_1_4x24 | 5c82342f2e221644f31c060e | alavanca | switch_000 | chave direta | 
+scope_dovetail_belomo_pso_1m2-1_4×24 | 576fd4ec2459777f0b518431 | alavanca | switch_000 | chave direta | 
+scope_dovetail_belomo_pso_1m2_4x24 | 5c82343a2e221644f31c0611 | alavanca | switch_000 | chave direta | 
+total 37 nao acha 0
