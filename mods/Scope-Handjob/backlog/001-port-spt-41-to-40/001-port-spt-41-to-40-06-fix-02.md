@@ -46,7 +46,7 @@ DLL `ScopeHandjob.dll` 1.3.0, **392.704 bytes** (MD5 `db3d38f1…`, diferente da
 ## Checklist de validação (obrigatório antes de marcar o fix como entregue)
 
 - [x] Compila sem erros (`dotnet build`, 0 erros, 0 avisos)
-- [ ] **In-raid:** HHS-1 preto: mão vai ao magnificador, sem `no pose for` no log
+- [x] **In-raid:** HHS-1 preto: mão vai ao magnificador, sem `no pose for` no log (usuário, 2026-12-06: "funcionou")
 - [ ] **In-raid:** mão encaixada no magnificador (não deslocada)
 - [ ] **Fika/multiplayer:** N/A: mudança só em dados de pose locais
 - [ ] **raid1 → exit → raid2:** N/A: sem estado novo
@@ -58,3 +58,4 @@ DLL `ScopeHandjob.dll` 1.3.0, **392.704 bytes** (MD5 `db3d38f1…`, diferente da
 | Data | Evento |
 |---|---|
 | 2026-12-05 | Fix criado; simulador de cobertura; 2 links adicionados |
+| 2026-12-06 | HHS-1 preto validado em jogo pelo usuário |

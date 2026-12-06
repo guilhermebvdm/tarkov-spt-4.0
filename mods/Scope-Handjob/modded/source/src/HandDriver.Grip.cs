@@ -264,7 +264,9 @@ namespace ScopeHandjob
                 if (state == EPlayerState.DoorInteraction || state == EPlayerState.BreachDoor || state == EPlayerState.DoorInteractionZombieState) return true;
             }
             object[] copy = (object[])args.Clone();
-            string what = method.Name + (copy.Length > 0 && copy[0] != null ? " (" + copy[0].GetType().Name + ")" : "");
+            // SPT 4.0 obfuscated names → the 4.1 names, only for the log text // ref: CR-01-04
+            string name = method.Name == "vmethod_0" ? "StartInteraction" : method.Name == "vmethod_1" ? "ExecuteInteraction" : method.Name;
+            string what = name + (copy.Length > 0 && copy[0] != null ? " (" + copy[0].GetType().Name + ")" : "");
             return !Hold(what, () => method.Invoke(p, copy));
         }
 

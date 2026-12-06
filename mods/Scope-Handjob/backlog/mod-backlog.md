@@ -5,6 +5,7 @@
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
 | 001 | Port do SPT 4.1.6 para o 4.0.13 | Revisão da conversão do Antigravity (3 defeitos corrigidos); compilado, falta validar em jogo. | [001-port-spt-41-to-40/](./001-port-spt-41-to-40/) | 🟡 |
+| 002 | Mão visível para outros jogadores no FIKA | Enviar os eventos da mão esquerda (anel de zoom, troca de modo) e reproduzi-los no corpo do jogador visto pelos outros. | [002-sync-mao-fika/](./002-sync-mao-fika/) | 🟡 |
 
 ## Legenda
 

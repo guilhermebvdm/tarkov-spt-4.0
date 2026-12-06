@@ -19,7 +19,7 @@
 | CR-01-01 | B — Bug latente | 🟠 | Exceção do 2º estágio de porta compara `"ExecuteInteraction"`, nome que não existe no 4.0 | ✅ |
 | CR-01-02 | B — Bug latente | 🟠 | Tiro automático tratado como "arma ocupada" | ✅ |
 | CR-01-03 | A — Crítico | 🔴 | `MinFov`/`MaxFov` invertidos: anel de zoom gira ao contrário | ✅ |
-| CR-01-04 | E — Legibilidade | 🟢 | Log de interação segurada mostra `vmethod_0`/`vmethod_1` | Aberto |
+| CR-01-04 | E — Legibilidade | 🟢 | Log de interação segurada mostra `vmethod_0`/`vmethod_1` | ✅ Aplicado |
 
 ## Pontos
 
@@ -65,7 +65,7 @@
 
 **Resolução:** `MinFov → Single_0`, `MaxFov → Single_1` nos três arquivos (troca dos dois nomes em `HandDriver.cs`, `HandDriver.Grip.cs`, `KnobStrokes.cs`). `diff` contra `original/` mostra agora `MinFov`↔`Single_0` e `MaxFov`↔`Single_1` em todas as linhas.
 
-### CR-01-04 · E — Legibilidade · 🟢 Menor
+### CR-01-04 · E — Legibilidade · 🟢 Menor — ✅ Aplicado em 2026-12-06
 
 **Log de interação segurada mostra `vmethod_0`/`vmethod_1`**
 
@@ -77,7 +77,7 @@
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão (usuário, 2026-12-06)
 - `[ ]` Rejeitar
 
 ## Histórico
@@ -85,3 +85,4 @@
 | Data | Evento |
 |---|---|
 | 2026-12-05 | Code review 01 criada; CR-01-01 a 03 aplicados no mesmo dia (defeitos com prova nos dois Assemblies) |
+| 2026-12-06 | CR-01-04 aceito pelo usuário e aplicado (`HandDriver.Grip.cs:267-269`); ainda sem build |

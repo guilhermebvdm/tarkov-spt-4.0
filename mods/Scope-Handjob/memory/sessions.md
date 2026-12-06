@@ -5,14 +5,15 @@
 - Mod vendorizado em 2026-12-05 via `/add-mod-repo-for-modding` (upstream `runrunromeo/Scope-Handjob` @ `cb6a513`, 1.3.0, alvo original SPT 4.1.6). `original/` = upstream; `modded/` = port para SPT 4.0.13.
 - `modded/` = conversão do Antigravity + CR-01-01/02/03 + fix 01/02 (16 `Links` no `poses.json`). Compila: 0 erros, 0 avisos.
 - Build atual: `builds/1.3.0-spt40-fix02/ScopeHandjob.dll`, 392.704 bytes, MD5 `db3d38f1…`. Não instalada por mim; o usuário instala manualmente em `BepInEx/plugins/ScopeHandjob/`.
-- Validado em raid (2026-12-05): mod carrega, hooks do FIKA instalados, anel de zoom funciona numa luneta variável e na Leupold Mark 4 LR (fix 01). HHS-1 preto ainda não testado com o fix 02.
+- Validado em raid (2026-12-05): mod carrega, hooks do FIKA instalados, anel de zoom funciona numa luneta variável e na Leupold Mark 4 LR (fix 01). HHS-1 preto validado com o fix 02 (2026-12-06).
 - Simulador de cobertura em `scripts/simulate.py`: 37 de 37 miras do jogo 4.0 que têm pose no mod acham a pose (resultado em `backlog/001-port-spt-41-to-40/pose-coverage-4.0.txt`).
 
 ## Pendências / próximos passos conhecidos
 
-- [P-1.1] (aberta 2026-12-05) 🔴 **Testar HHS-1 preto com a DLL do fix 02** — mão deve ir ao magnificador, sem `no pose for` no log; conferir se a mão encaixa (pose feita para a lente `g33_glass` do modelo 4.1, aplicada ao magnificador inteiro `g33_pos_1` no 4.0).
+- ~~[P-1.1] (aberta 2026-12-05) 🔴 **Testar HHS-1 preto com a DLL do fix 02**~~ ✅ fechada 2026-12-06: usuário testou, funcionou. Encaixe fino da mão não relatado à parte. — mão deve ir ao magnificador, sem `no pose for` no log; conferir se a mão encaixa (pose feita para a lente `g33_glass` do modelo 4.1, aplicada ao magnificador inteiro `g33_pos_1` no 4.0).
 - [P-1.2] (aberta 2026-12-05) 🟡 **Validar os critérios restantes da spec 01** — recarga/porta esperando a mão, zoom durante tiro automático (CR-01-02), FIKA com outro jogador, raid 1 → raid 2.
-- [P-1.3] (aberta 2026-12-05) 🟢 **CR-01-04** — log de interação segurada mostra `vmethod_0`/`vmethod_1` em vez de `StartInteraction`/`ExecuteInteraction`; só texto.
+- ~~[P-1.3] (aberta 2026-12-05) 🟢 **CR-01-04**~~ ✅ aplicado 2026-12-06 (sem build ainda) — log de interação segurada mostra `vmethod_0`/`vmethod_1` em vez de `StartInteraction`/`ExecuteInteraction`; só texto.
+- [P-2.1] (aberta 2026-12-06) 🟡 **Item 002 — mão visível para outros jogadores no FIKA**: spec funcional criada com as decisões do usuário (mão + dedos + balanço; dentro da DLL atual); próximo `/review-spec`.
 - [P-1.4] (aberta 2026-12-05) 🟢 **PA-01-01** — integrações com Stance Overhaul e PiP Disabler escritas para as versões 4.1 desses mods; não conferidas no 4.0 (falham com aviso e se desligam).
 
 ---
