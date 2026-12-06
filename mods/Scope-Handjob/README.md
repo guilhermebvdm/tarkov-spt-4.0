@@ -12,6 +12,10 @@ Plugin BepInEx de cliente. Ao trocar a ampliação de uma mira (roda do mouse ou
 
 `modded/` = upstream 1.3.0 convertido para os nomes do SPT 4.0 (conversão do Antigravity + 3 correções; ver [code review 01](backlog/001-port-spt-41-to-40/001-port-spt-41-to-40-04-code-review-01.md)).
 
+## Multiplayer (FIKA)
+
+Desde a 1.4.0 ([backlog 002](backlog/002-sync-mao-fika/)), os outros jogadores veem em terceira pessoa a mão esquerda indo até a mira, os dedos e o balanço da arma. A partir de então o mod é **obrigatório em todos os PCs da partida, inclusive no headless, na mesma versão** — regra do grupo, não conferida pelo FIKA (`mods.required` não é usado porque barraria qualquer outro mod não listado). Um PC sem o mod recebe pacotes que não conhece e o FIKA descarta junto os demais pacotes daquele frame (movimento dos jogadores incluído).
+
 ## Estrutura desta pasta
 
 | Pasta | Conteúdo |

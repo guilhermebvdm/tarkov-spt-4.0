@@ -13,7 +13,7 @@
 - ~~[P-1.1] (aberta 2026-12-05) 🔴 **Testar HHS-1 preto com a DLL do fix 02**~~ ✅ fechada 2026-12-06: usuário testou, funcionou. Encaixe fino da mão não relatado à parte. — mão deve ir ao magnificador, sem `no pose for` no log; conferir se a mão encaixa (pose feita para a lente `g33_glass` do modelo 4.1, aplicada ao magnificador inteiro `g33_pos_1` no 4.0).
 - [P-1.2] (aberta 2026-12-05) 🟡 **Validar os critérios restantes da spec 01** — recarga/porta esperando a mão, zoom durante tiro automático (CR-01-02), FIKA com outro jogador, raid 1 → raid 2.
 - ~~[P-1.3] (aberta 2026-12-05) 🟢 **CR-01-04**~~ ✅ aplicado 2026-12-06 (sem build ainda) — log de interação segurada mostra `vmethod_0`/`vmethod_1` em vez de `StartInteraction`/`ExecuteInteraction`; só texto.
-- [P-2.1] (aberta 2026-12-06) 🟡 **Item 002 — mão visível para outros jogadores no FIKA**: spec funcional criada com as decisões do usuário (mão + dedos + balanço; dentro da DLL atual); próximo `/review-spec`.
+- [P-2.1] (aberta 2026-12-06) 🟡 **Item 002 — mão visível para outros jogadores no FIKA**: código da 1.4.0 feito via `/code-mod` (compila 0 erros/0 avisos; pacotes 2429 e 41491 sem colisão). Falta: `/compile-mod`, raid solo confirmando a mão local idêntica (checklist 1 e 2), teste com dois jogadores (checklist 9), `/code-review`. Mod passa a ser obrigatório em todos os PCs, inclusive headless.
 - [P-1.4] (aberta 2026-12-05) 🟢 **PA-01-01** — integrações com Stance Overhaul e PiP Disabler escritas para as versões 4.1 desses mods; não conferidas no 4.0 (falham com aviso e se desligam).
 
 ---

@@ -19,12 +19,14 @@ namespace ScopeHandjob
         private static readonly float[] pathLengths = new float[PathSamples + 1];
 
         /// <summary>The hand at t (0 = normal grip, 1 = the in-between point off the part).</summary>
-        private static Vector3 RoundTheGun(Player p, Vector3 grip, Vector3 via, float t)
+        /// (backlog 002: gun, plan, hand side and view are parameters, so other players' hands seen here use it too.)
+        private static Vector3 RoundTheGun(Player p, Player.FirearmController fc, GripPlan gp, HandSide hs, Transform view, bool straightOnly,
+            Vector3 grip, Vector3 via, float t)
         {
             Vector3 straight = Vector3.Lerp(grip, via, t);
             // The game took the hand (reload, mag check): straight back within 0.15 s, the game's own move follows.
-            if (!Settings.RoundGun || gunTookHand || controller == null || plan == null || plan.Anchor == null) return straight;
-            if (!GunFrame(p, out Vector3 origin, out Vector3 up, out Vector3 outward)) return straight;
+            if (!Settings.RoundGun || straightOnly || fc == null || gp == null || gp.Anchor == null || view == null) return straight;
+            if (!GunFrame(fc, gp, hs, view, out Vector3 origin, out Vector3 up, out Vector3 outward)) return straight;
 
             float sideAt = Mathf.Max(Settings.RoundSide, Vector3.Dot(grip - origin, outward), Vector3.Dot(via - origin, outward));
             Vector3 under = grip - up * Settings.RoundDrop;
@@ -63,28 +65,27 @@ namespace ScopeHandjob
         }
 
         /// <summary>The gun's bore line (a point on it), its up (bore -> scope) and the hand's side, this frame.</summary>
-        private static bool GunFrame(Player p, out Vector3 origin, out Vector3 up, out Vector3 outward)
+        private static bool GunFrame(Player.FirearmController fc, GripPlan gp, HandSide hs, Transform view, out Vector3 origin, out Vector3 up, out Vector3 outward)
         {
             origin = up = outward = Vector3.zero;
-            Vector3 forward = controller.WeaponDirection;
+            Vector3 forward = fc.WeaponDirection;
             if (forward.sqrMagnitude < 0.5f) return false;
             forward.Normalize();
             try
             {
-                origin = controller.FireportPosition;
+                origin = fc.FireportPosition;
             }
             catch (Exception)
             {
                 return false;
             }
-            Transform view = ViewTransform(p);
-            up = Vector3.ProjectOnPlane(plan.Centre - origin, forward);
+            up = Vector3.ProjectOnPlane(gp.Centre - origin, forward);
             if (up.sqrMagnitude < 1e-6f || Vector3.Dot(up, view.up) < -0.2f * up.magnitude) up = Vector3.ProjectOnPlane(view.up, forward);
             if (up.sqrMagnitude < 1e-6f) return false;
             up.Normalize();
             Vector3 left = Vector3.Cross(forward, up).normalized;
             if (Vector3.Dot(left, view.right) > 0f) left = -left;
-            outward = side == HandSide.Left ? left : -left; // this hand's side of the gun
+            outward = hs == HandSide.Left ? left : -left; // this hand's side of the gun
             return true;
         }
 

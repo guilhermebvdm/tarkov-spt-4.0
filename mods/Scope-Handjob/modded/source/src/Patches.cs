@@ -259,6 +259,8 @@ namespace ScopeHandjob
         private static void IkProcessPrefix(Player __instance, float distance2Camera)
         {
             HandDriver.BeforeIk(__instance, distance2Camera);
+            // backlog 002: another player's hand move, received over Fika (ref: Assembly-CSharp/EFT/ObservedPlayer.cs:1981)
+            if (RemoteHands.Count > 0 && !__instance.IsYourPlayer) RemoteHands.BeforeIk(__instance, distance2Camera);
         }
     }
 }

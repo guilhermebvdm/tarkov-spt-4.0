@@ -499,14 +499,14 @@ sequenceDiagram
 ## 8. Checklist de implementação
 
 - [x] **0.** Decisão PT-01 registrada (caminho a); spec funcional ajustada em 2026-12-06.
-- [ ] **1.** `.csproj`: `netstandard2.1`, sem `AutomaticallyUseReferenceAssemblyPackages=false`, sem a referência manual a `netstandard.dll`, com `Fika.Core.dll`; versão 1.4.0 (`.csproj` e `Plugin.Version`). Compilar sem nenhuma outra mudança e testar uma raid solo: o mod tem que se comportar igual à 1.3.0.
-- [ ] **2.** Criar `HandDraw.cs` tirando de `TargetPose`/`Step`/`RoundTheGun` a parte de desenho, que passa a receber peça, pose, lado, `HandVisual` e controlador. Testar em raid solo que a mão local fica idêntica (anel, alavanca, botão, magnificador, tampa de lente).
-- [ ] **3.** `HandNet.cs`, com os pontos de envio no `HandDriver` (`Begin` com `viaRing` vindo das linhas 228/375, fim de `Step`, `Stop`) e no `GunShake`. `BuildPlan` compartilhado entre `Begin` e `PlanForRemote`.
-- [ ] **4.** `FikaHands.cs`: pacotes, registro híbrido (evento + `Update`) e recepção com proteção contra erro e log limitado.
-- [ ] **5.** `RemoteHands.cs` e a chamada no `IkProcessPrefix`.
-- [ ] **6.** `Plugin.cs`: `Init` sob `NoInlining` com FIKA, `Tick` e `EnsureRegistered` no `Update`.
-- [ ] **7.** `node scripts/check-packet-hashes.js` sem colisão.
-- [ ] **8.** Log de diagnóstico: contagem de pacotes enviados por segundo (critério de limite da spec funcional) e linha de "mão remota começou / soltou e por quê".
+- [ ] **1.** *(código feito 2026-12-06; falta o teste em raid solo)* `.csproj`: `netstandard2.1`, sem `AutomaticallyUseReferenceAssemblyPackages=false`, sem a referência manual a `netstandard.dll`, com `Fika.Core.dll`; versão 1.4.0 (`.csproj` e `Plugin.Version`). Compilar sem nenhuma outra mudança e testar uma raid solo: o mod tem que se comportar igual à 1.3.0.
+- [ ] **2.** *(código feito 2026-12-06; falta o teste em raid solo)* Criar `HandDraw.cs` tirando de `TargetPose`/`Step`/`RoundTheGun` a parte de desenho, que passa a receber peça, pose, lado, `HandVisual` e controlador. Testar em raid solo que a mão local fica idêntica (anel, alavanca, botão, magnificador, tampa de lente).
+- [x] **3.** *(o "`BuildPlan`" virou o par `PoseInputs` + `PlanFrom`, em `HandDraw.cs`)* `HandNet.cs`, com os pontos de envio no `HandDriver` (`Begin` com `viaRing` vindo das linhas 228/375, fim de `Step`, `Stop`) e no `GunShake`. `BuildPlan` compartilhado entre `Begin` e `PlanForRemote`.
+- [x] **4.** `FikaHands.cs`: pacotes, registro híbrido (evento + `Update`) e recepção com proteção contra erro e log limitado.
+- [x] **5.** `RemoteHands.cs` e a chamada no `IkProcessPrefix`.
+- [x] **6.** `Plugin.cs`: `Init` sob `NoInlining` com FIKA, `Tick` e `EnsureRegistered` no `Update`.
+- [x] **7.** `node scripts/check-packet-hashes.js` sem colisão (`HandEventPacketV1` = 2429, `HandPosePacketV1` = 41491).
+- [x] **8.** Log de diagnóstico: contagem de pacotes enviados por segundo (critério de limite da spec funcional) e linha de "mão remota começou / soltou e por quê".
 - [ ] **9.** Teste com dois jogadores: critérios da spec funcional, um por um.
 
 ## 9. Conformidade com skills (auto-checklist)
@@ -532,3 +532,4 @@ sequenceDiagram
 | 2026-12-06 | Spec técnica criada via `/create-technical-spec`; stubs compilados numa cópia do projeto (0 erros, 0 avisos) |
 | 2026-12-06 | PT-01 decidido pelo usuário: caminho (a), mod obrigatório em todos os PCs |
 | 2026-12-06 | Review 01 aplicada: PA-01-01 (regra do grupo, sem `mods.required`), PA-01-02 (`ReliableSequenced`), PA-01-03 (`world` gravado no `Start`), PA-01-04 (`BuildPlan` único), PA-01-05 a 08 |
+| 2026-12-06 | `/code-mod`: itens 3 a 8 feitos; 1 e 2 com código feito e teste em raid solo pendente; 9 (teste com dois jogadores) pendente. Compilação 0 erros, 0 avisos |

@@ -1,10 +1,12 @@
 # Scope Handjob — Propriedades F12
 
-**Plugin:** `Scope Handjob` (GUID `scopehandjob.spt416`) · **Versão:** 1.3.0
+**Plugin:** `Scope Handjob` (GUID `scopehandjob.spt416`) · **Versão:** 1.4.0
 **Fonte:** [modded/source/src/Settings.cs](modded/source/src/Settings.cs) (`Settings.Bind`)
 
 > Nenhuma entrada é **(Avançado)**: todas aparecem no F12 sem ligar "Advanced settings".
 > Ordem dentro de cada seção: `Order` decrescente (maior aparece primeiro).
+>
+> **Multiplayer (FIKA, 1.4.0):** a mão que os outros jogadores veem não tem opção no F12 (decisão do item 002: todos usam, sem desligar). O mod precisa estar em **todos** os PCs da partida, inclusive no headless, na **mesma versão**. Ver [README](README.md#multiplayer-fika).
 
 ## 1. General
 

@@ -226,6 +226,7 @@ namespace ScopeHandjob
                 if (t == null || !HasHandFor(t)) return raw; // no hand for this knob at all: the vanilla zoom
                 if (!HandTurnNow(p, fc, out string why)) return Settings.WaitForHand.Value ? WaitZoom(fc, handler, raw, why) : raw;
                 if (!Begin(p, fc, t)) return raw;
+                NetStart(owner.SightMod?.Item?.Id, true); // backlog 002: the other players see the hand
                 TookHand("mouse wheel");
                 wheelMove = true; // gun shake at the hand's four moments
                 zoomHandler = handler;
@@ -373,6 +374,7 @@ namespace ScopeHandjob
                     return true;
                 }
                 if (!Begin(p, fc, t)) return true;
+                NetStart(vc.SightMod?.Item?.Id, false); // backlog 002: the other players see the hand
                 TookHand("mode key");
 
                 zoomHandler = t.Kind == PartKind.Knob ? zoom : null;
@@ -567,38 +569,13 @@ namespace ScopeHandjob
 
             int index = side == HandSide.Right ? 1 : 0;
             BasePose(p, index, distance2Camera, out Vector3 basePos, out Quaternion baseRot);
-            TargetPose(out Vector3 rootPos, out Quaternion rootRot, out Vector3 approach);
-            rig.Root.SetPositionAndRotation(rootPos, rootRot); // fingers: EFT blends them in as the hand gets close
-            if (fingerTurning != FlipMover.WholeHand && rig.FingersFound)
-            {
-                rig.LoadFingers(plan.Fingers);
-                if (fingerTurning == FlipMover.ThumbOnly)
-                {
-                    // Thumb flick (a sideways thumbs-up): from the posed finger shape, the tip goes where the part carries it
-                    // and the whole thumb swings at its base to get there, the shortest way, so it lifts instead of spinning.
-                    Transform thumbBase = rig.Thumb.Joints[0];
-                    Vector3 tip = rig.Thumb.Tip;
-                    Vector3 carried = plan.Flip.Point(tip, fingerFlip);
-                    Vector3 from = tip - thumbBase.position, to = carried - thumbBase.position;
-                    if (from.sqrMagnitude > 1e-8f && to.sqrMagnitude > 1e-8f)
-                        thumbBase.rotation = Quaternion.FromToRotation(from, to) * thumbBase.rotation;
-                }
-                else
-                {
-                    // "Come here" flick: the index tip goes where the part carries it; Base Up / Down drops twice as fast
-                    // as Tip Bend, by as much as follows it most closely.
-                    Vector3 tip = rig.Index.Tip;
-                    rig.IndexBeckon(plan.Flip.Point(tip, fingerFlip), IndexCurlMin, IndexCurlMax);
-                }
-            }
-            rig.IkBonePose(rootPos, rootRot, out Vector3 endPos, out Quaternion endRot);
-
-            float e = Mathf.Clamp01(weight);
-            Vector3 via = endPos + approach;
-            bonePosition = e < 0.5f
-                ? RoundTheGun(p, basePos, via, Ease(e / 0.5f)) // grip <-> in-between point: round the gun's side
-                : Vector3.Lerp(via, endPos, Ease((e - 0.5f) / 0.5f));
-            boneRotation = Quaternion.Slerp(baseRot, endRot, Ease(Mathf.Min(1f, e * 1.4f)));
+            // The hand's turn on the part this frame (stateful: knob reading, Unwound), then the drawing both this PC and the
+            // other players' PCs do with it (HandDraw.cs, backlog 002).
+            float turn = TurnNow();
+            TargetPoseFrom(target, plan, turn, lift, out Vector3 rootPos, out Quaternion rootRot, out Vector3 approach, out fingerTurning, out fingerFlip);
+            DrawHand(p, rig, plan, controller, side, ViewTransform(p), gunTookHand, weight, basePos, baseRot,
+                rootPos, rootRot, approach, fingerTurning, fingerFlip, out bonePosition, out boneRotation);
+            NetPose(new HandVisual { Weight = weight, Turn = turn, Lift = lift });
 
             if (side == HandSide.Left)
             {
@@ -610,21 +587,27 @@ namespace ScopeHandjob
         }
 
         /// <summary>Where EFT itself would put this hand this frame (same blend as Player.IkProcess).</summary>
-        private static void BasePose(Player p, int index, float distance2Camera, out Vector3 pos, out Quaternion rot)
+        private static void BasePose(Player p, int index, float distance2Camera, out Vector3 pos, out Quaternion rot) =>
+            BasePose(p, index, distance2Camera, borrowedHand, bonePosition, boneRotation, out pos, out rot);
+
+        /// <summary>(backlog 002) For any player: `borrowed` = a hand target another mod holds (my player only), `lastPos` /
+        /// `lastRot` = where this hand was last drawn, used when the gun has no grip marker.</summary>
+        private static void BasePose(Player p, int index, float distance2Camera, GripPose borrowed, Vector3 lastPos, Quaternion lastRot,
+            out Vector3 pos, out Quaternion rot)
         {
-            if (index == 0 && borrowedHand != null)
+            if (index == 0 && borrowed != null)
             {
                 // Pistol Patrol stance: the hand starts from / goes back to where Stance Overhaul holds it.
-                pos = borrowedHand.transform.position;
-                rot = borrowedHand.transform.rotation;
+                pos = borrowed.transform.position;
+                rot = borrowed.transform.rotation;
                 return;
             }
             Transform[] markers = Markers(p);
             Transform marker = markers != null && markers.Length > index ? markers[index] : null;
             if (marker == null)
             {
-                pos = bonePosition;
-                rot = boneRotation;
+                pos = lastPos;
+                rot = lastRot;
                 return;
             }
             pos = marker.position;
@@ -640,99 +623,45 @@ namespace ScopeHandjob
             }
         }
 
-        /// <summary>The planned hand-copy root pose this frame, including knob twist / lever turn / magnifier swing.</summary>
-        private static void TargetPose(out Vector3 pos, out Quaternion rot, out Vector3 approach)
+        /// <summary>The hand's turn on the part this frame: knob / lever / button twist in degrees, button press in metres,
+        /// magnifier 0..1. Same values and same Unwound order as the 1.3.0 TargetPose (Unwound keeps state on its first frame).
+        /// These are the numbers sent to the other players (backlog 002, spec tech "Valor de Turn por tipo de peça").</summary>
+        private static float TurnNow()
         {
-            Transform anchor = plan.Anchor;
-            pos = anchor.TransformPoint(plan.RootPos);
-            rot = anchor.rotation * plan.RootRot;
-            approach = anchor.TransformVector(plan.ApproachLocal);
-            fingerTurning = FlipMover.WholeHand;
-            Quaternion turn = Quaternion.identity;
-            Vector3 centre = plan.Centre;
-
             switch (target.Kind)
             {
                 case PartKind.Knob:
                     if (!strokes && knobGrabbed && phase == Phase.Hold) knobTwist = KnobAngle();
-                    turn = Quaternion.AngleAxis(Unwound(Mathf.Clamp(knobTwist, plan.TwistMin, plan.TwistMax)), plan.Axis);
-                    if (lift > 0f)
-                    {
-                        // Letting go to grip again: lift the hand off the knob a little on the way back.
-                        pos = centre + turn * (pos - centre) + (turn * approach).normalized * (LiftMetres * lift);
-                        rot = turn * rot;
-                        approach = turn * approach;
-                        return;
-                    }
-                    break;
+                    return Unwound(Mathf.Clamp(knobTwist, plan.TwistMin, plan.TwistMax));
                 case PartKind.Lever:
                     // From the lever position the pose was made on: 0 -> LeverAngle. From the other position: back.
                     float throw01 = leverReverse ? 1f - Ease(actProgress) : Ease(actProgress);
                     if (plan.LeverPush && plan.PushAxisLocal.sqrMagnitude > 0.5f)
                     {
-                        // Push: the hand rides the lever about the lever's own pivot (Specter DR / PS-320: an upright
-                        // pivot, so the lever sweeps forward / back), towards the lever's other position.
-                        Vector3 pivot = plan.Anchor.TransformPoint(plan.PushPivotLocal);
-                        Vector3 pushAxis = plan.Anchor.TransformDirection(plan.PushAxisLocal).normalized;
-                        float amount = plan.PushFromLever ? Mathf.Abs(plan.LeverAngle) : plan.LeverAngle;
                         // 3+ positions (Walther MRS, BOSS Xe): the hand pushes the lever's way each press (MRS: three one
                         // way, the last back) from the posed spot and comes back, a short push, not the lever's full turn.
-                        turn = Quaternion.AngleAxis(Unwound(SteppedLever ? SteppedLeverAngle(actProgress) : amount * throw01), pushAxis);
-                        pos = pivot + turn * (pos - pivot);
-                        rot = turn * rot;
-                        approach = turn * approach;
-                        return;
+                        float amount = plan.PushFromLever ? Mathf.Abs(plan.LeverAngle) : plan.LeverAngle;
+                        return Unwound(SteppedLever ? SteppedLeverAngle(actProgress) : amount * throw01);
                     }
-                    turn = Quaternion.AngleAxis(Unwound(plan.LeverAngle * throw01), plan.Axis); // twist: about the scope's line (left / right)
-                    break;
+                    return Unwound(plan.LeverAngle * throw01);
                 case PartKind.Button when plan.Twists:
-                    {
-                        // Knob twist (MARS, Tasco): like the Vudu knob, about the chosen line (Button: Twist Axis); it stays
-                        // turned until the next mode turns it back. Spring-back twist (SUSAT): out and back each press.
-                        float angle = Unwound(SpringTwist
-                            ? SteppedLeverAngle(actProgress)
-                            : plan.ButtonTwist * (leverReverse ? 1f - Ease(actProgress) : Ease(actProgress)));
-                        Vector3 pivot = anchor.TransformPoint(plan.TwistPivotLocal);
-                        turn = Quaternion.AngleAxis(angle, anchor.TransformDirection(plan.TwistAxisLocal).normalized);
-                        pos = pivot + turn * (pos - pivot);
-                        rot = turn * rot;
-                        approach = turn * approach;
-                        return;
-                    }
+                    return Unwound(SpringTwist
+                        ? SteppedLeverAngle(actProgress)
+                        : plan.ButtonTwist * (leverReverse ? 1f - Ease(actProgress) : Ease(actProgress)));
                 case PartKind.Button:
-                    {
-                        // Press in (deepest halfway, where the mode changes), then the finger comes off the button.
-                        Vector3 dir = plan.PressDirLocal.sqrMagnitude > 0.5f ? anchor.TransformDirection(plan.PressDirLocal).normalized : Vector3.zero;
-                        pos += dir * ButtonOffset(actProgress);
-                        return;
-                    }
+                    return ButtonOffset(actProgress); // press in (deepest halfway, where the mode changes), then off
                 case PartKind.Magnifier:
-                    if (plan.Flip != null)
+                    if (plan.Flip == null) return 0f;
                     {
                         // The pose is at the in-line spot (0); aside is 1. Coming back in line runs 1 -> 0.
                         float f = swinging ? MagnifierAt(actProgress) : modeDone && actProgress >= 1f ? MagnifierAt(1f) : MagnifierAt(0f);
                         // The hand rides only part of the flip if the pose says so (a thumb flicking a lens cover open). A closing
                         // pose is made on the open part (f = 1) and rides the first part of the way back.
                         float hand = plan.CloseFlip ? 1f - (1f - f) * plan.FlipFollow : f * plan.FlipFollow;
-                        if (plan.FlipMover != FlipMover.WholeHand)
-                        {
-                            // Thumb / index flick: the hand stays where it was posed, only that finger moves with the part.
-                            float posed = plan.CloseFlip ? 1f : 0f;
-                            plan.Flip.Pose(ref pos, ref rot, posed);
-                            approach = plan.Flip.Rotation(posed) * approach;
-                            fingerFlip = hand - posed;
-                            fingerTurning = plan.FlipMover;
-                            return;
-                        }
-                        hand = Unwound(hand);
-                        plan.Flip.Pose(ref pos, ref rot, hand);
-                        approach = plan.Flip.Rotation(hand) * approach;
+                        return plan.FlipMover != FlipMover.WholeHand ? hand : Unwound(hand);
                     }
-                    return;
             }
-            pos = centre + turn * (pos - centre);
-            rot = turn * rot;
-            approach = turn * approach;
+            return 0f;
         }
 
         /// <summary>The hand's turn on the part (degrees, or the magnifier's 0..1), eased back towards the one it arrived at
@@ -917,40 +846,15 @@ namespace ScopeHandjob
             WeaponManagerClass firearms = FirearmsOf(fc);
             if (firearms == null || WeaponRoot(fc, firearms) == null) return false;
 
-            SavedPose saved = PoseStore.Find(t, wanted, out _);
-            // A flip part that is open now (lens cover up): its closing pose, if it has one.
-            bool closeFlip = false;
-            if (t.Kind == PartKind.Magnifier && t.Reverse)
-            {
-                SavedPose closing = PoseStore.FindClose(t, wanted, out _);
-                if (closing != null)
-                {
-                    saved = closing;
-                    closeFlip = true;
-                }
-            }
-            if (saved == null) return false; // no pose for this scope: the vanilla change, no hand
-
-            rig.Sync(solver.bone3.transform, PoseStore.BaseFor(saved, rig));
+            // Pose, closing pose, the lever it was made on, finger copy and pose frame: shared with other players' hands (HandDraw.cs).
+            if (!PoseInputs(rig, solver, fc, t, ViewTransform(p), wanted, out SavedPose saved, out bool closeFlip, out Transform poseLever, out PoseFrame frame))
+                return false; // no pose for this scope: the vanilla change, no hand
             BasePose(p, 0, 0f, out Vector3 startPos, out Quaternion startRot);
-
-            // Lever: the pose belongs to the lever position it was made on; from the other position the move runs backwards.
-            Transform poseLever = null;
-            if (t.Kind == PartKind.Lever)
-            {
-                poseLever = t.Part;
-                if (t.Levers != null)
-                    foreach (Transform l in t.Levers)
-                        if (l != null && l.name == saved.Part) poseLever = l;
-            }
-            PoseFrame frame = PoseFrame.Create(t, fc, ViewTransform(p), wanted, poseLever);
             ResetMove(p, fc, t, wanted, startPos, startRot);
             leverReverse = poseLever != null && poseLever != t.Part;
             // Rotary knob on a button scope: posed in the first mode, so in every other mode it sits turned and turns back.
             if (t.Kind == PartKind.Button) leverReverse = t.ModeIndex % 2 == 1;
-            StartMove(PoseBuilder.Build(rig, frame, saved.Values, saved.LeverPush, saved.Face, saved.ButtonTwist, saved.Axis, saved.Follow, saved.Mover));
-            plan.CloseFlip = closeFlip;
-            plan.TwistBack = saved.TwistBack;
+            StartMove(PlanFrom(rig, frame, saved, closeFlip));
             SetupLeverSteps(t);
             SetupStrokes();
             return true;
@@ -1012,6 +916,7 @@ namespace ScopeHandjob
 
         private static void Stop()
         {
+            NetEnd(); // backlog 002: the other players' copy of this hand goes back too
             LensDarken.Off();
             lensDarkens = false;
             EndSwing();

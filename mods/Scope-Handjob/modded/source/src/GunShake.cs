@@ -62,9 +62,18 @@ namespace ScopeHandjob
         private static void Shake(Player p, ShakeMoment moment)
         {
             if (Settings.ShakeStrength.Value <= 0f || p == null) return;
+            if (!Kick(p, (int)moment, side, Settings.ShakeStrength.Value)) return;
+            NetShake((int)moment, Settings.ShakeStrength.Value); // backlog 002: the same jolt on this gun as the others see it
+        }
+
+        /// <summary>One jolt on this player's gun (mine, or another player's as seen here, backlog 002). False = no spring.</summary>
+        internal static bool Kick(Player p, int momentId, HandSide hs, float strength)
+        {
+            if (strength <= 0f || p == null || momentId < 0 || momentId > (int)ShakeMoment.Press) return false;
+            ShakeMoment moment = (ShakeMoment)momentId;
             var springs = p.ProceduralWeaponAnimation != null ? p.ProceduralWeaponAnimation.HandsContainer : null;
-            if (springs == null || springs.HandsRotation == null) return;
-            float hand = side == HandSide.Left ? 1f : -1f; // roll / turn towards the side the hand works on
+            if (springs == null || springs.HandsRotation == null) return false;
+            float hand = hs == HandSide.Left ? 1f : -1f; // roll / turn towards the side the hand works on
             // x = tip up / down, y = turn, z = roll (degrees of the spring per kick, before its own damping).
             Vector3 kick;
             switch (moment)
@@ -76,7 +85,8 @@ namespace ScopeHandjob
                 default:                     kick = new Vector3(-0.25f, 0f, -0.30f * hand); break;           // hand settles on the handguard
             }
             kick += Random.insideUnitSphere * (0.15f * kick.magnitude); // no two jolts the same
-            springs.HandsRotation.AddAcceleration(kick * Settings.ShakeStrength.Value);
+            springs.HandsRotation.AddAcceleration(kick * strength); // ref: Assembly-CSharp/EFT.Animations/ProceduralWeaponAnimation.cs:1751 (spring -> WeaponRootAnim)
+            return true;
         }
     }
 }
