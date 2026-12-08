@@ -97,7 +97,6 @@ namespace TRL_SpeakFromTarkov.UI
             if (GUI.Button(new Rect(205, 8, 115, 20), btnText, _btnStyle))
             {
                 VoIPPlugin.IsAudioDebugActive = !VoIPPlugin.IsAudioDebugActive;
-                VoIPPlugin.Log.LogInfo($"[SFT-PROFILER] Profiler de Áudio alternado no HUD: {(VoIPPlugin.IsAudioDebugActive ? ">>> ATIVADO <<<" : "--- DESATIVADO ---")}");
             }
 
             if (Event.current.type != EventType.Repaint) return;

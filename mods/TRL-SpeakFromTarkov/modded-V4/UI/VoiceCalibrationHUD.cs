@@ -140,8 +140,6 @@ namespace TRL_SpeakFromTarkov.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             SetGameInputBlocked(true);
-
-            VoIPPlugin.Log?.LogInfo("[SFT-WIZARD] Voice Calibration Wizard opened.");
         }
 
         public void CloseWizard()
@@ -153,8 +151,6 @@ namespace TRL_SpeakFromTarkov.UI
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             SetGameInputBlocked(false);
-
-            VoIPPlugin.Log?.LogInfo("[SFT-WIZARD] Voice Calibration Wizard closed.");
         }
 
         public void ToggleWizard()
@@ -420,8 +416,6 @@ namespace TRL_SpeakFromTarkov.UI
                     if (_calibratedLoudMax < 0.150f) _calibratedLoudMax = 0.150f;
                     break;
             }
-
-            VoIPPlugin.Log?.LogInfo($"[SFT-WIZARD] Step {step} analyzed (P10={activeTrough:F3}, P95={activePeak:F3}). Notch1 (Whisper->Normal): {_calibratedWhisperToNormal:F3}, Notch2 (Normal->Loud): {_calibratedNormalToLoud:F3}, Max: {_calibratedLoudMax:F3}");
         }
 
         private void DrawSummaryScreen(float posX, float posY, float modalW, float modalH, GUIStyle subStyle, GUIStyle btnStyle)
@@ -473,8 +467,6 @@ namespace TRL_SpeakFromTarkov.UI
             if (VoIPPlugin.NormalThreshold != null)  VoIPPlugin.NormalThreshold.Value  = vNormalToLoud;
             if (VoIPPlugin.LoudThreshold != null)    VoIPPlugin.LoudThreshold.Value    = vLoudMax;
             if (VoIPPlugin.VADThreshold != null)     VoIPPlugin.VADThreshold.Value     = vVad;
-
-            VoIPPlugin.Log?.LogInfo($"[SFT-WIZARD] Calibrated P95/P10 boundaries saved to BepInEx! Notch1: {vWhisperToNormal:F3}, Notch2: {vNormalToLoud:F3}, Max: {vLoudMax:F3}, VAD: {vVad:F3}");
         }
     }
 }

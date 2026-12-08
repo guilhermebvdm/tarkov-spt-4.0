@@ -20,12 +20,81 @@ namespace TRL_SpeakFromTarkov.Audio
         private int lastUnderrunCheckCount = -1;
         public string TargetProfileId { get; set; } = null!;
         private float lpfState = 0f;
+
+        // ── Perfil DSP de Rádio / Walkie-Talkie (Audio Thread Safe / Zero-Alloc) ──
+        private volatile bool _isRadioProfile = false;
+        private volatile float _radioDistortion = 0.45f;
+        private float _radioHpf1PrevIn = 0f, _radioHpf1PrevOut = 0f;
+        private float _radioHpf2PrevIn = 0f, _radioHpf2PrevOut = 0f;
+        private float _radioLpf1State = 0f, _radioLpf2State = 0f;
+        private float _radioEnvFollower = 0f;
+        private float _radioCompGain = 1f;
+        private uint _radioNoiseSeed = 0x5F3759DFu;
+        // Peaking Biquad ~1.35kHz @ 48kHz (ressonância metálica/plástica de alto-falante tático)
+        private float _radioPeakX1 = 0f, _radioPeakX2 = 0f, _radioPeakY1 = 0f, _radioPeakY2 = 0f;
+        // Decimation / sample-and-hold leve para crunch digital/analógico acoplado na voz
+        private int _radioDecimCounter = 0;
+        private float _radioDecimHeld = 0f;
+        // Portadora de chiado Bandpass mixada diretamente na voz de rádio (Canal 3 -> outros jogadores)
+        private volatile bool _radioCarrierMixEnabled = true;
+        private volatile bool _remoteRadioKeyed = false;
+        private volatile float _radioCarrierVolume = 0.25f;
+        private volatile float _radioBpHpfAlpha = 0.941f;
+        private volatile float _radioBpLpfAlpha = 0.231f;
+        private float _radioBpHpfPrevIn = 0f, _radioBpHpfPrevOut = 0f;
+        private float _radioBpLpf1 = 0f, _radioBpLpf2 = 0f;
+        private float _radioCarrierFade = 0f;
+        private float _radioCarrierDuck = 1f;
+        private int _radioCrackleCountdown = 18000;
+        private int _radioCrackleRemaining = 0;
+        private float _radioCrackleGain = 0.08f;
+
+        public void SetRadioCarrierMixEnabled(bool enabled)
+        {
+            _radioCarrierMixEnabled = enabled;
+        }
+
+        /// <summary>
+        /// Sinaliza que o remetente está com o PTT do rádio pressionado no Canal 3, mantendo a estática
+        /// de portadora ativa no receptor mesmo durante silêncio puro (pacotes DTX de 1-2 bytes ou buffering).
+        /// </summary>
+        public void SetRemoteRadioKeyed(bool keyed)
+        {
+            _remoteRadioKeyed = keyed;
+            if (keyed && audioSource != null && !audioSource.isPlaying && audioSource.enabled && gameObject.activeInHierarchy)
+            {
+                audioSource.Play();
+            }
+        }
+
+        public void SetRadioProfile(bool enabled)
+        {
+            _isRadioProfile = enabled;
+            RefreshRadioDspConfig();
+        }
+
+        private void RefreshRadioDspConfig()
+        {
+            if (VoIPPlugin.RadioVoiceDistortion != null)
+                _radioDistortion = VoIPPlugin.RadioVoiceDistortion.Value;
+            if (VoIPPlugin.RadioCarrierStaticVolume != null)
+                _radioCarrierVolume = VoIPPlugin.RadioCarrierStaticVolume.Value;
+
+            int sr = sampleRate > 0 ? sampleRate : 48000;
+            float lowHz = VoIPPlugin.RadioCarrierStaticLowCutHz != null ? VoIPPlugin.RadioCarrierStaticLowCutHz.Value : 480f;
+            float highHz = VoIPPlugin.RadioCarrierStaticHighCutHz != null ? VoIPPlugin.RadioCarrierStaticHighCutHz.Value : 2300f;
+            if (highHz < lowHz + 200f) highHz = lowHz + 200f;
+
+            float dt = 1.0f / sr;
+            float rcHpf = 1.0f / (2.0f * Mathf.PI * Mathf.Max(40f, lowHz));
+            _radioBpHpfAlpha = rcHpf / (rcHpf + dt);
+            float rcLpf = 1.0f / (2.0f * Mathf.PI * Mathf.Max(200f, highHz));
+            _radioBpLpfAlpha = dt / (rcLpf + dt);
+        }
         // Ganho de volume do mixer do HUD (0.0 = mudo, 1.0 = normal, 2.0 = dobro de amplitude)
         private float _volumeGain = 1.0f;
         // AUD-03-09: referência ao AudioClip runtime criado em Initialize(), destruído em OnDestroy.
         private AudioClip? _streamClip;
-        // PERF-INSTR AUD-015: throttle da instrumentação temporária de calibração da curva de distância.
-        private int _lastCurveLogTick = 0;
 
         public int GetRecentUnderruns()
         {
@@ -175,14 +244,12 @@ namespace TRL_SpeakFromTarkov.Audio
 
         public void EnqueuePacket(byte[] opusData, float voiceLevel = 0f)
         {
-            if (opusData == null || opusData.Length <= 2) return;
+            // Em rádio (Canal 3), pacotes de silêncio puro Opus DTX podem ter 1-2 bytes;
+            // não descartamos para manter o stream sincronizado mesmo quando o remetente segura PTT mudo.
+            if (opusData == null || opusData.Length == 0) return;
+            if (!_isRadioProfile && opusData.Length <= 2) return;
 
             packetsEnqueuedCount++;
-            if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value && packetsEnqueuedCount % 50 == 1)
-            {
-                VoIPPlugin.Log.LogInfo($"[SFT-DEBUG] Echo/Speaker pacotes enfileirados: {packetsEnqueuedCount} (tamanho do pacote: {opusData.Length} bytes)");
-            }
-            
             float maxBase = 30f;
             if (VoIPPlugin.MaxHearingDistance != null)
                 maxBase = VoIPPlugin.MaxHearingDistance.Value;
@@ -254,6 +321,11 @@ namespace TRL_SpeakFromTarkov.Audio
                     _cachedListenerRight = mp.Transform != null ? mp.Transform.Original.right : Vector3.right;
                 }
 
+                if (_isRadioProfile)
+                {
+                    RefreshRadioDspConfig();
+                }
+
                 if (audioSource != null)
                 {
                     if (float.IsNaN(currentDistanceTarget) || float.IsInfinity(currentDistanceTarget) || currentDistanceTarget <= 0f)
@@ -277,8 +349,9 @@ namespace TRL_SpeakFromTarkov.Audio
                     }
                 }
 
-                // Re-ancoragem Dinâmica: Se o alto-falante ainda não está preso à cabeça do jogador remoto (ficou em 0,0,0)
-                if (transform.parent == null && !string.IsNullOrEmpty(TargetProfileId) && Singleton<GameWorld>.Instantiated)
+                // Re-ancoragem Dinâmica (APENAS em modo 3D / jogadores vivos no Canal 0):
+                // Canal 2 (mortos/espectador) e Canal 3 (rádio) ficam em 2D global sem ancoragem a bonecos/cadáveres.
+                if (!isEmergency2DMode && transform.parent == null && !string.IsNullOrEmpty(TargetProfileId) && Singleton<GameWorld>.Instantiated)
                 {
                     if (Time.time - _lastReanchorTry >= 2.0f)
                     {
@@ -306,7 +379,6 @@ namespace TRL_SpeakFromTarkov.Audio
                                 : player.Transform.Original;
                             transform.SetParent(targetBone, false);
                             transform.localPosition = targetBone == player.Transform.Original ? Vector3.up * 1.6f : Vector3.zero;
-                            VoIPPlugin.Log.LogInfo($"[SFT-3D] RemoteSpeaker de {TargetProfileId} re-ancorado com sucesso ao boneco {(player.Profile != null ? player.Profile.Nickname : player.ProfileId)}!");
                         }
                     }
                 }
@@ -369,11 +441,6 @@ namespace TRL_SpeakFromTarkov.Audio
             int wPos = streamWritePos;
             int rPos = streamReadPos;
             int available = (wPos - rPos + streamBuffer.Length) % streamBuffer.Length;
-
-            if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value && filterReadCallsCount % 500 == 1)
-            {
-                VoIPPlugin.Log.LogInfo($"[SFT-DEBUG] OnAudioFilterRead chamado #{filterReadCallsCount}. Available={available}, target={currentJitterTarget}, buffering={isBuffering}, channels={channels}");
-            }
 
             // FIX: Clock Drift (Overrun Prevention)
             // Se o relógio do Sender for levemente mais rápido que o do Receiver,
@@ -439,17 +506,6 @@ namespace TRL_SpeakFromTarkov.Audio
                         // 2. Absorção Atmosférica do Ar Nítida (preserva o brilho e agudos a média distância):
                         airDampingAlpha = Mathf.Lerp(1.0f, 0.60f, normD);
                     }
-
-                    // PERF-INSTR AUD-015: instrumentação TEMPORÁRIA pra calibrar a curva de
-                    // distância com dados reais de raid — remover depois da calibração. Usa
-                    // Environment.TickCount (não Time.*) porque OnAudioFilterRead roda na audio
-                    // thread do Unity (mesmo motivo de SftNetwork.LogErrorThrottled).
-                    if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value
-                        && Environment.TickCount - _lastCurveLogTick > 2000)
-                    {
-                        _lastCurveLogTick = Environment.TickCount;
-                        VoIPPlugin.Log.LogInfo($"[SFT-CURVE] dist={dist:F1}m attn={distanceAttenuation:F2} airDamp={airDampingAlpha:F2}");
-                    }
                 }
             }
 
@@ -512,19 +568,162 @@ namespace TRL_SpeakFromTarkov.Audio
                 if (targetSample > 0.98f) targetSample = 0.98f;
                 else if (targetSample < -0.98f) targetSample = -0.98f;
 
-                // Aplica o filtro de absorção do ar (Single-Pole Low-Pass Filter ultraleve)
-                lpfState = lpfState + airDampingAlpha * (targetSample - lpfState);
-
-                if (channels >= 2)
+                float outSample;
+                if (_isRadioProfile)
                 {
-                    data[i + 0] = lpfState * panLeftGain;  // Orelha Esquerda
-                    data[i + 1] = lpfState * panRightGain; // Orelha Direita
-                    for (int c = 2; c < channels; c++)
-                        data[i + c] = lpfState;
+                    // Cadeia DSP de Walkie-Talkie padrão da indústria (FMOD/Wwise, zero-alloc, pré-volume PA-02-02):
+                    // 1. Bandpass estreito (~380Hz - 2.8kHz) -> 2. Compressor rápido (5:1) ->
+                    // 3. Pico ressonante 1.35kHz (alto-falante pequeno) -> 4. Decimation + Overdrive assimétrico na voz ->
+                    // 5. Granulação/modulação acoplada à fala (zero ruído solto de fundo) -> 6. Ganho pós-DSP (RadioVolume)
+                    float rawVoice = lastSample;
+                    if (rawVoice > 0.98f) rawVoice = 0.98f;
+                    else if (rawVoice < -0.98f) rawVoice = -0.98f;
+
+                    // 1. Bandpass 2-estágios (~380Hz - 2.8kHz @ 48kHz)
+                    float hpf1 = 0.950f * (_radioHpf1PrevOut + rawVoice - _radioHpf1PrevIn);
+                    _radioHpf1PrevIn = rawVoice;
+                    _radioHpf1PrevOut = hpf1;
+
+                    float hpf2 = 0.950f * (_radioHpf2PrevOut + hpf1 - _radioHpf2PrevIn);
+                    _radioHpf2PrevIn = hpf1;
+                    _radioHpf2PrevOut = hpf2;
+
+                    _radioLpf1State = _radioLpf1State + 0.28f * (hpf2 - _radioLpf1State);
+                    _radioLpf2State = _radioLpf2State + 0.30f * (_radioLpf1State - _radioLpf2State);
+                    float bandVoice = _radioLpf2State;
+
+                    // 2. Compressor dinâmico rápido (~5:1, threshold 0.08): achata sussurro e grito no mesmo nível denso
+                    float absV = bandVoice >= 0f ? bandVoice : -bandVoice;
+                    _radioEnvFollower = absV > _radioEnvFollower
+                        ? (_radioEnvFollower + 0.06f * (absV - _radioEnvFollower))
+                        : (_radioEnvFollower + 0.0025f * (absV - _radioEnvFollower));
+
+                    float targetGain = 1.65f;
+                    if (_radioEnvFollower > 0.08f)
+                    {
+                        float over = _radioEnvFollower / 0.08f;
+                        // Redução ~5:1 mantendo presença forte
+                        targetGain = 1.65f / (1f + (over - 1f) * 0.80f);
+                    }
+                    _radioCompGain += 0.03f * (targetGain - _radioCompGain);
+                    float compressed = bandVoice * _radioCompGain;
+
+                    // 3. Peaking EQ Biquad em ~1.35kHz (Q=2.2, +6.5dB @ 48kHz): timbre metálico/enlatado de rádio portátil
+                    const float b0 = 1.0574f, b1 = -1.8946f, b2 = 0.8673f;
+                    const float a1 = -1.8946f, a2 = 0.9247f;
+                    float res = b0 * compressed + b1 * _radioPeakX1 + b2 * _radioPeakX2
+                                - a1 * _radioPeakY1 - a2 * _radioPeakY2;
+                    _radioPeakX2 = _radioPeakX1;
+                    _radioPeakX1 = compressed;
+                    _radioPeakY2 = _radioPeakY1;
+                    _radioPeakY1 = res;
+
+                    // 4. Lo-Fi Decimation (sample-and-hold escalado com dist: 1x em 0% -> até 4x/~12kHz em 100%)
+                    float dist = _radioDistortion;
+                    int decimStep = 1 + (int)(dist * 3.0f);
+                    if (++_radioDecimCounter >= decimStep)
+                    {
+                        _radioDecimCounter = 0;
+                        _radioDecimHeld = res;
+                    }
+                    float lofi = res + (_radioDecimHeld - res) * (0.35f + dist * 0.65f);
+
+                    // 5. Overdrive + Hard/Soft Clipping assimétrico na própria voz + granulação multiplicativa na fala
+                    float drive = 1.6f + (dist * dist * 12.5f) + (dist * 3.0f);
+                    float driven = lofi * drive;
+                    float absD = driven >= 0f ? driven : -driven;
+                    float shaped = driven / (1.0f + absD * (0.50f + dist * 1.0f));
+                    if (dist > 0.25f)
+                    {
+                        float clipCeil = 0.82f - (dist - 0.25f) * 0.48f; // até ~0.46 em 100% (rasgado real nas sílabas)
+                        if (shaped > clipCeil) shaped = clipCeil + (shaped - clipCeil) * 0.10f;
+                        else if (shaped < -clipCeil) shaped = -clipCeil + (shaped + clipCeil) * 0.10f;
+                    }
+
+                    // Noise gate + granulação RF modulada APENAS pela própria voz (sem ruído de fundo solto)
+                    if (_radioEnvFollower > 0.010f && dist > 0.01f)
+                    {
+                        uint x = _radioNoiseSeed;
+                        x ^= x << 13;
+                        x ^= x >> 17;
+                        x ^= x << 5;
+                        _radioNoiseSeed = x;
+                        float white = ((x & 0xFFFFu) / 32768.0f) - 1.0f;
+                        // Modulação multiplicativa (AM/FM grit) acoplada à amplitude instantânea da fala
+                        shaped += white * shaped * (dist * 0.75f);
+                    }
+                    else if (_radioEnvFollower < 0.004f)
+                    {
+                        // Expander suave nas pausas (silêncio limpo entre frases)
+                        shaped *= (_radioEnvFollower / 0.004f);
+                    }
+
+                    // 6. Chiado de portadora Bandpass mixado na voz recebida (Canal 3 -> outros jogadores)
+                    // Ativo sempre que _remoteRadioKeyed == true (mesmo em silêncio puro sem falar nada)
+                    // ou enquanto shouldPlay == true, com Sidechain Ducking dinâmico sobre a voz real do remetente.
+                    float carrierMix = 0f;
+                    float targetCarrierFade = (_radioCarrierMixEnabled && (_remoteRadioKeyed || shouldPlay)) ? 1f : 0f;
+                    _radioCarrierFade += (targetCarrierFade - _radioCarrierFade) * 0.0018f; // ~12ms @ 48kHz
+                    float cVol = _radioCarrierVolume;
+                    if (_radioCarrierFade > 0.0005f && cVol > 0.001f)
+                    {
+                        uint nx = _radioNoiseSeed;
+                        nx ^= nx << 13;
+                        nx ^= nx >> 17;
+                        nx ^= nx << 5;
+                        _radioNoiseSeed = nx;
+                        float whiteN = ((nx & 0xFFFFu) / 32768.0f) - 1.0f;
+
+                        float hpfN = _radioBpHpfAlpha * (_radioBpHpfPrevOut + whiteN - _radioBpHpfPrevIn);
+                        _radioBpHpfPrevIn = whiteN;
+                        _radioBpHpfPrevOut = hpfN;
+                        _radioBpLpf1 += _radioBpLpfAlpha * (hpfN - _radioBpLpf1);
+                        _radioBpLpf2 += _radioBpLpfAlpha * (_radioBpLpf1 - _radioBpLpf2);
+                        float bandNoise = _radioBpLpf2;
+
+                        float targetDuck = _radioEnvFollower > 0.015f ? 0.50f : 1.0f;
+                        _radioCarrierDuck += (targetDuck - _radioCarrierDuck) * 0.0008f;
+
+                        float floorN = bandNoise * 0.14f;
+                        float crackleN = 0f;
+                        if (_radioCrackleRemaining > 0)
+                        {
+                            _radioCrackleRemaining--;
+                            crackleN = bandNoise * _radioCrackleGain;
+                        }
+                        else if (--_radioCrackleCountdown <= 0)
+                        {
+                            _radioCrackleRemaining = 320 + (int)(nx % 640u);
+                            _radioCrackleCountdown = 14000 + (int)((nx >> 8) % 38000u);
+                            _radioCrackleGain = 0.06f + (((nx >> 16) & 0xFFu) / 255f) * 0.09f;
+                        }
+
+                        carrierMix = (floorN + crackleN) * cVol * _radioCarrierFade * _radioCarrierDuck;
+                    }
+
+                    // 7. Ganho pós-DSP (RadioVolume * PlayerVolume) + clamp final de segurança
+                    float radioOut = (shaped * 1.20f + carrierMix) * finalAttenuation;
+                    if (radioOut > 0.98f) radioOut = 0.98f;
+                    else if (radioOut < -0.98f) radioOut = -0.98f;
+                    outSample = radioOut;
                 }
                 else
                 {
-                    data[i] = lpfState;
+                    // Aplica o filtro de absorção do ar (Single-Pole Low-Pass Filter ultraleve)
+                    lpfState = lpfState + airDampingAlpha * (targetSample - lpfState);
+                    outSample = lpfState;
+                }
+
+                if (channels >= 2)
+                {
+                    data[i + 0] = outSample * panLeftGain;  // Orelha Esquerda
+                    data[i + 1] = outSample * panRightGain; // Orelha Direita
+                    for (int c = 2; c < channels; c++)
+                        data[i + c] = outSample;
+                }
+                else
+                {
+                    data[i] = outSample;
                 }
             }
 

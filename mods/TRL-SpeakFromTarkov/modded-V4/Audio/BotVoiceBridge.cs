@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Bootstrap;
 using EFT;
 using Comfort.Common;
 using UnityEngine;
@@ -113,19 +114,11 @@ namespace TRL_SpeakFromTarkov.Audio
                 try
                 {
                     player.Say(trigger, demand: true, 0f, (ETagStatus)0, 100, aggressive: isAggressive);
-                    if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value)
-                        VoIPPlugin.Log.LogInfo($"[SFT-BOT] Janela 250ms -> Pico RMS={peakLevel:F3} | Phrase={trigger} (Aggressive={isAggressive}) | Raio={power:F1}m | DebugVol={debugVolume * 100:F0}%");
                 }
                 catch (Exception ex)
                 {
                     VoIPPlugin.Log.LogWarning($"[SFT] Aviso ao reproduzir fala do personagem: {ex.Message}");
                 }
-            }
-            else
-            {
-                // Sinal de voz enviado à IA sem reproduzir áudio do PMC no fone do jogador
-                if (VoIPPlugin.EnableDebugLogs != null && VoIPPlugin.EnableDebugLogs.Value)
-                    VoIPPlugin.Log.LogInfo($"[SFT-BOT] Sinal de voz ({trigger}) emitido para IA (Raio={power:F1}m) | Áudio PMC local mudo (0%).");
             }
         }
 
@@ -176,11 +169,26 @@ namespace TRL_SpeakFromTarkov.Audio
                 ref packet, Fika.Core.Networking.LiteNetLib.DeliveryMethod.ReliableOrdered, broadcast: false);
         }
 
+        // Integração direta opcional (SoftDependency, zero Reflection — Item 022, v1.12.2).
+        // Checa Chainloader.PluginInfos 1x; se SAIN não estiver instalado, SainHearingBridge
+        // nunca é carregada pelo JIT e o mod usa automaticamente o fallback vanilla.
+        private static bool _sainChecked;
+        private static bool _sainInstalled;
+
+        private static bool IsSainInstalled()
+        {
+            if (_sainChecked) return _sainInstalled;
+            _sainChecked = true;
+            _sainInstalled = Chainloader.PluginInfos != null
+                && Chainloader.PluginInfos.ContainsKey(SainHearingBridge.SainPluginGuid);
+            return _sainInstalled;
+        }
+
         /// <summary>
         /// Notifica o sistema de bots sobre a voz de <paramref name="player"/>. SÓ deve ser chamado
         /// no host (localmente, quando quem fala é o próprio host, ou a partir do handler de rede
         /// quando o aviso vem de um convidado) — nunca num convidado, que não tem BotsController
-        /// autoritativo (item 010).
+        /// autoritativo (item 010 / item 022).
         /// </summary>
         internal void NotifyBotsOfVoice(Player player, float power, EPhraseTrigger trigger)
         {
@@ -195,8 +203,14 @@ namespace TRL_SpeakFromTarkov.Audio
                 ? player.PlayerBones.Head.Original.position
                 : player.Transform.position;
 
-            // Sinaliza o sensor de audição da IA (100% incondicional do volume local)
-            if (Singleton<BotEventHandler>.Instantiated)
+            // Item 022 (AUD-22-01 + PA-22-03): quando SAIN está instalado, injeta direto em
+            // BotHearing.PlayAISound(Conversation) via referência direta isolada (zero Reflection).
+            // O próprio SAIN agenda BotEventHandler.PlaySound(..., AISoundType.step) 0.1s depois,
+            // evitando disparo duplicado. Se SAIN não estiver instalado, usa fallback vanilla.
+            bool handledBySain = IsSainInstalled()
+                && SainHearingBridge.TryPlayConversationSound(player, soundPos, power, trigger);
+
+            if (!handledBySain && Singleton<BotEventHandler>.Instantiated)
             {
                 try
                 {
@@ -214,8 +228,11 @@ namespace TRL_SpeakFromTarkov.Audio
             // SayPhrase() removido (AUD-03-10) — BotReceiver nativo ignora os triggers usados aqui
             // (ref: Assembly-CSharp/BotReceiver.cs:71-94), sem efeito comprovado na IA vanilla.
 
-            // Resposta Forçada 100% Confiável dos Bots dentro do raio 'power'
-            ForceBotResponsesInRadius(player, soundPos, power, trigger);
+            // Resposta verbal direta apenas quando SAIN não está gerenciando a reação tática
+            if (!handledBySain)
+            {
+                ForceBotResponsesInRadius(player, soundPos, power, trigger);
+            }
         }
 
         private static int _botOcclusionMask = -1;
@@ -300,11 +317,6 @@ namespace TRL_SpeakFromTarkov.Audio
                             VoIPPlugin.Log.LogWarning($"[SFT] Erro ao forçar fala no bot {bot.Id}: {botEx.Message}");
                         }
                     }
-                }
-
-                if (countResponding > 0)
-                {
-                    VoIPPlugin.Log.LogInfo($"[SFT-BOT] 100% GARANTIDO: {countResponding} bot(s) a menos de {power:F1}m responderam com {responsePhrase}!");
                 }
             }
             catch (Exception ex)

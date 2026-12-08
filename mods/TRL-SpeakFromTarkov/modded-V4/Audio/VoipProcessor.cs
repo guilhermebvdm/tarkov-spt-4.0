@@ -44,6 +44,9 @@ namespace TRL_SpeakFromTarkov.Audio
         private volatile bool _isPTTActive;
         public bool IsPTTActive { get => _isPTTActive; set => _isPTTActive = value; }
 
+        private volatile bool _isRadioPTTActive;
+        public bool IsRadioPTTActive { get => _isRadioPTTActive; set => _isRadioPTTActive = value; }
+
         private volatile bool _isTransmitting;
         public bool IsTransmitting { get => _isTransmitting; private set => _isTransmitting = value; }
 
@@ -116,6 +119,13 @@ namespace TRL_SpeakFromTarkov.Audio
             if (IsMuted)
             {
                 IsTransmitting = false;
+                return;
+            }
+
+            // Walkie-Talkie PTT sempre libera a transmissão enquanto segurado (independente do modo VAD/PTT local)
+            if (IsRadioPTTActive)
+            {
+                IsTransmitting = true;
                 return;
             }
 

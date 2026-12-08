@@ -11,12 +11,31 @@ namespace TRL_SpeakFromTarkov
     {
         private static ManualLogSource Log => VoIPPlugin.Log;
 
-        public static void Init()
+        public static void Init(bool isHeadless = false)
         {
-            Log.LogInfo("[SFT] Aplicando patches de sessao...");
-            new PlayerOnDeadPatch().Enable();
-            new GameWorldDisposePatch().Enable();
-            Log.LogInfo("[SFT] Patches aplicados.");
+            if (!isHeadless)
+            {
+                TryEnablePatch(new PlayerOnDeadPatch(), nameof(PlayerOnDeadPatch));
+                TryEnablePatch(new Radio.WalkieTalkiePreviewPivotPatch(), nameof(Radio.WalkieTalkiePreviewPivotPatch));
+                TryEnablePatch(new WalkieTalkieHandPosePatch(), nameof(WalkieTalkieHandPosePatch));
+                TryEnablePatch(new ObservedRadioHandPosePatch(), nameof(ObservedRadioHandPosePatch));
+                TryEnablePatch(new LeftHandControllerNullItemPatch(), nameof(LeftHandControllerNullItemPatch));
+                TryEnablePatch(new RadioBlockFirePatch(), nameof(RadioBlockFirePatch));
+                TryEnablePatch(new RadioBlockAimPatch(), nameof(RadioBlockAimPatch));
+            }
+            TryEnablePatch(new GameWorldDisposePatch(), nameof(GameWorldDisposePatch));
+        }
+
+        private static void TryEnablePatch(ModulePatch patch, string name)
+        {
+            try
+            {
+                patch.Enable();
+            }
+            catch (System.Exception ex)
+            {
+                Log.LogError($"[SFT] Falha ao habilitar patch {name}: {ex}");
+            }
         }
 
         // AUD-03-11: PlayerInitPatch removido. EFT.Player.Init é `async Task`
@@ -42,6 +61,142 @@ namespace TRL_SpeakFromTarkov
                 {
                     Core.VoipController.Instance.SetPlayerStatus(true);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Aplica offset aditivo da mão esquerda (2-Bone IK) e flexão dos dedos após Player.VisualPass()
+        /// (Player.cs:26369) apenas para o jogador local em 1ª pessoa enquanto o R-12 está ativo.
+        /// ref: 006-walkie-talkie-radio-hideout-02-spec-tech.md §6 (PA-03-01, AP-02)
+        /// </summary>
+        internal class WalkieTalkieHandPosePatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                return AccessTools.Method(typeof(EFT.Player), nameof(EFT.Player.VisualPass));
+            }
+
+            [PatchPostfix]
+            static void Postfix(EFT.Player __instance)
+            {
+                if (!__instance.IsYourPlayer || !Radio.WalkieTalkieHandController.HasActivePoseBlend)
+                    return;
+
+                Core.VoipController.Instance?.radioHandController?.ApplyLeftHandPoseOverride(__instance);
+            }
+        }
+
+        /// <summary>
+        /// Aplica o movimento 3ª pessoa do braço esquerdo levando o R-12 ao rosto em ObservedPlayer
+        /// (FIKA) logo após ObservedPlayer.ObservedVisualPass (ObservedPlayer.cs:1936).
+        /// Fast-path estático zero-overhead quando nenhum jogador remoto está usando o rádio.
+        /// </summary>
+        internal class ObservedRadioHandPosePatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                return AccessTools.Method(typeof(Fika.Core.Main.Players.ObservedPlayer), "ObservedVisualPass");
+            }
+
+            [PatchPostfix]
+            static void Postfix(Fika.Core.Main.Players.ObservedPlayer __instance)
+            {
+                if (!Radio.ObservedRadioHandController.HasAnyActiveObservedRadio)
+                    return;
+
+                if (__instance == null) return;
+                var ctrl = __instance.gameObject.GetComponent<Radio.ObservedRadioHandController>();
+                if (ctrl != null)
+                {
+                    ctrl.ApplyThirdPersonPose();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bloqueia disparo (Fire) enquanto o R-12 está equipado na mão esquerda (se opção F12 estiver ativa).
+        /// Target: Player.FirearmController.SetTriggerPressed(bool) (Player.cs:13668 — mesmo target de SnapFireTriggerPatch).
+        /// Permite pressed == false passar sempre para nunca travar gatilho em full-auto.
+        /// </summary>
+        internal class RadioBlockFirePatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                return AccessTools.Method(typeof(Player.FirearmController), nameof(Player.FirearmController.SetTriggerPressed), new[] { typeof(bool) });
+            }
+
+            [PatchPrefix]
+            static bool Prefix(Player.FirearmController __instance, bool pressed)
+            {
+                if (!pressed) return true;
+                if (!Radio.WalkieTalkieHandController.IsLocalRadioInHand) return true;
+                if (VoIPPlugin.RadioBlockAdsAndFire == null || !VoIPPlugin.RadioBlockAdsAndFire.Value) return true;
+
+                var mainPlayer = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance.MainPlayer : null;
+                if (mainPlayer == null || !ReferenceEquals(__instance, mainPlayer.HandsController)) return true;
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Bloqueia ADS (mirar) enquanto o R-12 está equipado na mão esquerda (se opção F12 estiver ativa).
+        /// Target: Player.FirearmController.SetAim(bool) (Player.cs:13711 — assinatura explícita para evitar sobrecarga SetAim(int)).
+        /// Permite value == false passar sempre para nunca prender em ADS.
+        /// </summary>
+        internal class RadioBlockAimPatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                return AccessTools.Method(typeof(Player.FirearmController), nameof(Player.FirearmController.SetAim), new[] { typeof(bool) });
+            }
+
+            [PatchPrefix]
+            static bool Prefix(Player.FirearmController __instance, bool value)
+            {
+                if (!value) return true;
+                if (!Radio.WalkieTalkieHandController.IsLocalRadioInHand) return true;
+                if (VoIPPlugin.RadioBlockAdsAndFire == null || !VoIPPlugin.RadioBlockAdsAndFire.Value) return true;
+
+                var mainPlayer = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance.MainPlayer : null;
+                if (mainPlayer == null || !ReferenceEquals(__instance, mainPlayer.HandsController)) return true;
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Evita NullReferenceException em GClass2725.method_8(Item) (GClass2725.cs:128) quando
+        /// PlayerAnimator.SetUseLeftHand(true) dispara LeftHandInteractionEvents.OnTakeEvent sem
+        /// um LeftHandItem nativo atribuído — impedindo que a exceção aborte o multicast delegate
+        /// antes de chamar WalkieTalkieHandController.OnLeftHandTake.
+        /// ref: 006-walkie-talkie-radio-hideout-02-spec-tech.md §7.1 (PA-04-01, AP-03)
+        /// </summary>
+        internal class LeftHandControllerNullItemPatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                foreach (var m in typeof(GClass2725).GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                {
+                    if (m.ReturnType != typeof(void)) continue;
+                    if (string.Equals(m.Name, nameof(EFT.ItemInHandSubsystem.ILeftHandController.ToggleHand), System.StringComparison.Ordinal))
+                        continue;
+
+                    var p = m.GetParameters();
+                    if (p.Length == 1 && p[0].ParameterType == typeof(EFT.InventoryLogic.Item))
+                    {
+                        return m;
+                    }
+                }
+
+                throw new System.MissingMethodException(
+                    "Não foi possível localizar GClass2725.<method>(Item) -> void (excluindo ToggleHand).");
+            }
+
+            [PatchPrefix]
+            static bool Prefix(EFT.InventoryLogic.Item item)
+            {
+                return item != null;
             }
         }
 

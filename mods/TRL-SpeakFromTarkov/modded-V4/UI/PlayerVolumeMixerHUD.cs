@@ -160,6 +160,48 @@ namespace TRL_SpeakFromTarkov.UI
             SaveConfig();
         }
 
+        public static bool IsPlayerMuted(string profileId)
+        {
+            return !string.IsNullOrEmpty(profileId) && _mutedPlayers.Contains(profileId);
+        }
+
+        public static float GetSavedRawVolume(string profileId)
+        {
+            if (string.IsNullOrEmpty(profileId)) return 1.0f;
+            return _playerVolumes.TryGetValue(profileId, out float vol) ? vol : 1.0f;
+        }
+
+        public static Dictionary<string, string> GetSavedPlayersSnapshot()
+        {
+            var result = new Dictionary<string, string>();
+            var allIds = new HashSet<string>(_playerVolumes.Keys.Concat(_mutedPlayers).Concat(_playerNicknames.Keys));
+            foreach (var id in allIds)
+            {
+                result[id] = _playerNicknames.TryGetValue(id, out string n) && !string.IsNullOrEmpty(n) ? n : id;
+            }
+            return result;
+        }
+
+        public static void RegisterNickname(string profileId, string nickname)
+        {
+            if (!string.IsNullOrEmpty(profileId) && !string.IsNullOrEmpty(nickname))
+            {
+                _playerNicknames[profileId] = nickname;
+            }
+        }
+
+        public static void ResetAllPlayersToDefault()
+        {
+            var ids = _playerVolumes.Keys.Concat(_mutedPlayers).Distinct().ToList();
+            _playerVolumes.Clear();
+            _mutedPlayers.Clear();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                ApplyToSpeaker(ids[i]);
+            }
+            SaveConfig();
+        }
+
         private static void ApplyToSpeaker(string profileId)
         {
             if (SftNetwork.Instance != null)

@@ -17,6 +17,7 @@ Sistema VOIP proprietário para FIKA/SPT 4.0 (EFT 0.16.9). Substitui o Dissonanc
 | 05 | [Interface, HUDs e Configurações F12](./05-interface-huds-e-configuracoes.md) | InRaidVoipHUD, VoipHUD, VoiceCalibrationHUD, PlayerVolumeMixerHUD, MenuVoipHUD, catálogo de configs | 🟢 Vivo |
 | 06 | [Relatório de Auditoria Técnica (Review 01)](./relatorio-auditoria-codigo-01.md) | 1ª rodada de auditoria estática em 6 dimensões (AUD-01-01 a AUD-01-09 aplicados) | 🟢 Vivo |
 | 07 | [Relatório de Auditoria Técnica (Review 02)](./relatorio-auditoria-codigo-02.md) | 2ª rodada de auditoria pós-refatoração (AUD-02-01 a AUD-02-03) | 🟢 Vivo |
+| 08 | [Compatibilidade com Servidor Headless](./compatibilidade-headless.md) | Análise de `LogOutput_prev.log`, arquitetura Headless vs Cliente, correções de `BotVoiceBridge`, limpeza de `_profileIdToPeer` e blindagem do `Awake()` (`modded-V4/`) | 🟢 Vivo |
 
 ---
 

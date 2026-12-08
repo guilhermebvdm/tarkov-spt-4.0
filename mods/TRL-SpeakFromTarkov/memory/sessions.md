@@ -1,18 +1,128 @@
 # TRL-SpeakFromTarkov — Memória de Sessões
 
 ## Snapshot Delta
-- **Versão:** 1.6.0 (SPT 4.0 / FIKA — Auditoria Review 03 & Workspace modded-V4)
-- **Estado:** 3ª rodada de auditoria técnica estática profunda concluída em `docs/relatorio-auditoria-codigo-03.md` (18 achados identificados nos 17 arquivos C#). Criado fork dedicado `modded-V4/` preservando `modded-V3-audit` intacto como referência estável. Investigação sobre o canal LiteNetLib consolidada em `docs/investigacao-canal-litenetlib-voip.md`. Materializados no backlog os itens `010` a `015`. Item `010` (bot não ouve convidado / regressão AISoundType.gun) especificado (01-spec, 02-spec-tech, 03-review-01) e compilado localmente em `modded-V4/build-output/` (v1.6.0), mas **NÃO CONCLUÍDO** — aguarda validação in-raid do usuário para prosseguir.
-- **Pendências:** 🔴 1 · 🟡 5 (ver abaixo).
+- **Versão:** 1.12.4 (SPT 4.0 / FIKA — Item 006 Walkie-Talkie R-12 + Item 021 Painel TRL `Alt+P` + Item 022 Integração Direta SAIN + Auditoria Canais Vivo/Morto + Limpeza de Logs)
+- **Estado:** Build **`v1.12.4`** compilada em Release com **0 erros / 0 avisos** (`modded-V4/bin/Release/TRL-SpeakFromTarkov.dll`). Entregues e compilados: (1) paridade 100% do eco local de rádio com o receptor remoto (bips duplos + estalos + chiado Bandpass constante), (2) **Item 021** — painel próprio em uGUI seguindo o TRL Design System (`TrlTheme` do `TRL-Academy`/Launcher, atalho `Alt + P`, 2 abas: `MIXER DE JOGADORES` e `CALIBRADOR DE VOZ` com barra VU ao vivo, mantendo ajustes finos no F12), (3) **Item 022** — integração direta tipada e opcional com o SAIN (`SainHearingBridge`, `SoftDependency` `me.sol.sain` apontando para `mods/SAIN/builds/SAIN.dll`, zero Reflection, disparando `PlayerTalked` + `PlayAISound` com PMC 100% mudo para jogadores e liberando convidados FIKA para notificar o host), (4) correção do Canal 2 de mortos/espectadores (100% 2D sem re-ancoragem nem spatial culling pelo cadáver, mantendo vivos 3D intactos) e (5) limpeza de logs de debug/profiler no console.
+- **Pendências:** 🔴 2 · 🟡 7 (ver abaixo).
 
 ## Pendências / próximos passos conhecidos
 
+- [P-21.1] (aberta 2026-12-08) 🔴 **Validação coop final da v1.12.4** — Confirmar com 2 jogadores em raid: (1) bots do SAIN ouvindo e investigando tanto Host quanto Convidado com `BotVoiceDebugVolume = 0`, (2) Canal 2 de mortos 100% em 2D sem afetar vivos em 3D e espectador ouvindo vivos longe do cadáver, (3) animação 3ª pessoa do R-12 no `ObservedPlayer`, (4) painel `Alt + P` (Mixer + Calibrador de Voz).
+- [P-20.2] (aberta 2026-12-08) 🟡 **Item 020 (`020-radio-item-comum-risco`)** — Estudo em aberto para transformar o R-12 em item comum perdível na morte (Rig, Bolsos e Cinto Tático / Packing Strap, bloqueado no Secure Container/Mochila).
+- [P-19.2] (aberta 2026-12-07) 🟡 **Fase 2 do Item 006 (Rádio no Menu via WebSocket + Intelligence Center + Canais/Interferências)** — Implementar endpoint WebSocket binário (`/sft/voice-ws`) no `TRL-SpeakFromTarkov.Server` para voz no Menu sem abrir portas extras, vincular desbloqueio à construção do **Intelligence Center** no Hideout, expandir Canal `3` para canais selecionáveis (`CH 01`–`CH 16`) e adicionar interferências aleatórias.
 - [P-17.1] (aberta 2026-09-09) 🔴 **Validação em raid real do Item 010 (bot não ouve convidado / AISoundType)** — O código foi preparado e compilado localmente em `modded-V4/`, mas a causa e o comportamento precisam de teste in-game real pelo usuário antes de ir para `/code-mod` ou marcar como concluído.
 - [P-17.2] (aberta 2026-09-09) 🟡 **Item 011 (Threading e Oclusão de Voz)** — Corrigir acesso a `Camera.main`/`GameWorld` na audio thread (`AUD-03-02`), composição de `LayerMask` sem shift (`AUD-03-03`) e race condition em `VoipProcessor` (`AUD-03-04`).
 - [P-17.3] (aberta 2026-09-09) 🟡 **Item 012 (GC Pressure em Telas de VOIP)** — Eliminar alocações repetitivas de `GUIStyle`/`List` nas telas de HUD e I/O síncrono em disco no drag de volume (`AUD-03-06`, `AUD-03-07`).
 - [P-17.4] (aberta 2026-09-09) 🟡 **Item 013 (Limpeza de Código Morto e Polimento)** — Aplicar os 10 achados de baixa severidade/código morto (`AUD-03-09` a `AUD-03-18`).
 - [P-17.5] (aberta 2026-09-09) 🟡 **Item 014 (Spatial Culling Host-Side)** — Filtrar retransmissão de voz por distância no host (`SendDataToPeer`) para economizar uplink, conforme `docs/investigacao-canal-litenetlib-voip.md`.
 - [P-17.6] (aberta 2026-09-09) 🟡 **Item 015 (Ambiente Acústico e Reverb por Distância)** — Avaliar reverb nativo e revisar curvas de atenuação de áudio 3D.
+
+---
+
+## 2026-12-08 03:32 (GMT-3) — Sessão 21: Item 021 (Painel TRL `Alt+P`), Item 022 (Integração Direta SAIN + Convidados FIKA), Auditoria Canais Vivo/Morto e Limpeza de Logs (`v1.10.4` → `v1.12.4`)
+
+**Tema central:** Paridade total do eco local de rádio, criação do painel unificado TRL (`Alt + P`) seguindo o `TRL-Academy` / Launcher, auditoria e correção da audição de bots (SAIN direto sem Reflection + convidados FIKA + PMC mudo), auditoria de isolamento dos canais Vivo/Morto (2D sem ancoragem) e limpeza de logs de debug.
+
+**Decisões-chave & Entregas:**
+- **Paridade 100% do Eco Local de Rádio (`v1.10.4` / `v1.11.0`, `VoipController.cs`):**
+  - Liberado `echoSpeaker.SetRadioCarrierMixEnabled(true)` e `SetRemoteRadioKeyed(true)` + `PlayOpen()` na abertura e `PlayClose()` no encerramento (`0,35s` após o último pacote) no `DelayEcho`, espelhando no teste solo exatamente o que outro jogador escuta em coop (estalo inicial + bip duplo + chiado Bandpass constante + voz com DSP + bip duplo e squelch tail final).
+- **Item 021 — Painel TRL Unificado `Alt + P` (`v1.11.0` → `v1.12.0`, `UI/TrlTheme.cs`, `UI/SftSettingsModalView.cs`, `UI/PlayerVolumeMixerHUD.cs`):**
+  - Criado `TrlTheme.cs` mapeado 1:1 do `TRL-Academy/client/UI/TrlTheme.cs` e `Launcher4.0-v2` (grafite neutro, accent Tan, cantos retos R2, 1 `TrlLaserDivider` vermelho).
+  - Criado `SftSettingsModalView.cs` em uGUI (`ScreenSpaceOverlay`, `1920×1080 ScaleWithScreenSize`, `860×620`, abas fixas de `40px` com `flexibleHeight = 0f`, Scrollbar vertical TRL `AutoHide`, bloqueio de input do jogo em raid).
+  - Atalho consolidado em **`Alt + P`** (removido atalho separado `PlayerMixerKey`); painel focado exclusivamente em **2 abas**: **`MIXER DE JOGADORES`** (jogadores em raid + histórico salvo, slider `0%–200%`, mute, resetar todos) e **`CALIBRADOR DE VOZ`** (assistente P10/P95 de 3 etapas com barra VU ao vivo e salvamento no `.cfg`). Ajustes finos e atalhos permanecem no F12.
+- **Item 022 — Auditoria & Integração Direta Opcional com SAIN (`v1.12.1` → `v1.12.3`, `Audio/SainHearingBridge.cs`, `Audio/BotVoiceBridge.cs`, `Core/VoipController.cs`):**
+  - Auditoria provou 2 bloqueios críticos: (1) SAIN substitui `BotHearingSensor` vanilla e ignora `BotEventHandler.PlaySound`; (2) `VoipController.Update()` exigia `Singleton<IBotGame>.Instantiated`, bloqueando convidados FIKA (`IsClient == true`) de enviarem `SftBotVoicePowerPacket` ao host.
+  - Substituída a primeira versão em Reflection por **integração direta tipada opcional** (`[BepInDependency("me.sol.sain", SoftDependency)]` + `<Reference Include="SAIN">` apontando para `mods/SAIN/builds/SAIN.dll`, `Private=false`, classe isolada `SainHearingBridge` com `NoInlining` checada via `Chainloader.PluginInfos.ContainsKey("me.sol.sain")`). Sem SAIN instalado, o JIT nem carrega `SAIN.dll` e cai automaticamente no fallback vanilla.
+  - `SainHearingBridge` invoca `botHearing.PlayerTalked(trigger, mask, player)` + `botHearing.PlayAISound(profileId, Conversation, soundPos, range, 1f)` diretamente sem chamar `player.Say`, permitindo `BotVoiceDebugVolume = 0` (PMC 100% mudo para jogadores) enquanto os bots do SAIN ouvem, respondem e investigam normalmente tanto Host quanto Convidados.
+- **Auditoria de Canais Vivo vs Morto (`v1.12.3`, `RemoteSpeaker.cs`, `SftNetwork.cs`):**
+  - Confirmado isolamento: vivos não ouvem mortos; mortos falam entre si no Canal 2 e não falam com vivos.
+  - Corrigidos 2 bugs sutis: `RemoteSpeaker.Update` não tenta mais re-ancorar quando `isEmergency2DMode == true` (Canal 2 de mortos e Canal 3 de rádio ficam 100% 2D sem ancorar a cadáveres/bonecos; vivos no Canal 0 continuam 3D normalmente) e spatial culling do Canal 0 passou a rodar apenas quando `isLocalAlive == true` (espectador morto ouve vivos longe do próprio cadáver).
+- **Limpeza de Logs (`v1.12.4`):**
+  - Removidos logs de debug/teste (`[SFT-DEBUG]`, `[SFT-PROFILER]`, `[SFT-CURVE]`, `[SFT-BOT]`, `[SFT-BOT-SAIN]`, `[SFT-WIZARD]`, `LogBindings`, logs de cena), mantendo apenas boot limpo e `LogError`/`LogWarning` de falhas reais.
+
+**Cross-refs:**
+- Backlog 021: `mods/TRL-SpeakFromTarkov/backlog/021-painel-configuracoes-trl-theme/` (spec, spec-tech, review, code-review, as-built).
+- Backlog 022: `mods/TRL-SpeakFromTarkov/backlog/022-auditoria-bot-nao-ouve-voz-jogador/` (diagnóstico/spec, spec-tech, review, code-review, as-built).
+- Build local isolada: `mods/TRL-SpeakFromTarkov/modded-V4/bin/Release/TRL-SpeakFromTarkov.dll` (`v1.12.4`, 0 erros / 0 avisos).
+
+---
+
+## 2026-12-08 01:05 (GMT-3) — Sessão 20: Item 006 — Polimento Completo do Walkie-Talkie R-12 (`v1.8.1` → `v1.10.3`), Sync 3P FIKA e Backlog 020
+
+**Tema central:** Ciclo intensivo de testes in-raid e refinamento completo da Fase 1 do Walkie-Talkie R-12 no cliente `modded-V4/` (`v1.8.1` até `v1.10.3`): visual/ícone, animação e IK orgânico da mão esquerda + 5 dedos, síntese de áudio PX/estática Bandpass, fluxo tático de controles, bloqueio de ADS/disparo, sincronização 3ª pessoa via FIKA e abertura do Item 020 no backlog.
+
+**Decisões-chave & Entregas:**
+- **Visual & PreviewPivot (`WalkieTalkieVisualPatch.cs`, `GameSessionPatcher.cs`):** Corrigido `AmbiguousMatchException` em `PoolManagerClass.CreateItem` migrando para `PoolManagerClass.<method>(ResourceKey, PoolsCategory) -> GameObject` (`PoolManagerClass.cs:866`); injetado `PreviewPivot` com `Icon.rotation = Quaternion.Euler(0, 195, 15)` e centralização via `WeaponPreview.GetBounds`; todos os patches isolados via `TryEnablePatch(...)`.
+- **Animação da mão esquerda & IK orgânico (`WalkieTalkieHandController.cs`, `GameSessionPatcher.cs`):**
+  - Migrado para `PlayerAnimator.SetUseLeftHand(bool)` + `LeftHandInteractionEvents` (`OnTakeEvent`/`OnRemoveEvent`) + `LeftHandControllerNullItemPatch` (evitando NRE em `GClass2725.<method>(Item)` quando `Item_0 == null`).
+  - Implementado 2-Bone Analytical IK (`LUpperarm → LForearm1 → LeftPalm`) no Postfix de `Player.VisualPass()`, rotação aditiva de pulso, controle individual X/Y/Z dos 5 dedos, transição imediata por `CrossFade` de 150ms ao soltar cedo, e substituição de `MoveTowards` por `Mathf.SmoothDamp` (inércia humana separada para braço/pulso vs dedo indicador + slider `TX Transition Smoothness (s)`).
+  - Defaults calibrados importados de `trl.speakfromtarkov.cfg` + deltas de TX ao segurar PTT (`Arm Offset X +0.05 / Y -0.05 / Z +0.05`, `Wrist Rot X/Y/Z`, `Index Curl Z -5.00°`).
+  - Som nativo do jogo base `EUISoundType.BackpackClose` (`InventoryScreen.cs:136`) tocado ao sacar e ao guardar o R-12.
+- **Áudio PX, DSP de voz e estática de portadora (`RadioSquelchPlayer.cs`, `RemoteSpeaker.cs`, `SftNetwork.cs`):**
+  - `RadioSquelchPlayer` reescrito sobre `OnAudioFilterRead` (bips duplos PX ~1050Hz, clique mecânico de power ON/OFF, chiado Bandpass com Low Cut / High Cut / Volume no F12 e sidechain ducking).
+  - `RemoteSpeaker` atualizado com cadeia DSP padrão de indústria (Bandpass `380Hz–2.8kHz` → Compressor `5:1` → Peaking Biquad `1.35kHz` → Lo-Fi Decimation + Overdrive/Clipping → granulação RF) + **chiado Bandpass mixado diretamente na saída do Canal 3** para outros jogadores.
+  - Corrigido bug de silêncio puro (Opus DTX de 1–2 bytes descartado em `EnqueuePacket`): `EnqueuePacket` agora aceita 1–2 bytes no Canal 3 e `SetRemoteRadioKeyed(true/false)` mantém a estática ativa no receptor mesmo quando o transmissor segura o botão mudo.
+- **Fluxo tático de controles & Bloqueio de ADS/Disparo (`VoipController.cs`, `GameSessionPatcher.cs`, `VOIPPlugin.cs`):**
+  - `CapsLock`: toque rápido (`< 0.25s`) puxa/guarda o rádio; segurar (`>= 0.25s`) **só transmite se o rádio já estiver equipado na mão** (se guardado, nada acontece).
+  - `Ctrl + CapsLock`: liga/desliga o rádio com meia-animação (`0.28s`) + clique mecânico no cancelamento, bloqueando TX e RX no Canal 3 quando desligado.
+  - `Ctrl + M`: estado de `Microphone Muted` persistido no F12 entre raids/reinícios.
+  - **Sprint auto-stow (`v1.10.2`):** iniciar corrida com o rádio na mão guarda o rádio automaticamente (encerra TX, toca `BackpackClose`, não re-saca ao parar de correr).
+  - **Bloqueio de ADS e Disparo (`v1.10.0`):** opção F12 `Block ADS & Fire While Holding Radio` (default `true`) via `RadioBlockFirePatch` (`FirearmController.SetTriggerPressed(bool)`, `Player.cs:13668`) e `RadioBlockAimPatch` (`FirearmController.SetAim(bool)`, `Player.cs:13711`).
+- **Sincronização 3ª Pessoa via FIKA (`SftRadioStatePacket.cs`, `ObservedRadioHandController.cs`, `SftNetwork.cs`, `GameSessionPatcher.cs`):**
+  - Seguindo o padrão de `TRL-StancesAndMobility/modded/Networking/FikaSyncManager.cs` e `ObservedPlayer.cs:1962-1979`, criado pacote `SftRadioStatePacket` (`0=Stowed`, `1=Raised`, `2=Transmitting`) + controlador por `ObservedPlayer` que aciona `SetUseLeftHand(bool)`, exibe o R-12 3D na mão esquerda e leva o rádio ao rosto via 2-Bone IK + `SmoothDamp` no Postfix de `ObservedPlayer.ObservedVisualPass`.
+- **Novo Item de Backlog (`020-radio-item-comum-risco`):** Formalizado estudo (sem alterar código) para converter o R-12 em item comum perdível na morte (porte em Rig, Bolso e Cinto Tático / Packing Strap, bloqueado em Secure Container/Mochila).
+
+**Cross-refs:**
+- As-Built atualizado: `mods/TRL-SpeakFromTarkov/backlog/006-walkie-talkie-radio-hideout/006-walkie-talkie-radio-hideout-05-asbuild.md` (`v1.10.3`).
+- Novo backlog: `mods/TRL-SpeakFromTarkov/backlog/020-radio-item-comum-risco/020-radio-item-comum-risco-01-spec.md`.
+- Build local isolada: `mods/TRL-SpeakFromTarkov/modded-V4/bin/Release/TRL-SpeakFromTarkov.dll` (`v1.10.3`, 0 erros / 0 avisos).
+
+---
+
+## 2026-12-07 05:17 (GMT-3) — Sessão 19: Item 006 — Walkie-Talkie R-12 Fase 1 (Asset 3D, Bundle Unity, Server C# e Cliente v1.8.0)
+
+**Tema central:** Otimização do modelo 3D do Walkie-Talkie R-12 no Blender (via Blender MCP), empacotamento em AssetBundle na Unity 2022.3.43f1 Built-in (via Unity MCP), registro do item customizado no `TRL-SpeakFromTarkov.Server` e implementação completa da Fase 1 no cliente (`modded-V4`, v1.8.0), seguida de rodada de correções pós-teste 1.
+
+**Decisões-chave:**
+- **Escopo dividido em 2 Fases (`backlog/006-walkie-talkie-radio-hideout/006-walkie-talkie-radio-hideout-01-spec.md`):**
+  - **Fase 1 (concluída para teste):** Rádio in-raid com frequência fixa (`Channel = 3`), alcance no mapa inteiro (sem culling de distância), equipado no **Special Slot**, levantando na mão esquerda ao segurar PTT (`CapsLock`), dupla transmissão (Canal 3 2D rádio + Canal 0 3D proximidade/bots), DSP de voz de rádio e Roger Beep de abertura/fechamento.
+  - **Fase 2 (planejada):** Comunicação no Menu via WebSocket binário no próprio servidor SPT (`/sft/voice-ws`, zero portas extras), trava de progressão pelo **Intelligence Center** no Hideout, múltiplos canais selecionáveis (`CH 01`–`CH 16`) e interferências aleatórias.
+- **Asset 3D & Bundle (`assets/models/R12_WalkieTalkie/` e `assets/bundles/item_r12_walkie_talkie.bundle`):**
+  - Malha Meshy AI reduzida de **1.857.478 tris** (1,90m) para **4.499 tris (LOD0)**, **1.199 tris (LOD1)** e **252 tris (Collider convexo)** na escala real de **22 cm** (`0.074 × 0.048 × 0.220 m`), com Bake Cycles (`Selected to Active`) para texturas **1024×1024** no padrão Unity (`Albedo`, `Normal`, `MetallicSmoothness`).
+  - Compilado em `D:\Unity\TRL-SpeakFromTarkov` (Unity `2022.3.43f1` Built-in Render Pipeline, shader `Standard`, compressão LZ4 `ChunkBasedCompression`, `2,9 MB`).
+- **Servidor C# (`Server/TRL-SpeakFromTarkov.Server/`, v1.8.0):**
+  - `IsBundleMod = true` em [Plugin.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/Server/TRL-SpeakFromTarkov.Server/Plugin.cs), `bundles.json` com chave flat `"item_r12_walkie_talkie.bundle"` direto dentro de `bundles/`.
+  - Criado [WalkieTalkieItemService.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/Server/TRL-SpeakFromTarkov.Server/Services/WalkieTalkieItemService.cs): registra `R-12 Rugged Field Radio` (`TPL: 69a1f0000000000000000012`), clonado de `Signal Jammer` (`5ac78a9b86f7741cca0bbd8d`, 1×2), habilitado em todos os `SpecialSlots` e disponível no **Mechanic LL1** por **15.000 RUB**.
+- **Cliente (`modded-V4/`, v1.8.0):**
+  - [RadioEquipmentManager.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Radio/RadioEquipmentManager.cs): checagem cacheada/thread-safe do R-12 nos `SpecialSlots` (com toggle opcional `Allow in Pockets / Rig` no F12).
+  - [WalkieTalkieHandController.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Radio/WalkieTalkieHandController.cs): acopla o prefab 3D na `PlayerBones.LeftPalm` e aciona a animação nativa da mão esquerda (`SetCompassState` + fallback direto em `CompassState.Value` e `ObjectInHandsAnimator.ShowCompass`), com sliders de calibração ao vivo no F12 (`Keep Radio Raised (Calibrate)`, `Hand Pos/Rot/Scale`).
+  - [WalkieTalkieVisualPatch.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Radio/WalkieTalkieVisualPatch.cs): Harmony Postfix em `PoolManagerClass.CreateItem` que injeta `PreviewPivot` (corrigindo o `NullReferenceException` em `RenderModel` que travava o ícone 2D) e gira os filhos 180° em Y (corrigindo o rádio de costas no Inspecionar).
+  - [RemoteSpeaker.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Audio/RemoteSpeaker.cs): perfil DSP de rádio zero-alloc com Bandpass 2-estágios (~450Hz–2.5kHz) + saturação assimétrica + granulação modulada **apenas pela amplitude da voz** (zero chiado constante de fundo nas pausas; slider `Radio Voice Distortion` no F12).
+  - [RadioSquelchPlayer.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Radio/RadioSquelchPlayer.cs): bips procedurais distintos de abertura (ascendente `1320→1760Hz`) e fechamento / Roger Beep (descendente `1180→820Hz`), reproduzidos tanto localmente quanto para aliados recebendo no Canal 3.
+  - [VoipController.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Core/VoipController.cs) & [SftNetwork.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Network/SftNetwork.cs): dupla transmissão (Canal 3 2D + Canal 0 3D), suporte a `Local Echo Loopback` com perfil de rádio para teste solo, chave `"{profileId}_radio"` evitando colisão de buffer, e reset forçado ao morrer/sair da raid.
+- **Compilação:** Server (`TRL-SpeakFromTarkov.Server.dll`) e Client (`TRL-SpeakFromTarkov.dll`) compilados em Release com **0 erros e 0 avisos**.
+
+**Cross-refs:**
+- Spec atualizada: `mods/TRL-SpeakFromTarkov/backlog/006-walkie-talkie-radio-hideout/006-walkie-talkie-radio-hideout-01-spec.md`.
+- Projeto Unity: `D:\Unity\TRL-SpeakFromTarkov` (2022.3.43f1 Built-in).
+- Assets: `mods/TRL-SpeakFromTarkov/assets/models/R12_WalkieTalkie/` e `mods/TRL-SpeakFromTarkov/assets/bundles/item_r12_walkie_talkie.bundle`.
+
+---
+
+## 2026-11-29 02:42 (GMT-3) — Sessão 18: Auditoria e Adequação para Servidor Headless (`modded-V4/`, v1.7.0)
+
+**Tema central:** Investigação de compatibilidade do `TRL-SpeakFromTarkov` (`modded-V4`) com servidores FIKA Headless a partir de `LogOutput_prev.log`, confirmação de ausência de renderização gráfica no Headless e correção de 3 falhas/avisos específicos do modo Headless.
+
+**Decisões-chave:**
+- **Zero renderização gráfica confirmada:** Verificado que o mod não usa `Graphics.Blit`, `RenderTexture`, `Shader` ou `Material` e não instancia nenhum HUD ou `RemoteSpeaker` quando `FikaBackendUtils.IsHeadless == true`. Os erros de `Graphics.Blit` e `RenderTexture` do log pertencem ao Unity/EFT/outros mods em `-nographics`.
+- **`BotVoiceBridge` ativado no Headless ([VoipController.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Core/VoipController.cs)):** Movida a criação de `BotVoiceBridge` para antes do `if (isHeadless) return;`, corrigindo o bug silencioso em que `SftNetwork.OnReceiveBotVoicePower()` encontrava `botVoiceBridge == null` no host Headless (quebrando a reatividade dos bots à voz e Double F1).
+- **Limpeza de `_profileIdToPeer` entre raids no Headless ([VoipController.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/Core/VoipController.cs)):** Ajustado `SetGameStateChannel(false)` para chamar `network.StopSession()` também quando `FikaBackendUtils.IsHeadless`, garantindo que `NetPeer` antigos não fiquem retidos no dicionário entre raids.
+- **Blindagem do `Awake()` no Headless ([VOIPPlugin.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/VOIPPlugin.cs) e [GameSessionPatcher.cs](file:///D:/Projetos/GITHUB%20TARKOV/tarkov-spt-4.0/mods/TRL-SpeakFromTarkov/modded-V4/GameSessionPatcher.cs)):** Pulados `LoadLibrary(rnnoise.dll)`, `RequestUserAuthorization(Microphone)`, `Microphone.devices`, `SceneManager.sceneLoaded` e patches de UI/jogador local (`BoundSlotViewRefreshSelectViewPatch`, `QuickMumbleBotNotifyPatch`, `PlayerOnDeadPatch`) no Headless. Acesso à config `Allow VOIP` do FIKA alterado para `TryGetEntry<bool>` para eliminar o warning de `KeyNotFoundException`.
+- **Build & Documentação:** Compilação Release concluída com 0 erros e 0 avisos em `modded-V4/build-output/TRL-SpeakFromTarkov.dll`. Documentação consolidada em `docs/compatibilidade-headless.md` e indexada em `docs/README.md`.
+
+**Cross-refs:**
+- Documentação: `mods/TRL-SpeakFromTarkov/docs/compatibilidade-headless.md`.
+- Workspace: `mods/TRL-SpeakFromTarkov/modded-V4/`.
 
 ---
 

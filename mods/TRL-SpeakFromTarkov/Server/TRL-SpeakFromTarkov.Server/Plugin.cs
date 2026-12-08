@@ -9,9 +9,9 @@ namespace TRL_SpeakFromTarkov.Server
         public override string Name { get; init; } = "TRL-SpeakFromTarkov.Server";
         public override string Author { get; init; } = "TRL Team";
         public override string ModGuid { get; init; } = "com.trl.speakfromtarkov.server";
-        public override SemanticVersioning.Version Version { get; init; } = new(1, 6, 0);
+        public override SemanticVersioning.Version Version { get; init; } = new(1, 8, 0);
         public override SemanticVersioning.Range SptVersion { get; init; } = new(">=4.0.0");
-        public override bool? IsBundleMod { get; init; } = false;
+        public override bool? IsBundleMod { get; init; } = true;
         public override System.Collections.Generic.List<string>? Contributors { get; init; } = [];
         public override System.Collections.Generic.List<string>? Incompatibilities { get; init; } = [];
         public override System.Collections.Generic.Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = [];
