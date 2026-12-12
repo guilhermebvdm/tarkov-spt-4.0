@@ -514,8 +514,8 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 ## 8. Checklist de implementação
 
 **A — Lente**
-- [ ] A1. Criar `mods/BodyCamera/unity-shader-project/`: projeto Unity 2022.3.43f1, `BuildBodyCamBundle.cs` (menu "BodyCam → Build Lens Bundle", saída em `mods/BodyCamera/builds/shaders/`), `.gitignore` de `Library/Temp/Logs`, `LEIA-ME.md` no molde do ICM.
-- [ ] A2. Escrever `BodyCamLensOnePass.shader` com as etapas do §5.8. Verificar: o bundle é gerado sem erro vermelho no Console.
+- [x] A1. Criar `mods/BodyCamera/unity-shader-project/`: projeto Unity 2022.3.43f1, `BuildBodyCamBundle.cs` (menu "BodyCam → Build Lens Bundle", saída em `mods/BodyCamera/builds/shaders/`), `.gitignore` de `Library/Temp/Logs`, `LEIA-ME.md` no molde do ICM.
+- [x] A2. Escrever `BodyCamLensOnePass.shader` com as etapas do §5.8. Verificar: o bundle é gerado sem erro vermelho no Console. **Feito em 2026-12-12:** bundle gerado pela linha de comando da Unity 2022.3.43f1 (`BuildBatch`), sem erro, `bodycam_lens.bundle` com 19.028 bytes. Contrato de parâmetros do shader igual ao §5.7; o C# que preenche os parâmetros fica para o A4.
 - [ ] A3. `BodyCamLensBundle.cs`: carga, `Unload(false)`, `isSupported`, aviso no log. Verificar: sem o arquivo, o log mostra o aviso e a lente fica desligada.
 - [ ] A4. `BodyCamLens.cs`: rampa da vinheta só de `x[0]` a `x[n−1]` com o trecho final até 3,0 no shader, sujeira RGBA, as duas texturas lineares, `_blurTaps`, `_OverlayOn`/`_MenuOn`, `DrawOnePass`; remover os desenhos GL; `ReleaseTextures()`. Verificar: compila; capturas lado a lado antes e depois (spec funcional), olhando em especial a borda colorida da vinheta, a cor da sujeira e um quadro sem sobreposição.
 
@@ -577,4 +577,5 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 | Data | Evento |
 |---|---|
 | 2026-12-11 | Spec técnica criada via `/create-technical-spec` |
+| 2026-12-12 | A1 e A2 feitos: projeto Unity e shader `BodyCam/LensOnePass`; bundle gerado |
 | 2026-12-12 | Aplicados os 13 pontos da [review técnica 01](002-correcao-auditoria-01-03-spec-tech-review-01.md) (PA-01-01 a PA-01-13): sem patch em `BaseLocalGame.Stop`; número da instância no lugar do `GameWorld`; marca de origem em `ShowAmmoDetails`; rampa da vinheta só na faixa colorida; `_OverlayOn`/`_MenuOn`; opção no F8; medição da lente; tipo exato do colisor; `__instance.Player`; fala ocupada documentada; erro forçado e restauração final no Prefix; texturas lineares |
