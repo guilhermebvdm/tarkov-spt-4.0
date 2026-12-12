@@ -1,0 +1,11 @@
+{
+  "name": "BodyCamera",
+  "upstream_url": "https://github.com/RedSparrow1337/BodyCamera.git",
+  "upstream_sha": "246ba4e1414dd8f91edfde0dc30c3d09dbbfa8dd",
+  "upstream_branch": "main",
+  "forge_url": "",
+  "license": "MIT",
+  "version_base": "1.1.0",
+  "spt_version": "4.0.13 (port do 4.1.6; só conversão de nomes)",
+  "created_at": "2026-12-12T01:30:08Z"
+}

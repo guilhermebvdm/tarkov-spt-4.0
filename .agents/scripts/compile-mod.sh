@@ -300,6 +300,7 @@ resolve_references() {
     "UnityEngine.UI.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.UI.dll"
     "UnityEngine.UIModule.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.UIModule.dll"
     "UnityEngine.TextRenderingModule.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.TextRenderingModule.dll"
+    "UnityEngine.ScreenCaptureModule.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.ScreenCaptureModule.dll"
     "UnityEngine.ImageConversionModule.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.ImageConversionModule.dll"
     "UnityEngine.IMGUIModule.dll|$spt/EscapeFromTarkov_Data/Managed/UnityEngine.IMGUIModule.dll"
     "Fika.Core.dll|$spt/BepInEx/plugins/Fika/Fika.Core.dll"
