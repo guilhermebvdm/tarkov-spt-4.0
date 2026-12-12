@@ -18,25 +18,27 @@
 
 ## Resumo
 
-> 🔴 Bloqueadores: 1 · 🟡 Importantes: 6 · 🟢 Menores: 6 · ✅ Resolvidos: 0 · Total: 13
+> 🔴 Bloqueadores: 0 · 🟡 Importantes: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 13 · Total: 13
+>
+> Todos os 13 pontos aceitos pelo usuário em 2026-12-12 e aplicados na spec técnica. Pronto para `/code-mod`.
 
 ## Índice
 
 | ID | Categoria | Impacto | Título | Status |
 |---|---|---|---|---|
-| PA-01-01 | C — Erro de lógica | 🔴 | Limpeza no `BaseLocalGame.Stop` reabre o vazamento que deveria fechar | Pendente |
-| PA-01-02 | C — Erro de lógica | 🟡 | `_endedWorld` guarda o `GameWorld` da raid anterior até a próxima | Pendente |
-| PA-01-03 | C — Erro de lógica | 🟡 | Filtro `details != null` não esconde o painel com carregador vazio | Pendente |
-| PA-01-04 | C — Erro de lógica | 🟡 | Rampa da vinheta de 0 a 3 perde a borda colorida | Pendente |
-| PA-01-05 | C — Erro de lógica | 🟡 | `Texture2D.blackTexture` pode escurecer a tela inteira | Pendente |
-| PA-01-06 | A — Gap | 🟡 | `Force Camera Error` não aparece no F8 sem entrada em `BodyCamMenuText.cs` | Pendente |
-| PA-01-07 | A — Gap | 🟡 | Falta o instrumento para medir o custo da lente | Pendente |
-| PA-01-08 | C — Erro de lógica | 🟢 | `is BodyPartCollider` difere do critério do jogo para placa de blindagem | Pendente |
-| PA-01-09 | A — Gap | 🟢 | O TODO do `PlayerCameraController` já tem resposta | Pendente |
-| PA-01-10 | B — Edge case | 🟢 | Respiração silenciada ainda ocupa a fala do personagem | Pendente |
-| PA-01-11 | C — Erro de lógica | 🟢 | Erro forçado antes da restauração faz a câmera derivar | Pendente |
-| PA-01-12 | C — Erro de lógica | 🟢 | Restauração final no Postfix devolve a posição do quadro anterior | Pendente |
-| PA-01-13 | A — Gap | 🟢 | Espaço de cor da rampa e da sujeira não definido | Pendente |
+| PA-01-01 | C — Erro de lógica | 🔴 | Limpeza no `BaseLocalGame.Stop` reabre o vazamento que deveria fechar | ✅ Resolvido |
+| PA-01-02 | C — Erro de lógica | 🟡 | `_endedWorld` guarda o `GameWorld` da raid anterior até a próxima | ✅ Resolvido |
+| PA-01-03 | C — Erro de lógica | 🟡 | Filtro `details != null` não esconde o painel com carregador vazio | ✅ Resolvido |
+| PA-01-04 | C — Erro de lógica | 🟡 | Rampa da vinheta de 0 a 3 perde a borda colorida | ✅ Resolvido |
+| PA-01-05 | C — Erro de lógica | 🟡 | `Texture2D.blackTexture` pode escurecer a tela inteira | ✅ Resolvido |
+| PA-01-06 | A — Gap | 🟡 | `Force Camera Error` não aparece no F8 sem entrada em `BodyCamMenuText.cs` | ✅ Resolvido |
+| PA-01-07 | A — Gap | 🟡 | Falta o instrumento para medir o custo da lente | ✅ Resolvido |
+| PA-01-08 | C — Erro de lógica | 🟢 | `is BodyPartCollider` difere do critério do jogo para placa de blindagem | ✅ Resolvido |
+| PA-01-09 | A — Gap | 🟢 | O TODO do `PlayerCameraController` já tem resposta | ✅ Resolvido |
+| PA-01-10 | B — Edge case | 🟢 | Respiração silenciada ainda ocupa a fala do personagem | ✅ Resolvido |
+| PA-01-11 | C — Erro de lógica | 🟢 | Erro forçado antes da restauração faz a câmera derivar | ✅ Resolvido |
+| PA-01-12 | C — Erro de lógica | 🟢 | Restauração final no Postfix devolve a posição do quadro anterior | ✅ Resolvido |
+| PA-01-13 | A — Gap | 🟢 | Espaço de cor da rampa e da sujeira não definido | ✅ Resolvido |
 
 ## Categorias
 
@@ -78,8 +80,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §1 (C), §2, §5.1, §6, §8 (C1) e §9 (check 1): sem patch em `BaseLocalGame.Stop`; limpeza inteira em `GameWorld.OnDestroy` e na transição de `InRaid`.
 
 ---
 
@@ -95,8 +101,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.1 e §9 (check 5): `_loggedWorldId` (número da instância) no lugar da referência ao `GameWorld`.
 
 ---
 
@@ -118,8 +128,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §1 (B), §2, §4, §5.5b, §6 e §8 (B5): `BodyCamAmmoCheckMarkPatch` em `EftBattleUIScreen.GClass3865.ShowAmmoDetails` liga `FromAmmoCheck`.
 
 ---
 
@@ -138,8 +152,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.7 (`_VigRange`) e §5.8 (linha Vinheta): rampa só de `x[0]` a `x[n−1]`, trecho final até 3,0 no shader.
 
 ---
 
@@ -155,8 +173,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.7 e §5.8: `_OverlayOn` (em `_OverlayParams.z`) e `_MenuOn`.
 
 ---
 
@@ -175,8 +197,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §3, §4 e §8 (D4): `ConfigMigration.Bind` e entrada em `BodyCamMenuText.cs:71`.
 
 ---
 
@@ -197,8 +223,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §4, §5.7 e §8 (G4): linha a cada 30 s com Debug Logging; contador externo para a medida "antes".
 
 ---
 
@@ -214,8 +244,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.4 e §8 (B2): `GetType() == typeof(BodyPartCollider)`.
 
 ---
 
@@ -231,8 +265,12 @@ Há um efeito extra: `BaseLocalGame<T>` é genérico e `HideoutGame : BaseLocalG
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.2: `__instance.Player` com `// ref: EFT.CameraControl/PlayerCameraController.cs:73`; TODO removido.
 
 ---
 
@@ -252,8 +290,12 @@ Esse é o comportamento do jogo sem mod, mas muda em relação ao 1.1.0 com o Bo
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.4 (nota), §7 e §8 (B4): mudança registrada e teste do comando de voz.
 
 ---
 
@@ -269,8 +311,12 @@ Esse é o comportamento do jogo sem mod, mas muda em relação ao 1.1.0 com o Bo
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.2 e §8 (B1): `throw` depois da restauração.
 
 ---
 
@@ -286,8 +332,12 @@ Esse é o comportamento do jogo sem mod, mas muda em relação ao 1.1.0 com o Bo
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.2, §6 e §8 (B1, F3): restauração final no Prefix; Postfix não mexe na câmera na transição.
 
 ---
 
@@ -303,8 +353,12 @@ Esse é o comportamento do jogo sem mod, mas muda em relação ao 1.1.0 com o Bo
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Status:** ✅ Resolvido em 2026-12-12.
+
+**Resolução:** aplicado na spec técnica — §5.7, §7 e §8 (A4): texturas com `linear: true`; comparação visual da vinheta e da sujeira no A4.
 
 ---
 
@@ -323,3 +377,5 @@ Esse é o comportamento do jogo sem mod, mas muda em relação ao 1.1.0 com o Bo
 | 9 | Alvo no dump (AP-09) | ✅ todas as linhas do §2 batem |
 | 10 | Skill EFT (AP-10) | N/A aceito |
 | 11 | Pacote FIKA (AP-11) | N/A aceito: usa o `PhrasePacket` do FIKA |
+
+> **2026-12-12, após aplicar os 13 pontos:** os checks 1, 5 e 6 passam a ✅ na spec técnica (PA-01-01, PA-01-02 e PA-01-06 resolvidos).
