@@ -146,7 +146,9 @@ namespace BodyCamera
             if (_holdInput && !Open && (!Input.anyKey || Time.unscaledTime > _holdUntil))
                 _holdInput = false;
 
-            if (!Plugin.InRaid)
+            // ref: CR-01-01 — also close when the local player is dead: the dead player stays MainPlayer until
+            // the raid world is destroyed, and an open menu keeps blocking the spectator camera's input.
+            if (!Plugin.InRaid || !LocalPlayerAlive())
             {
                 if (Open)
                     ForceClose();
@@ -210,6 +212,12 @@ namespace BodyCamera
 
             SetEventSystem(false);
             KeepCursor();
+        }
+
+        private static bool LocalPlayerAlive()
+        {
+            var main = Comfort.Common.Singleton<EFT.GameWorld>.Instance?.MainPlayer;
+            return main != null && main.HealthController != null && main.HealthController.IsAlive;
         }
 
         internal static void ForceClose()

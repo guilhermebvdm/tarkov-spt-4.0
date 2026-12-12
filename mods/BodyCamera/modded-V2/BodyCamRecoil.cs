@@ -42,6 +42,18 @@ namespace BodyCamera
         private static ProceduralWeaponAnimation _localPwa;
         private static int _localPwaFrame = -1;
 
+        // ref: CR-01-03
+        internal static bool HoldsRaidObjects
+        {
+            get
+            {
+                return !ReferenceEquals(_localPwa, null) || !ReferenceEquals(_handsWeapon, null) ||
+                       !ReferenceEquals(_pushTarget, null) || !ReferenceEquals(_shoveTarget, null) ||
+                       !ReferenceEquals(_deltaRoot, null) || !ReferenceEquals(_muzzleCached, null) ||
+                       !ReferenceEquals(_palmCached, null);
+            }
+        }
+
         internal static void ClearLocalCache()
         {
             _localPwa = null;

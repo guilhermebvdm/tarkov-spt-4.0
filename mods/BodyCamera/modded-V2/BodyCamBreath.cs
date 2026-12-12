@@ -483,7 +483,16 @@ namespace BodyCamera
 
             _instance._player = null;
             _instance._hasLastPos = false;
+            // ref: CR-01-04 — without this, the 0.5 s fade-out of _on made Set() play the loops again.
+            _instance._on = 0f;
+            _instance._run = 0f;
             Active = false;
+        }
+
+        // ref: CR-01-03
+        internal static bool HoldsRaidObjects
+        {
+            get { return _instance != null && !ReferenceEquals(_instance._player, null); }
         }
 
         internal static int PlayingCount()

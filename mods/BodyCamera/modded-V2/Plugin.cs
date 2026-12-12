@@ -19,7 +19,7 @@ namespace BodyCamera
         Weapon
     }
 
-    [BepInPlugin("BodyCamera", "BodyCamera", "2.0.0")]
+    [BepInPlugin("BodyCamera", "BodyCamera", "2.0.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -550,7 +550,7 @@ namespace BodyCamera
             StartCoroutine(BodyCamGunCam.Loop());
 
             Log.LogInfo(
-                "[BodyCamera] Loaded 2.0.0. Toggle key: " + ToggleKey.Value + ".");
+                "[BodyCamera] Loaded 2.0.1. Toggle key: " + ToggleKey.Value + ".");
         }
 
         private static readonly List<ModulePatch> _cameraPatches =
@@ -596,6 +596,9 @@ namespace BodyCamera
 
         private static readonly HashSet<ModulePatch> _brokenPatches = new HashSet<ModulePatch>();
 
+        // ref: CR-01-10 — set when the ammo-check marker patch cannot be applied in this game build.
+        internal static bool AmmoMarkBroken;
+
         private static void SetPatchActive(ModulePatch patch, bool active)
         {
             if (_brokenPatches.Contains(patch))
@@ -612,6 +615,10 @@ namespace BodyCamera
             {
                 // A target missing from this game build does not come back during the session.
                 _brokenPatches.Add(patch);
+
+                if (patch is BodyCamAmmoCheckMarkPatch)
+                    AmmoMarkBroken = true;
+
                 Log.LogError("[BodyCamera] Patch " + patch.GetType().Name + " unavailable: " + ex.Message);
             }
         }
@@ -780,6 +787,17 @@ namespace BodyCamera
         private static bool _wasInRaid;
 
         private static GameWorld _raidWorld;
+
+        // ref: CR-01-02, CR-01-03 — raid teardown drops the raid world; the diagnostic checks it stayed dropped.
+        internal static void ClearRaidWorld()
+        {
+            _raidWorld = null;
+        }
+
+        internal static bool HoldsRaidObjects
+        {
+            get { return !ReferenceEquals(_raidWorld, null) || !ReferenceEquals(StartedWorld, null); }
+        }
         private static float _weaponSeenTime = -1f;
 
         private static void UpdateWeaponReady()
@@ -791,7 +809,9 @@ namespace BodyCamera
                 GameWorld world = Singleton<GameWorld>.Instance;
                 var player = world != null ? world.MainPlayer : null;
 
-                if (world != _raidWorld)
+                // ref: CR-01-02 — reference compare: Unity's != treats a destroyed world as null,
+                // so the destroyed raid world was never replaced by null in the menu.
+                if (!ReferenceEquals(world, _raidWorld))
                 {
                     _raidWorld = world;
                     _weaponSeenTime = -1f;
@@ -898,6 +918,7 @@ namespace BodyCamera
         // ref: AUD-01-14 — camera found by FindCamera, rechecked when it goes null/disabled and every 0.5 s.
         public Camera CachedCamera;
         public float NextCameraCheck;
+        public Camera MainAtLastCheck;   // ref: CR-01-09
 
         internal bool Active;
         internal PlayerCameraController Controller;
@@ -1335,12 +1356,7 @@ namespace BodyCamera
                 }
             }
 
-            Plugin.HasLead = false;
-            Plugin.WeaponDeadOffset = Vector2.zero;
-            Plugin.ThirdWeight = 0f;
-            BodyCamGunCam.Deactivate();
-            BodyCamBodyView.Clear();
-            BodyCamThirdEffects.Tick(null, false);
+            ResetSharedState();
 
             foreach (var pair in States)
             {
@@ -1350,6 +1366,17 @@ namespace BodyCamera
                     ClearReactions(pair.Value);
                 }
             }
+        }
+
+        // State shared by every camera controller: lead offset, third-person weight, barrel camera, body view.
+        private static void ResetSharedState()
+        {
+            Plugin.HasLead = false;
+            Plugin.WeaponDeadOffset = Vector2.zero;
+            Plugin.ThirdWeight = 0f;
+            BodyCamGunCam.Deactivate();
+            BodyCamBodyView.Clear();
+            BodyCamThirdEffects.Tick(null, false);
         }
 
         private static void ClearReactions(BodyCamState state)
@@ -1447,7 +1474,11 @@ namespace BodyCamera
                     {
                         // Death or the game/FIKA view took over: hand everything back. The camera itself was
                         // restored in this frame's Prefix, so it is not touched here (PA-01-12).
-                        DeactivateAll(false);
+                        // ref: CR-01-08 — only this controller's state; another controller keeps its own
+                        // Active flag so its next Prefix still restores its camera.
+                        ResetSharedState();
+                        current.Active = false;
+                        ClearReactions(current);
                     }
                 }
 
@@ -1455,11 +1486,17 @@ namespace BodyCamera
                     return;
 
                 Camera activeCamera = current.CachedCamera;
+                Camera mainNow = Camera.main;
 
-                if (activeCamera == null || !activeCamera.enabled || Time.unscaledTime >= current.NextCameraCheck)
+                // ref: CR-01-09 — also look again as soon as Camera.main changes (FindCamera prefers it).
+                // Compared with the Camera.main seen at the last search, not with the cached camera, so a
+                // Camera.main outside the controller does not force a search every frame.
+                if (activeCamera == null || !activeCamera.enabled || Time.unscaledTime >= current.NextCameraCheck ||
+                    !ReferenceEquals(mainNow, current.MainAtLastCheck))
                 {
                     activeCamera = FindCamera(__instance);
                     current.CachedCamera = activeCamera;
+                    current.MainAtLastCheck = mainNow;
                     current.NextCameraCheck = Time.unscaledTime + 0.5f;
                 }
 

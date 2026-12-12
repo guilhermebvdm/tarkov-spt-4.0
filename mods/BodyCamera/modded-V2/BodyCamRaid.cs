@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using EFT;
 using SPT.Reflection.Patching;
@@ -15,26 +16,32 @@ namespace BodyCamera
         // PA-01-02: only the instance id, never the GameWorld itself (would keep the raid alive in the menu).
         private static int _loggedWorldId;
 
+        private static readonly List<string> _held = new List<string>();
+
         internal static void RaidTeardown(GameWorld world)
         {
-            try
+            // ref: CR-01-07 — one try per step, so a step that throws on a half-destroyed world
+            // does not skip the steps after it.
+            Step("camera", BodyCamLateUpdatePatch.DeactivateAll);   // also restores Tarkov's camera pose once (AUD-01-25)
+            Step("states", BodyCamLateUpdatePatch.ClearStates);
+            Step("world", () =>
             {
-                BodyCamLateUpdatePatch.DeactivateAll();   // also restores Tarkov's camera pose once (AUD-01-25)
-                BodyCamLateUpdatePatch.ClearStates();
                 Plugin.StartedWorld = null;
-                BodyCamLeftHand.Clear();
-                BodyCamOverlay.ClearRaid();
-                BodyCamLens.ReleaseTextures();
-                BodyCamBeep.ResetAudio();
-                BodyCamSounds.StopAll();
-                BodyCamBreath.StopAll();
-                BodyCamMagCheck.FromAmmoCheck = false;
-                BodyCamRecoil.ClearLocalCache();
-            }
-            catch (Exception ex)
+                Plugin.ClearRaidWorld();   // ref: CR-01-02
+            });
+            Step("left hand", BodyCamLeftHand.Clear);
+            Step("overlay", BodyCamOverlay.ClearRaid);
+            Step("lens", BodyCamLens.ReleaseTextures);
+            Step("beep", BodyCamBeep.ResetAudio);
+            Step("sounds", BodyCamSounds.StopAll);
+            Step("breath", BodyCamBreath.StopAll);
+            Step("ammo check", () => BodyCamMagCheck.FromAmmoCheck = false);
+            Step("recoil", () =>
             {
-                BodyCamLogThrottle.Error("teardown", "[BodyCamera] Raid teardown error: " + ex);
-            }
+                BodyCamRecoil.ClearLocalCache();
+                BodyCamRecoil.ResetForRaid();   // ref: CR-01-02 — also clears BodyCamMagCheck (Reset)
+            });
+            Step("gun cam", BodyCamGunCam.ClearRaid);   // ref: CR-01-02
 
             int id = world != null ? world.GetInstanceID() : 0;
 
@@ -47,6 +54,18 @@ namespace BodyCamera
                 Plugin.Log.LogInfo(Diagnostic());
         }
 
+        private static void Step(string name, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                BodyCamLogThrottle.Error("teardown " + name, "[BodyCamera] Raid teardown error (" + name + "): " + ex);
+            }
+        }
+
         internal static void OnRaidStart()
         {
             _loggedWorldId = 0;
@@ -56,12 +75,24 @@ namespace BodyCamera
                 BodyCamLensBundle.EnsureLoaded();
         }
 
+        // ref: CR-01-03 — built after the cleanup, so it reports what the cleanup failed to release.
+        // Each class answers with plain reference checks (not Unity's ==), because a destroyed object
+        // still held by a static field keeps its C# side alive.
         internal static string Diagnostic()
         {
             int sounds = BodyCamSounds.PlayingCount() + BodyCamBreath.PlayingCount();
 
+            _held.Clear();
+            if (Plugin.HoldsRaidObjects) _held.Add("Plugin");
+            if (BodyCamLeftHand.HoldsPlayer) _held.Add("LeftHand");
+            if (BodyCamGunCam.HoldsRaidObjects) _held.Add("GunCam");
+            if (BodyCamMagCheck.HoldsRaidObjects) _held.Add("MagCheck");
+            if (BodyCamRecoil.HoldsRaidObjects) _held.Add("Recoil");
+            if (BodyCamSounds.HoldsRaidObjects) _held.Add("Sounds");
+            if (BodyCamBreath.HoldsRaidObjects) _held.Add("Breath");
+
             return "[BodyCamera] Raid end: sources playing=" + sounds +
-                   ", holds player=" + (BodyCamLeftHand.HoldsPlayer || Plugin.StartedWorld != null) +
+                   ", holds=" + (_held.Count == 0 ? "none" : string.Join("+", _held)) +
                    ", camera states=" + BodyCamLateUpdatePatch.StateCount +
                    ", lens VRAM bytes=" + BodyCamLens.HeldBytes();
         }
@@ -70,7 +101,8 @@ namespace BodyCamera
     internal sealed class BodyCamWorldDestroyPatch : ModulePatch
     {
         // ref: Assembly-CSharp/EFT/GameWorld.cs:2111 — overrides call base (ClientGameWorld.cs:219,
-        // ClientNetworkGameWorld.cs:61); FIKA does not derive from GameWorld.
+        // ClientNetworkGameWorld.cs:61). FIKA's game worlds derive from ClientLocalGameWorld and do not
+        // override OnDestroy (ref: CR-01-11).
         protected override MethodBase GetTargetMethod()
         {
             return typeof(GameWorld).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -79,6 +111,12 @@ namespace BodyCamera
         [PatchPostfix]
         private static void Postfix(GameWorld __instance)
         {
+            // ref: CR-01-05 — the hideout and the narrate world are GameWorlds too; once a raid has started,
+            // only the destruction of that raid's world ends it. Without a started raid the InRaid -> false
+            // transition in Plugin.Update still runs the cleanup.
+            if (!ReferenceEquals(Plugin.StartedWorld, null) && !ReferenceEquals(__instance, Plugin.StartedWorld))
+                return;
+
             BodyCamRaid.RaidTeardown(__instance);
         }
     }

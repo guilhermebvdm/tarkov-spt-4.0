@@ -68,6 +68,14 @@ namespace BodyCamera
 
             if (_listener == null || !_listener.isActiveAndEnabled)
             {
+                // ref: CR-01-06 — silence and remove the filter before losing the reference, so it cannot
+                // come back with its old level if the game turns this listener on again.
+                if (_filter != null)
+                {
+                    _filter._target = 0f;
+                    Destroy(_filter);
+                }
+
                 _listener = null;
                 _filter = null;
 

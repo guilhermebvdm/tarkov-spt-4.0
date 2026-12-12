@@ -18,23 +18,23 @@
 
 ## Resumo
 
-> 🔴 Bloqueadores: 0 · 🟠 Fortes: 2 · 🟡 Médios: 5 · 🟢 Menores: 4 · ✅ Resolvidos: 0 · Total: 11
+> 🔴 Bloqueadores: 0 · 🟠 Fortes: 0 · 🟡 Médios: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 11 · Total: 11
 
 ## Índice
 
 | ID | Categoria | Impacto | Título | Status |
 | --- | --- | --- | --- | --- |
-| CR-01-01 | C — Gap vs. spec | 🟠 | Menu F8 continua aberto depois da morte e trava o espectador | Pendente |
-| CR-01-02 | B — Bug latente | 🟠 | Mundo, arma e mãos da raid continuam presos no menu | Pendente |
-| CR-01-03 | C — Gap vs. spec | 🟡 | Linha de diagnóstico de fim de raid sempre diz "nada preso" | Pendente |
-| CR-01-04 | B — Bug latente | 🟡 | Vento, giro e respiração voltam a tocar por até 0,5 s depois do fim de raid | Pendente |
-| CR-01-05 | B — Bug latente | 🟡 | Fim de raid disparado pela destruição de um mundo que não é o da raid | Pendente |
-| CR-01-06 | B — Bug latente | 🟡 | Filtro do microfone pode ficar preso ao ouvinte sem referência | Pendente |
-| CR-01-07 | D — Arquitetura | 🟡 | Um único `try` envolve toda a limpeza de fim de raid | Pendente |
-| CR-01-08 | B — Bug latente | 🟢 | Postfix de uma câmera desativa os estados de todas | Pendente |
-| CR-01-09 | B — Bug latente | 🟢 | Câmera guardada por até 0,5 s se `Camera.main` trocar | Pendente |
-| CR-01-10 | B — Bug latente | 🟢 | Se o patch da marca de munição quebrar, o contador do BodyCam perde o texto | Pendente |
-| CR-01-11 | E — Legibilidade | 🟢 | Comentários: conceito do `GInterface472` e frase errada sobre o FIKA | Pendente |
+| CR-01-01 | C — Gap vs. spec | 🟠 | Menu F8 continua aberto depois da morte e trava o espectador | ✅ Aplicado |
+| CR-01-02 | B — Bug latente | 🟠 | Mundo, arma e mãos da raid continuam presos no menu | ✅ Aplicado |
+| CR-01-03 | C — Gap vs. spec | 🟡 | Linha de diagnóstico de fim de raid sempre diz "nada preso" | ✅ Aplicado |
+| CR-01-04 | B — Bug latente | 🟡 | Vento, giro e respiração voltam a tocar por até 0,5 s depois do fim de raid | ✅ Aplicado |
+| CR-01-05 | B — Bug latente | 🟡 | Fim de raid disparado pela destruição de um mundo que não é o da raid | ✅ Aplicado |
+| CR-01-06 | B — Bug latente | 🟡 | Filtro do microfone pode ficar preso ao ouvinte sem referência | ✅ Aplicado |
+| CR-01-07 | D — Arquitetura | 🟡 | Um único `try` envolve toda a limpeza de fim de raid | ✅ Aplicado |
+| CR-01-08 | B — Bug latente | 🟢 | Postfix de uma câmera desativa os estados de todas | ✅ Aplicado |
+| CR-01-09 | B — Bug latente | 🟢 | Câmera guardada por até 0,5 s se `Camera.main` trocar | ✅ Aplicado |
+| CR-01-10 | B — Bug latente | 🟢 | Se o patch da marca de munição quebrar, o contador do BodyCam perde o texto | ✅ Aplicado |
+| CR-01-11 | E — Legibilidade | 🟢 | Comentários: conceito do `GInterface472` e frase errada sobre o FIKA | ✅ Aplicado |
 
 ## Categorias
 
@@ -56,7 +56,7 @@
 
 ## Pontos
 
-### CR-01-01 · C — Gap vs. spec · 🟠
+### CR-01-01 · C — Gap vs. spec · 🟠 · ✅ Aplicado em 2026-12-12
 
 **Menu F8 continua aberto depois da morte e trava o espectador**
 
@@ -92,14 +92,16 @@ if (!Plugin.InRaid || !alive)
 Teste em jogo: abrir o F8, morrer, mover a câmera de espectador.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamMenu.cs`: `Tick` fecha o menu quando `LocalPlayerAlive()` (novo, lê `MainPlayer.HealthController.IsAlive`) é falso, além de quando `InRaid` é falso.
+
 ---
 
-### CR-01-02 · B — Bug latente · 🟠
+### CR-01-02 · B — Bug latente · 🟠 · ✅ Aplicado em 2026-12-12
 
 **Mundo, arma e mãos da raid continuam presos no menu**
 
@@ -127,14 +129,16 @@ O `RaidTeardown` também não limpa outros campos estáticos que apontam para ob
 3. Acrescentar ao `RaidTeardown`: `BodyCamMagCheck.Reset()` (ou um `ClearRaid()` que zere os 4 campos), `BodyCamGunCam.ClearRaid()` e `BodyCamRecoil.ClearRaid()` zerando os campos listados, e zerar `BodyCamSounds._player`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada com um ajuste: em vez de criar `ClearRaid()` no Recoil e no MagCheck, o fim de raid chama o `BodyCamRecoil.ResetForRaid()` que já existia, que zera os campos do Recoil (inclusive alvos de empurrão) e chama `BodyCamMagCheck.Reset()`.
+**Aplicação:** `Plugin.cs`: comparação por `ReferenceEquals` em `UpdateWeaponReady`, novo `ClearRaidWorld()`. `BodyCamGunCam.cs`: novo `ClearRaid()`. `BodyCamSounds.cs`: `StopAll` zera `_player`. `BodyCamRaid.cs`: chama `ClearRaidWorld`, `BodyCamRecoil.ResetForRaid` e `BodyCamGunCam.ClearRaid`.
+
 ---
 
-### CR-01-03 · C — Gap vs. spec · 🟡
+### CR-01-03 · C — Gap vs. spec · 🟡 · ✅ Aplicado em 2026-12-12
 
 **Linha de diagnóstico de fim de raid sempre diz "nada preso"**
 
@@ -147,14 +151,16 @@ O `RaidTeardown` também não limpa outros campos estáticos que apontam para ob
 **Sugestão:** fazer o diagnóstico conferir, **depois** da limpeza, cada campo estático que segura objeto da raid: `_raidWorld`, `StartedWorld`, os campos de `BodyCamGunCam`, `BodyCamMagCheck`, `BodyCamRecoil`, `BodyCamSounds._player`, `BodyCamLeftHand`. Cada classe expõe um `HoldsRaidObjects` booleano. A linha mostra quais ainda seguram algo (`holds: none` ou a lista). Assim ela mede o resultado da limpeza em vez de repetir o que a limpeza acabou de fazer.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamRaid.Diagnostic` monta `holds=none` ou a lista das classes que ainda seguram objeto da raid, a partir de `HoldsRaidObjects` novo em `Plugin`, `BodyCamGunCam`, `BodyCamMagCheck`, `BodyCamRecoil`, `BodyCamSounds` e `BodyCamBreath` (mais o `BodyCamLeftHand.HoldsPlayer` existente). As consultas usam `ReferenceEquals`, não o `==` do Unity.
+
 ---
 
-### CR-01-04 · B — Bug latente · 🟡
+### CR-01-04 · B — Bug latente · 🟡 · ✅ Aplicado em 2026-12-12
 
 **Vento, giro e respiração voltam a tocar por até 0,5 s depois do fim de raid**
 
@@ -171,14 +177,16 @@ O `RaidTeardown` também não limpa outros campos estáticos que apontam para ob
 - `BodyCamBreath.StopAll`: acrescentar `_instance._on = 0f;` e `_instance._run = 0f;`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamSounds.StopAll` chama `Rebuild()` depois de parar as fontes. `BodyCamBreath.StopAll` zera `_on` e `_run`.
+
 ---
 
-### CR-01-05 · B — Bug latente · 🟡
+### CR-01-05 · B — Bug latente · 🟡 · ✅ Aplicado em 2026-12-12
 
 **Fim de raid disparado pela destruição de um mundo que não é o da raid**
 
@@ -198,14 +206,16 @@ if (Plugin.StartedWorld != null && !ReferenceEquals(__instance, Plugin.StartedWo
 O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto, com `ReferenceEquals` também no teste de `StartedWorld`.
+**Aplicação:** `BodyCamRaid.cs`: o Postfix de `GameWorld.OnDestroy` retorna sem limpar quando há raid iniciada e o mundo destruído não é o dela.
+
 ---
 
-### CR-01-06 · B — Bug latente · 🟡
+### CR-01-06 · B — Bug latente · 🟡 · ✅ Aplicado em 2026-12-12
 
 **Filtro do microfone pode ficar preso ao ouvinte sem referência**
 
@@ -218,14 +228,16 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** antes de `_filter = null`, quando `_filter` não for nulo: `_filter._target = 0f; Destroy(_filter);`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamMic.cs`: antes de perder a referência, zera `_target` e destrói o filtro.
+
 ---
 
-### CR-01-07 · D — Arquitetura · 🟡
+### CR-01-07 · D — Arquitetura · 🟡 · ✅ Aplicado em 2026-12-12
 
 **Um único `try` envolve toda a limpeza de fim de raid**
 
@@ -238,14 +250,16 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** um `try` por etapa, com um helper `Step(string name, Action a)` que captura e grava via `BodyCamLogThrottle.Error("teardown " + name, ...)`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamRaid.cs`: cada etapa da limpeza roda em `Step(nome, ação)`, com erro limitado por `BodyCamLogThrottle.Error("teardown <nome>")`.
+
 ---
 
-### CR-01-08 · B — Bug latente · 🟢
+### CR-01-08 · B — Bug latente · 🟢 · ✅ Aplicado em 2026-12-12
 
 **Postfix de uma câmera desativa os estados de todas**
 
@@ -256,14 +270,16 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** no Postfix, desativar só o `current` (`current.Active = false; ClearReactions(current);`) e fazer os resets globais (`HasLead`, `ThirdWeight`, `BodyCamGunCam.Deactivate`, `BodyCamBodyView.Clear`, `BodyCamThirdEffects.Tick(null, false)`), sem tocar nos outros estados.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `Plugin.cs`: os resets compartilhados saíram para `ResetSharedState()`, usado por `DeactivateAll` e pelo Postfix; o Postfix desativa só o estado do controller atual.
+
 ---
 
-### CR-01-09 · B — Bug latente · 🟢
+### CR-01-09 · B — Bug latente · 🟢 · ✅ Aplicado em 2026-12-12
 
 **Câmera guardada por até 0,5 s se `Camera.main` trocar**
 
@@ -274,14 +290,16 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** acrescentar à condição de nova busca `|| !ReferenceEquals(Camera.main, activeCamera)`. `Camera.main` já é uma consulta barata no Unity 2022.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada com um ajuste: a comparação é com o `Camera.main` visto na última busca (campo novo `BodyCamState.MainAtLastCheck`), não com a câmera guardada. Comparar com a câmera guardada faria uma busca completa a cada quadro sempre que `Camera.main` não fosse filha do controller.
+**Aplicação:** `Plugin.cs`: nova condição de busca `!ReferenceEquals(Camera.main, current.MainAtLastCheck)`.
+
 ---
 
-### CR-01-10 · B — Bug latente · 🟢
+### CR-01-10 · B — Bug latente · 🟢 · ✅ Aplicado em 2026-12-12
 
 **Se o patch da marca de munição quebrar, o contador do BodyCam perde o texto**
 
@@ -292,14 +310,16 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** expor `Plugin.IsPatchBroken(typeof(BodyCamAmmoCheckMarkPatch))` (consulta `_brokenPatches`). Quando a marca estiver quebrada, o Prefix volta ao comportamento 1.1.0: repassa o texto sempre e esconde pelo `HideTarkovPanel`.
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
+**Resolução:** Sugestão aplicada com um ajuste: em vez de consultar `_brokenPatches` a cada chamada, `SetPatchActive` liga o campo `Plugin.AmmoMarkBroken` quando é o patch da marca que falha.
+**Aplicação:** `Plugin.cs`: campo `AmmoMarkBroken`. `BodyCamMagCheck.cs`: o Prefix do painel só passa direto quando `FromAmmoCheck` está desligado e a marca não está quebrada.
+
 ---
 
-### CR-01-11 · E — Legibilidade · 🟢
+### CR-01-11 · E — Legibilidade · 🟢 · ✅ Aplicado em 2026-12-12
 
 **Comentários: conceito do `GInterface472` e frase errada sobre o FIKA**
 
@@ -312,10 +332,12 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 **Sugestão:** anexar "(GInterface472 = IBattleUIScreenController)" ao comentário e trocar a frase do FIKA por "FIKA's game worlds derive from ClientLocalGameWorld and do not override OnDestroy".
 
 **Decisão:**
-- `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
+
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `BodyCamMagCheck.cs`: comentário com `GInterface472 = IBattleUIScreenController` e a nova volta ao 1.1.0. `BodyCamRaid.cs`: frase do FIKA corrigida.
 
 ---
 
@@ -324,3 +346,4 @@ O caminho da transição `InRaid` continua cobrindo o caso sem `StartedWorld`.
 | Data | Evento |
 | --- | --- |
 | 2026-12-12 | Code review 01 criada via `/code-review` |
+| 2026-12-12 | Aplicação de 11 achados via `/apply-code-review` — IDs aplicados: CR-01-01 a CR-01-11 (CR-01-02, 09 e 10 com ajuste descrito na Resolução); rejeitados: nenhum. BodyCamera 2.0.1 |

@@ -169,9 +169,24 @@ namespace BodyCamera
         }
 
         // ref: AUD-01-11 — raid teardown: no source keeps playing in the menu.
+        // ref: CR-01-03
+        internal static bool HoldsRaidObjects
+        {
+            get { return _instance != null && !ReferenceEquals(_instance._player, null); }
+        }
+
         internal static void StopAll()
         {
-            if (_instance == null || _instance._host == null)
+            if (_instance == null)
+                return;
+
+            // ref: CR-01-02, CR-01-04 — drop the raid player, and destroy the sources (Rebuild) after stopping
+            // them: with _built still true, Update played the wind and turn loops again while their smoothed
+            // volumes faded out. Clips stay loaded; the sources are built again at the next raid.
+            _instance._player = null;
+            _instance._hasLastPos = false;
+
+            if (_instance._host == null)
                 return;
 
             _instance._pending.Clear();
@@ -184,6 +199,7 @@ namespace BodyCamera
             }
 
             SourceBuffer.Clear();
+            _instance.Rebuild();
         }
 
         internal static int PlayingCount()

@@ -186,6 +186,26 @@ namespace BodyCamera
             }
         }
 
+        // ref: CR-01-02 — raid teardown: hand the camera back, then drop the raid's camera, weapon and bones.
+        internal static void ClearRaid()
+        {
+            Deactivate();
+            _camera = null;
+            _fireport = null;
+            _weapon = null;
+            _weaponModel = null;
+            _renderers.Clear();
+        }
+
+        internal static bool HoldsRaidObjects
+        {
+            get
+            {
+                return !ReferenceEquals(_camera, null) || !ReferenceEquals(_fireport, null) ||
+                       !ReferenceEquals(_weapon, null) || !ReferenceEquals(_weaponModel, null) || _renderers.Count > 0;
+            }
+        }
+
         internal static void Deactivate()
         {
             _activeFrame = -1;

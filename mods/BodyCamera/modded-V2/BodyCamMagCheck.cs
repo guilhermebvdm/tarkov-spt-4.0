@@ -178,6 +178,16 @@ namespace BodyCamera
                 _requestedAt = -100f;
         }
 
+        // ref: CR-01-03
+        internal static bool HoldsRaidObjects
+        {
+            get
+            {
+                return !ReferenceEquals(_weapon, null) || !ReferenceEquals(_mag, null) ||
+                       !ReferenceEquals(_renderers, null) || !ReferenceEquals(_palm, null);
+            }
+        }
+
         internal static void Reset()
         {
             _requestedAt = -100f;
@@ -626,7 +636,9 @@ namespace BodyCamera
                 // ref: AUD-01-24 — fire mode / zeroing messages pass through untouched. The ammo check is
                 // recognized by its call origin, not by the text: an empty magazine sends details = null
                 // (Assembly-CSharp/EFT/Player.cs:5770).
-                if (!BodyCamMagCheck.FromAmmoCheck)
+                // ref: CR-01-10 — without the marker patch the origin is unknown: fall back to the 1.1.0
+                // behavior (every panel text goes to BodyCam's counter) instead of losing the ammo text.
+                if (!BodyCamMagCheck.FromAmmoCheck && !Plugin.AmmoMarkBroken)
                     return true;
 
                 BodyCamMagCheck.OnPanelText(__0, __1);
@@ -643,10 +655,10 @@ namespace BodyCamera
 
     // ref: AUD-01-24, PA-01-03 — marks the call origin "Tarkov ammo check" around
     // EftBattleUIScreen.GClass3865.ShowAmmoDetails (Assembly-CSharp/EFT.UI/EftBattleUIScreen.cs:91), the only
-    // implementer of GInterface472, reached from Player.OnShowAmmoDetails (Player.cs:5770) through
+    // implementer of GInterface472 (= IBattleUIScreenController; ref: CR-01-11), reached from Player.OnShowAmmoDetails (Player.cs:5770) through
     // GamePlayerOwner.method_8 (GamePlayerOwner.cs:522). It calls AmmoCountPanel.Show synchronously
     // (BattleUIScreen-2.cs:335-344). GClass3865 is an obfuscated name: if it disappears, this patch alone is
-    // switched off (SetPatchActive) and Tarkov's panel shows again next to BodyCam's counter.
+    // switched off (SetPatchActive) and the panel patch falls back to the 1.1.0 behavior (Plugin.AmmoMarkBroken).
     internal sealed class BodyCamAmmoCheckMarkPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()

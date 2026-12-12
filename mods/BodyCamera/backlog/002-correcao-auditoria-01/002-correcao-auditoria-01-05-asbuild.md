@@ -11,7 +11,7 @@
 ## Build
 
 - `bash .agents/scripts/compile-mod.sh BodyCamera --src modded-V2`: 0 erros, 0 avisos.
-- `BodyCamera.dll` **2.0.0**, 4.541.952 bytes, em `mods/BodyCamera/builds/client/`. Não instalado no jogo.
+- `BodyCamera.dll` **2.0.1**, 4.544.512 bytes, em `mods/BodyCamera/builds/client/`, depois da code review 01. Não instalado no jogo. (Build inicial: 2.0.0, 4.541.952 bytes.)
 - `bodycam_lens.bundle` (19.028 bytes) em `mods/BodyCamera/builds/shaders/`, gerado no A2.
 - Instalação manual: os dois arquivos em `BepInEx\plugins\BodyCamera\`, ao lado da pasta `sounds\`. Sem o bundle, a lente fica desligada e o log mostra um aviso; o resto do mod funciona.
 - Não verificado em jogo: nada deste item foi executado numa raid ainda.
@@ -77,20 +77,34 @@
 
 ## Testes em jogo pendentes (usuário)
 
-1. Lente: capturas lado a lado 1.1.0 × 2.0.0 (borda colorida da vinheta, cor da sujeira, quadro sem sobreposição), com FSR/DLSS ligado e desligado; tirar o bundle da pasta e conferir o aviso no log.
-2. Fim de raid com Debug Logging: a linha `Raid end:` deve mostrar `sources playing=0`, `holds player=False`, `camera states=0`, em solo e no FIKA.
+1. Lente: capturas lado a lado 1.1.0 × 2.0.1 (borda colorida da vinheta, cor da sujeira, quadro sem sobreposição), com FSR/DLSS ligado e desligado; tirar o bundle da pasta e conferir o aviso no log.
+2. Fim de raid com Debug Logging: a linha `Raid end:` deve mostrar `sources playing=0`, `holds=none`, `camera states=0`, em solo e no FIKA; nenhum som do BodyCam audível na tela de fim de raid.
 3. Checagem de munição com carregador vazio e cheio, e troca de modo de disparo (o painel do jogo só some nas checagens).
 4. Correr até ofegar com o BodyCam ligado e usar um comando de voz logo em seguida; anotar se a fala sai.
 5. `Force Camera Error` ligado: no máximo 1 linha de erro por segundo e a câmera não deriva.
-6. Morte e câmera livre do FIKA: a câmera passa ao jogo sem tranco.
+6. Morte e câmera livre do FIKA: a câmera passa ao jogo sem tranco. Morrer com o menu F8 aberto: o menu fecha e a câmera de espectador responde.
 7. Bloco F (AUD-01-07, AUD-01-09, AUD-01-25): só com estes testes.
 
 ## Mudanças posteriores
 
-(vazio inicialmente — preenchido por `/apply-code-review`)
+Code review 01 aplicada (CR-01-01 a CR-01-11), versão 2.0.1:
+
+| Ação | Arquivo | Resumo |
+| --- | --- | --- |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamRaid.cs` | Limpeza em etapas com `try` próprio (CR-01-07); solta mundo, recuo, carregador e câmera do cano (CR-01-02); diagnóstico `holds=` (CR-01-03); ignora a destruição de mundo que não é o da raid (CR-01-05). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/Plugin.cs` | `ReferenceEquals` em `_raidWorld` e `ClearRaidWorld` (CR-01-02); Postfix desativa só o controller atual (CR-01-08); nova busca de câmera quando `Camera.main` muda (CR-01-09); `AmmoMarkBroken` (CR-01-10); versão 2.0.1. |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamMenu.cs` | Menu F8 fecha com o jogador morto (CR-01-01). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamSounds.cs` | `StopAll` destrói as fontes e solta o jogador (CR-01-02, CR-01-04). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamBreath.cs` | `StopAll` zera o fade da respiração (CR-01-04). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamMic.cs` | Filtro silenciado e destruído antes de perder a referência (CR-01-06). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamGunCam.cs` | `ClearRaid` (CR-01-02). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamMagCheck.cs` | `HoldsRaidObjects`; painel volta ao 1.1.0 se a marca quebrar (CR-01-10); comentário (CR-01-11). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamRecoil.cs` | `HoldsRaidObjects` (CR-01-03). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamera.csproj` | Versão 2.0.1. |
 
 ## Histórico
 
 | Data | Evento |
 | --- | --- |
 | 2026-12-12 | Build concluído via `/code-mod` (2.0.0, 4.541.952 bytes) |
+| 2026-12-12 | Aplicação de 11 achados de code-review 01 via /apply-code-review — IDs: CR-01-01 a CR-01-11 (2.0.1, 4.544.512 bytes) |
