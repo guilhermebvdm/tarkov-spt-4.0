@@ -89,20 +89,17 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
   - quanta memória de vídeo a lente mantém.
 
   É a base dos critérios de fim de raid e de sons abaixo.
-- Uma opção de teste na seção "99. Debug" força um erro no patch da câmera, para verificar o limite de log e o desligamento do subsistema. Com a opção desligada (padrão), nada muda.
-  <!-- review: a opção de forçar erro é nova no F8. Alternativa: verificar o limite de log só por leitura de código, sem opção. Decidir antes da spec técnica. -->
+- Uma opção de teste na seção "99. Debug" força um erro no patch da câmera, para verificar o limite de log e o desligamento do subsistema. Com a opção desligada (padrão), nada muda. Decisão 2026-12-11: criar a opção.
 
 **Identidade do build**
-- O plugin do `modded-V2` sai com versão própria, para você distinguir no F12 e no log qual DLL está instalada.
-  <!-- review: escolher a versão. Sugestão: 1.1.1 (correções sobre o 1.1.0 do autor). GUID e nome continuam "BodyCamera", então só uma das DLLs (modded ou modded-V2) pode ficar instalada por vez. -->
+- O plugin do `modded-V2` sai com versão própria, para você distinguir no F12 e no log qual DLL está instalada: **2.0.0** (decisão 2026-12-11). GUID e nome continuam "BodyCamera", então só uma das DLLs (`modded` ou `modded-V2`) pode ficar instalada por vez.
 
 **Suspeitas: registro do teste**
 - Para `AUD-01-07`, `AUD-01-09` e `AUD-01-25`, o resultado do teste em jogo é registrado no relatório de auditoria (confirmado ou não, com a observação). Se confirmado, a correção entra neste item; se não, o achado é marcado como rejeitado.
 
 ## Critérios de aceite
 
-- [ ] **Custo da lente:** medir o tempo médio de quadro por 30 s, parado no mesmo ponto do mesmo mapa e com a mesma resolução, em três situações: lente ligada antes da correção, lente ligada depois e lente desligada. A diferença entre "lente ligada" e "lente desligada" cai pelo menos pela metade.
-  <!-- review: confirmar a meta "pelo menos pela metade" ou definir outro valor. -->
+- [ ] **Custo da lente:** medir o tempo médio de quadro por 30 s, parado no mesmo ponto do mesmo mapa e com a mesma resolução, em três situações: lente ligada antes da correção, lente ligada depois e lente desligada. A diferença entre "lente ligada" e "lente desligada" cai, medida pelo mesmo método. Sem meta fixa: você julga o ganho (decisão 2026-12-11).
 - [ ] **Visual da lente:** comparar capturas de tela lado a lado, antes e depois, no mesmo ponto: valores padrão, cada ajuste da aba "7. Lens" no mínimo e no máximo, e a terceira pessoa do BodyCam. O critério é a sua aprovação: nenhuma diferença que você aponte como regressão.
 - [ ] **Respiração de susto:** atirar de mais de 100 m sem a bala passar perto do jogador não aumenta a respiração de susto, conferido pela linha de depuração da respiração. Uma bala passando a menos de 2 m continua aumentando.
 - [ ] **Limite de log:** com "Debug Logging" e a opção de erro forçado ligados, o `LogOutput.log` recebe no máximo uma linha desse erro por segundo. A sobreposição, os sons e a respiração continuam funcionando.
@@ -123,8 +120,7 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 
 - [ ] **Troca de resolução ou de modo de janela com a lente ligada:** o efeito da lente se ajusta sem imagem esticada nem tela preta.
 - [ ] **O efeito de imagem não carrega** (arquivo ausente, placa de vídeo sem suporte): a lente se desliga sozinha com uma linha de aviso no log, e o resto do mod continua.
-- [ ] **Upscaler ligado (DLSS ou FSR, inclusive pelo mod de resolução dinâmica):** a lente é aplicada uma única vez sobre a imagem final, sem corte nem duplicação, e a sobreposição fica legível.
-  <!-- review: confirmar se você joga com DLSS/FSR ligado. O histórico do repositório mostra que efeitos aplicados no fim da imagem falham com o upscaler; isso pesa na spec técnica do shader. -->
+- [ ] **Upscaler ligado (DLSS ou FSR, inclusive pelo mod de resolução dinâmica) — obrigatório, você joga com upscaler:** a lente é aplicada uma única vez sobre a imagem final, sem corte nem duplicação, e a sobreposição fica legível. Precisa ser testado com upscaler ligado e desligado. O histórico do repositório mostra que efeitos aplicados no fim da imagem falham com o upscaler; isso pesa na spec técnica do shader.
 - [ ] **Terceira pessoa do BodyCam e câmera no cano:** continuam funcionando, com a lente aplicada, e não desligam o BodyCam como se fossem a câmera livre do FIKA.
 - [ ] **Morrer com o menu F8 aberto:** o menu fecha e o BodyCam se desliga sem prender a câmera do espectador.
 - [ ] **Ligar e desligar o BodyCam várias vezes seguidas** (F8 ou tecla de atalho), inclusive em ADS e encostado numa parede: a câmera volta sempre à posição do jogo, sem tremer nem travar.
@@ -138,8 +134,8 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 ## Fora de escopo
 
 - [x] Alterar `original/` (código do autor) ou `modded/` (port puro do 1.1.0). Toda a correção fica no `modded-V2`.
-- [ ] A definir
-  <!-- review: confirmar se ficam fora de escopo: (a) mudar valores padrão das opções do F8; (b) reportar os achados ao autor no GitHub. -->
+- [x] Reportar os achados ao autor no GitHub (decisão 2026-12-11).
+- Mudar valores padrão do F8 **não** foi excluído: pode entrar se a spec técnica justificar, mas nenhuma mudança de padrão está prevista hoje.
 
 ## Referências
 
@@ -152,3 +148,5 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 |---|---|
 | 2026-12-11 | Item criado via `/add-backlog-item` |
 | 2026-12-11 | Revisão `/review-spec` — 6 gaps + 5 corner cases corrigidos; 5 trechos aguardam decisão |
+| 2026-12-11 | Decisões: sem meta fixa de desempenho; upscaler obrigatório; reportar ao autor fora de escopo |
+| 2026-12-11 | Decisões: criar a opção de erro forçado; versão 2.0.0. Nenhum trecho pendente |
