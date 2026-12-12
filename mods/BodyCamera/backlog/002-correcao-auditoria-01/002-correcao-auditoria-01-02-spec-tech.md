@@ -495,7 +495,7 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 
 - **Bundle do shader.**
   - **Gerar o arquivo:** depende do usuário abrir o projeto no Unity 2022.3.43f1 e gerar o bundle, que fica fora do git, como o do ICM.
-  - **Instalação:** o `bodycam_lens.bundle` vai na pasta do plugin, ao lado da DLL.
+  - **Instalação:** o `bodycam_lens.bundle` vai na pasta do mod, `BepInEx\plugins\BodyCamera\`, ao lado de `BodyCamera.dll`, junto da pasta `sounds\` e do `icon.png` (decisão do usuário, 2026-12-12). O `BodyCamLensBundle.cs` monta o caminho a partir da pasta da própria DLL (`Assembly.Location`), como `BodyCamSounds.SoundRoot` já faz (`BodyCamSounds.cs:199-203`); nenhum caminho fixo.
   - **Atualização do EFT:** se o jogo trocar a versão do Unity, o bundle precisa ser gerado de novo; o log diz `não foi possível abrir`.
   - **Sem o bundle:** a lente fica desligada, e o resto do mod funciona.
 - **FSR/DLSS.**

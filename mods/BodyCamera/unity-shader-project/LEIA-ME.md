@@ -29,7 +29,7 @@ Com o editor da Unity **fechado**, rodar no PowerShell, a partir da pasta `mods\
 ## Onde fica o arquivo e como instalar
 
 - O bundle é gravado em `mods\BodyCamera\builds\shaders\`. Ao lado dele aparecem outros arquivos (`.manifest`, `shaders`). **Só o `bodycam_lens.bundle` importa.**
-- Copiar **só** o `bodycam_lens.bundle` para a pasta do plugin, ao lado de `BodyCamera.dll`, em `...\BepInEx\plugins\`.
+- Copiar **só** o `bodycam_lens.bundle` para a pasta do mod, `...\BepInEx\plugins\BodyCamera\`, ao lado de `BodyCamera.dll` (a mesma pasta da `sounds\` e do `icon.png`).
 - O bundle só é lido quando o jogo abre. Trocar o arquivo com o jogo aberto vale só na próxima abertura.
 
 ## Se algo der errado
