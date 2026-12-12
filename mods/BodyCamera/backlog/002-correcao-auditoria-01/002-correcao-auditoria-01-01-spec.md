@@ -65,7 +65,8 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 - Os arquivos de som são carregados uma vez por sessão, ou fora da thread principal.
 
 **FIKA / coop**
-- Ao morrer, extrair, virar espectador ou ligar a câmera livre do FIKA, o BodyCam se desliga sozinho e devolve a câmera ao jogo. Ao voltar a primeira pessoa com o jogador vivo, ele se religa.
+- Ao morrer, extrair, virar espectador ou ligar a câmera livre do FIKA, o BodyCam se desliga sozinho e devolve a câmera ao jogo. Ao voltar à primeira pessoa com o jogador vivo, ele se religa.
+- A terceira pessoa do próprio BodyCam (tecla "Third Person" e câmera no cano) **não** conta como troca de visão: continua funcionando como hoje. Só a visão controlada pelo jogo ou pelo FIKA desliga o BodyCam.
 - O tremor de impacto dispara em solo e em coop, apenas para dano que o jogo de fato aplicou.
 - A respiração do jogo silenciada pelo BodyCam continua sendo enviada aos outros jogadores do FIKA.
 
@@ -81,16 +82,32 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 - Todo tratamento de erro registra a falha pelo menos uma vez com o registro de depuração ligado.
 - O código sem uso é removido.
 
-**Suspeitas:** cada uma só é corrigida se o teste em jogo confirmar o defeito. Se não confirmar, o achado é marcado como rejeitado no relatório, com a observação do teste.
+**Diagnóstico (novo, só com "Debug Logging" ligado)**
+- Ao sair da raid, o mod grava no log uma linha com:
+  - quantas fontes de som próprias estão tocando;
+  - se ainda guarda referência ao jogador ou ao mundo da raid encerrada;
+  - quanta memória de vídeo a lente mantém.
+
+  É a base dos critérios de fim de raid e de sons abaixo.
+- Uma opção de teste na seção "99. Debug" força um erro no patch da câmera, para verificar o limite de log e o desligamento do subsistema. Com a opção desligada (padrão), nada muda.
+  <!-- review: a opção de forçar erro é nova no F8. Alternativa: verificar o limite de log só por leitura de código, sem opção. Decidir antes da spec técnica. -->
+
+**Identidade do build**
+- O plugin do `modded-V2` sai com versão própria, para você distinguir no F12 e no log qual DLL está instalada.
+  <!-- review: escolher a versão. Sugestão: 1.1.1 (correções sobre o 1.1.0 do autor). GUID e nome continuam "BodyCamera", então só uma das DLLs (modded ou modded-V2) pode ficar instalada por vez. -->
+
+**Suspeitas: registro do teste**
+- Para `AUD-01-07`, `AUD-01-09` e `AUD-01-25`, o resultado do teste em jogo é registrado no relatório de auditoria (confirmado ou não, com a observação). Se confirmado, a correção entra neste item; se não, o achado é marcado como rejeitado.
 
 ## Critérios de aceite
 
-- [ ] Medir o tempo de quadro no mesmo ponto do mapa, com a lente ligada, antes e depois. O custo da lente cai de forma mensurável.
-- [ ] Comparar capturas de tela lado a lado: o visual da lente não muda de forma perceptível com os valores padrão e com os valores extremos de cada ajuste da aba "7. Lens".
-- [ ] Atirar de longe, a mais de 100 m e sem passar perto do jogador, não aumenta a respiração de susto. Uma bala passando perto continua aumentando.
-- [ ] Com o registro de depuração ligado e um erro forçado no patch da câmera, o `LogOutput.log` recebe no máximo uma linha por segundo desse erro, e os outros efeitos do mod continuam funcionando.
-- [ ] Com o mod desligado ou fora da raid, nenhuma fonte de som do BodyCamera fica tocando, conferido pela lista de fontes de áudio ativas no registro de depuração.
-- [ ] Na checagem de pente, só o contador de munição some; trocar o modo de disparo durante a checagem mostra a mensagem normalmente.
+- [ ] **Custo da lente:** medir o tempo médio de quadro por 30 s, parado no mesmo ponto do mesmo mapa e com a mesma resolução, em três situações: lente ligada antes da correção, lente ligada depois e lente desligada. A diferença entre "lente ligada" e "lente desligada" cai pelo menos pela metade.
+  <!-- review: confirmar a meta "pelo menos pela metade" ou definir outro valor. -->
+- [ ] **Visual da lente:** comparar capturas de tela lado a lado, antes e depois, no mesmo ponto: valores padrão, cada ajuste da aba "7. Lens" no mínimo e no máximo, e a terceira pessoa do BodyCam. O critério é a sua aprovação: nenhuma diferença que você aponte como regressão.
+- [ ] **Respiração de susto:** atirar de mais de 100 m sem a bala passar perto do jogador não aumenta a respiração de susto, conferido pela linha de depuração da respiração. Uma bala passando a menos de 2 m continua aumentando.
+- [ ] **Limite de log:** com "Debug Logging" e a opção de erro forçado ligados, o `LogOutput.log` recebe no máximo uma linha desse erro por segundo. A sobreposição, os sons e a respiração continuam funcionando.
+- [ ] **Sons parados:** com o mod desligado pelo F8, e também no menu depois de sair da raid, a linha de diagnóstico de fim de raid mostra 0 fontes de som do BodyCamera tocando.
+- [ ] **Contador de munição:** na checagem de pente, só o contador de munição some; trocar o modo de disparo durante a checagem mostra a mensagem normalmente.
 - [ ] **Fika/multiplayer:** numa raid FIKA com 2 jogadores e o BodyCam ligado:
   - ao morrer, a câmera de espectador se move livremente;
   - ligando a câmera livre do FIKA, ela se move livremente;
@@ -98,24 +115,31 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
   - o outro jogador continua ouvindo a respiração ofegante do jogador com BodyCam.
 - [ ] **Estado entre raids:**
   - Em raid 1 → extração → raid 2, os efeitos funcionam na raid 2 como na raid 1.
-  - O mesmo vale após morte e após saída para o menu.
-  - No menu entre as raids, o registro de depuração mostra que o mod não guarda o jogador nem o mundo da raid anterior.
-  - Um erro forçado na câmera no cano na raid 1 não a deixa desligada na raid 2.
+  - O mesmo vale após morte e após saída para o menu (alt-F4 para o menu).
+  - No menu entre as raids, a linha de diagnóstico mostra que o mod não guarda o jogador nem o mundo da raid encerrada, e que a lente não mantém memória de vídeo.
+  - Com a opção de erro forçado ligada na raid 1, o subsistema afetado volta a funcionar na raid 2 com a opção desligada.
 
 ## Corner cases
 
 - [ ] **Troca de resolução ou de modo de janela com a lente ligada:** o efeito da lente se ajusta sem imagem esticada nem tela preta.
-- [ ] **Placa de vídeo ou configuração em que o efeito de imagem não carrega:** a lente se desliga sozinha com uma linha de aviso no log, e o resto do mod continua.
+- [ ] **O efeito de imagem não carrega** (arquivo ausente, placa de vídeo sem suporte): a lente se desliga sozinha com uma linha de aviso no log, e o resto do mod continua.
+- [ ] **Upscaler ligado (DLSS ou FSR, inclusive pelo mod de resolução dinâmica):** a lente é aplicada uma única vez sobre a imagem final, sem corte nem duplicação, e a sobreposição fica legível.
+  <!-- review: confirmar se você joga com DLSS/FSR ligado. O histórico do repositório mostra que efeitos aplicados no fim da imagem falham com o upscaler; isso pesa na spec técnica do shader. -->
+- [ ] **Terceira pessoa do BodyCam e câmera no cano:** continuam funcionando, com a lente aplicada, e não desligam o BodyCam como se fossem a câmera livre do FIKA.
 - [ ] **Morrer com o menu F8 aberto:** o menu fecha e o BodyCam se desliga sem prender a câmera do espectador.
-- [ ] **Ligar e desligar o BodyCam (F8 ou tecla de atalho) várias vezes seguidas, inclusive em ADS e encostado numa parede:** a câmera volta sempre à posição do jogo, sem tremer nem travar.
+- [ ] **Ligar e desligar o BodyCam várias vezes seguidas** (F8 ou tecla de atalho), inclusive em ADS e encostado numa parede: a câmera volta sempre à posição do jogo, sem tremer nem travar.
+- [ ] **Sair da raid para o hideout:** o BodyCam fica inativo no hideout, sem sons tocando, e volta na raid seguinte.
 - [ ] **Fim de raid por alt-F4 para o menu no meio de um tiroteio**, com sons e respiração tocando: nada continua tocando no menu.
-- [ ] **Tiroteio intenso, com muitos bots atirando ao mesmo tempo:** a respiração de susto não satura sem bala perto, e o FPS não cai mais do que sem o BodyCam no mesmo cenário.
-- [ ] **Tiro de mina ou de sniper no FIKA,** caminhos simulados de dano: o tremor de impacto aparece.
-- [ ] **Primeira raid da sessão:** o primeiro carregamento dos sons não causa engasgo perceptível ao entrar na raid.
+- [ ] **Tiroteio intenso, com muitos bots atirando ao mesmo tempo:** a respiração de susto não satura sem bala perto. O custo do BodyCam (FPS com ele ligado menos FPS com ele desligado) não aumenta em relação ao mesmo lugar sem tiroteio.
+- [ ] **Tiro de mina ou de sniper no FIKA,** caminhos simulados de dano: o tremor de impacto aparece. Dano que o jogo bloqueou ou aplicado a jogador já morto não gera tremor.
+- [ ] **Mod instalado no host headless do FIKA,** sem câmera nem jogador local: nenhum erro repetido no log do headless.
+- [ ] **Primeira raid da sessão:** carregar os sons não causa engasgo perceptível ao entrar na raid.
 
 ## Fora de escopo
 
+- [x] Alterar `original/` (código do autor) ou `modded/` (port puro do 1.1.0). Toda a correção fica no `modded-V2`.
 - [ ] A definir
+  <!-- review: confirmar se ficam fora de escopo: (a) mudar valores padrão das opções do F8; (b) reportar os achados ao autor no GitHub. -->
 
 ## Referências
 
@@ -127,3 +151,4 @@ Comportamento descrito pela leitura do código do port 1.1.0 (`modded-V2`). Nada
 | Data | Evento |
 |---|---|
 | 2026-12-11 | Item criado via `/add-backlog-item` |
+| 2026-12-11 | Revisão `/review-spec` — 6 gaps + 5 corner cases corrigidos; 5 trechos aguardam decisão |
