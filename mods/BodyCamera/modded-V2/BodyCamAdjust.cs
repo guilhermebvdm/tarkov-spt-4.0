@@ -264,8 +264,9 @@ namespace BodyCamera
 
                 return HandsIdle(hands);
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("adjust hands idle", ex); // ref: AUD-01-23
                 return false;
             }
         }

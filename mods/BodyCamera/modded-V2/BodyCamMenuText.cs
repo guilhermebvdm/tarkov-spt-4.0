@@ -68,10 +68,9 @@ namespace BodyCamera
                 new[] { "ЧТО ВИДНО: 3-Е ЛИЦО", "WHAT IS SEEN: THIRD PERSON", "Show Torso", "Show Armor", "Show Head", "Show Helmet", "Show Backpack", "Show Weapons" },
                 new[] { "ЧТО ВИДНО: 1-Е ЛИЦО", "WHAT IS SEEN: FIRST PERSON", "First Person Torso", "First Person Armor", "First Person Backpack", "First Person Weapons" } } },
             { Plugin.SecDebug, new[] {
-                new[] { "", "", "Debug Logging", "Lens Flip Picture", "Lens Flip Overlay" } } },
+                new[] { "", "", "Debug Logging", "Lens Flip Picture", "Lens Flip Overlay", "Force Camera Error" } } },
         };
 
-        internal static readonly string[] Close = { "ЗАКРЫТЬ", "CLOSE" };
         internal static readonly string[] PressKey = { "Нажми клавишу", "Press a key" };
         internal static readonly string[] Empty = { "пусто", "empty" };
         internal static readonly string[] Default = { "по умолчанию", "default" };

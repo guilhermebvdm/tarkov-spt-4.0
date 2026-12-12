@@ -25,8 +25,6 @@ namespace BodyCamera
         internal static ConfigEntry<bool> CfgFlipFrame;
         internal static ConfigEntry<bool> CfgFlipOverlay;
 
-        private const int GridX = 32;
-        private const int GridY = 18;
         private const float FisheyeMax = 0.35f;
         private const float MoveScale = 0.0016f;
         private const float MoveMax = 0.09f;
@@ -54,18 +52,15 @@ namespace BodyCamera
             new Color(0.00f, 0.00f, 0.00f)
         };
 
-        private const int RingSegments = 192;
-
         private static RenderTexture _frame;
         private static RenderTexture _overlay;
 
-        private static Material _matTex;
-        private static Material _matOverlay;
-        private static bool _chromaFailed;
-        private static Material _matColor;
+        // Item 002: one material with the bundle shader (BodyCamLensBundle) instead of the UI/Default and
+        // Internal-Colored materials of 1.1.0. _matAlphaFix is kept for the F8 panel blur only.
+        private static Material _matLens;
         private static Material _matAlphaFix;
-        private static Material _matDirt;
-        private static Texture2D[] _dirtTex;
+        private static Texture2D _dirtRgb;
+        private static Texture2D _vigRamp;
         private static bool _dirtFailed;
         private static bool _shadersFailed;
 
@@ -91,11 +86,6 @@ namespace BodyCamera
         private static Vector2 _stepVel;
         private static float _stepSide = 1f;
 
-        private static Vector2[] _pos;
-        private static Vector2[] _uv;
-        private static float _cachedK = -1f;
-        private static float _cachedAspect = -1f;
-        private static bool _cachedFlip;
 
         internal static void BindConfig()
         {
@@ -171,6 +161,12 @@ namespace BodyCamera
                 Plugin.SecDebug, "Lens Flip Overlay", false,
                 "Turn on only if the overlay text is upside down.",
                 null, 40, "9. Debug", "Lens Flip Overlay");
+
+            // ref: AUD-01-10, D4 — test switch: forces an error in the camera patch after the restore.
+            Plugin.ForceCameraError = ConfigMigration.Bind(
+                Plugin.SecDebug, "Force Camera Error", false,
+                "Test only: makes the camera patch fail every frame, to check the error log limit.",
+                null, 30, "9. Debug", "Force Camera Error");
         }
 
         internal static bool IsActive()
@@ -178,6 +174,13 @@ namespace BodyCamera
             if (_shadersFailed || CfgEnabled == null || !CfgEnabled.Value ||
                 !Plugin.Running)
                 return false;
+
+            // Item 002: without the shader bundle the lens is off (one warning in the log).
+            if (!BodyCamLensBundle.EnsureLoaded())
+            {
+                _shadersFailed = true;
+                return false;
+            }
 
             var world = Singleton<GameWorld>.Instance;
 
@@ -209,6 +212,13 @@ namespace BodyCamera
             return _overlay;
         }
 
+        // G4 / PA-01-07: lens cost line every 30 s, only with Debug Logging.
+        private static readonly System.Diagnostics.Stopwatch _lensWatch = new System.Diagnostics.Stopwatch();
+        private static double _sumFrameMs, _sumLensMs;
+        private static int _frames;
+        private static float _windowStart = -1f;
+        private const float TimingWindow = 30f;
+
         internal static IEnumerator Loop()
         {
             var wait = new WaitForEndOfFrame();
@@ -217,16 +227,60 @@ namespace BodyCamera
             {
                 yield return wait;
 
+                bool timing = Plugin.DebugLogging != null && Plugin.DebugLogging.Value;
+
+                if (timing)
+                    _lensWatch.Restart();
+
                 try
                 {
                     OnEndOfFrame();
                 }
                 catch (Exception ex)
                 {
-                    if (Time.frameCount % 600 == 0)
-                        Plugin.Log.LogError("[BodyCamera] Lens error: " + ex);
+                    BodyCamLogThrottle.Error("lens", "[BodyCamera] Lens error: " + ex);
+                }
+
+                if (timing)
+                {
+                    _lensWatch.Stop();
+                    Measure(_lensWatch.Elapsed.TotalMilliseconds);
+                }
+                else
+                {
+                    _windowStart = -1f;
                 }
             }
+        }
+
+        private static void Measure(double lensMs)
+        {
+            float now = Time.unscaledTime;
+
+            if (_windowStart < 0f)
+            {
+                _windowStart = now;
+                _sumFrameMs = 0;
+                _sumLensMs = 0;
+                _frames = 0;
+            }
+
+            _sumFrameMs += Time.unscaledDeltaTime * 1000.0;
+            _sumLensMs += lensMs;
+            _frames++;
+
+            if (now - _windowStart < TimingWindow || _frames == 0)
+                return;
+
+            Plugin.Log.LogInfo(
+                "[BodyCamera] Lens 30s: frame avg=" + (_sumFrameMs / _frames).ToString("0.00") +
+                " ms, lens CPU avg=" + (_sumLensMs / _frames).ToString("0.000") +
+                " ms, frames=" + _frames + ", lens on=" + IsActive() + ".");
+
+            _windowStart = now;
+            _sumFrameMs = 0;
+            _sumLensMs = 0;
+            _frames = 0;
         }
 
         private static void OnEndOfFrame()
@@ -250,96 +304,20 @@ namespace BodyCamera
 
             ScreenCapture.CaptureScreenshotIntoRenderTexture(_frame);
 
-            RenderTexture.active = _frame;
-            GL.PushMatrix();
-            GL.LoadOrtho();
-            _matAlphaFix.SetPass(0);
-            GL.Begin(GL.QUADS);
-            GL.Color(new Color(0f, 0f, 0f, 1f));
-            GL.Vertex3(0f, 0f, 0f);
-            GL.Vertex3(0f, 1f, 0f);
-            GL.Vertex3(1f, 1f, 0f);
-            GL.Vertex3(1f, 0f, 0f);
-            GL.End();
-            GL.PopMatrix();
+            bool flip = SystemInfo.graphicsUVStartsAtTop ^ (CfgFlipFrame != null && CfgFlipFrame.Value);
 
             if (BodyCamMenu.Open)
-                UpdateMenuBlur(w, h, SystemInfo.graphicsUVStartsAtTop ^ (CfgFlipFrame != null && CfgFlipFrame.Value));
-
-            RenderTexture.active = null;
-
-            float aspect = (float)w / h;
-            bool flip = SystemInfo.graphicsUVStartsAtTop ^ (CfgFlipFrame != null && CfgFlipFrame.Value);
-            float k = FisheyeH();
-
-            BuildGrid(k, aspect, flip);
-
-            GL.PushMatrix();
-            GL.LoadOrtho();
-
-            _matTex.mainTexture = _frame;
-
-            if (_blurUv != null && _blurUv.Length > 0)
-                DrawRadialBlur();
-            else
-                DrawChannel(UnityEngine.Rendering.ColorWriteMask.All, _uv);
-
-            float dirt = CfgDirt != null ? Mathf.Clamp01(CfgDirt.Value) : 0f;
-
-            if (dirt > 0.001f)
-                DrawDirt(dirt);
-
-            float vig = Mathf.Clamp01(CfgVignette.Value);
-
-            if (vig > 0.001f && !BodyCamGunCam.Active)
             {
-                _matColor.SetPass(0);
-                DrawVignette(vig, Mathf.Clamp01(CfgTint.Value), aspect);
+                FixFrameAlpha();
+                UpdateMenuBlur(w, h, flip);
             }
 
-            if (_overlayFrame == Time.frameCount && _overlay != null)
-            {
-                bool oflip = CfgFlipOverlay != null && CfgFlipOverlay.Value;
-                _matOverlay.mainTexture = _overlay;
-                _matOverlay.SetPass(0);
+            DrawOnePass(w, h, flip);
 
-                float ko = OverlayK();
-
-                if (ko > 0.0001f)
-                {
-                    BuildOverlayGrid(ko, aspect, oflip);
-                    DrawGrid(_uvO);
-                }
-                else
-                {
-                GL.Begin(GL.QUADS);
-                GL.Color(Color.white);
-                GL.TexCoord2(0f, oflip ? 1f : 0f); GL.Vertex3(0f, 0f, 0f);
-                GL.TexCoord2(0f, oflip ? 0f : 1f); GL.Vertex3(0f, 1f, 0f);
-                GL.TexCoord2(1f, oflip ? 0f : 1f); GL.Vertex3(1f, 1f, 0f);
-                GL.TexCoord2(1f, oflip ? 1f : 0f); GL.Vertex3(1f, 0f, 0f);
-                GL.End();
-                }
-            }
-
-            if (_menuFrame == Time.frameCount && _menu != null)
-            {
-                bool mflip = CfgFlipOverlay != null && CfgFlipOverlay.Value;
-                _matOverlay.mainTexture = _menu;
-                _matOverlay.SetPass(0);
-
-                GL.Begin(GL.QUADS);
-                GL.Color(Color.white);
-                GL.TexCoord2(0f, mflip ? 1f : 0f); GL.Vertex3(0f, 0f, 0f);
-                GL.TexCoord2(0f, mflip ? 0f : 1f); GL.Vertex3(0f, 1f, 0f);
-                GL.TexCoord2(1f, mflip ? 0f : 1f); GL.Vertex3(1f, 1f, 0f);
-                GL.TexCoord2(1f, mflip ? 1f : 0f); GL.Vertex3(1f, 0f, 0f);
-                GL.End();
-            }
-
-            GL.PopMatrix();
             RenderTexture.active = prev;
         }
+
+        private static readonly int[] MenuBlurDiv = { 1, 2, 4, 8, 4, 2 }; // ref: AUD-01-18 (was a new array per frame)
 
         private static void UpdateMenuBlur(int w, int h, bool flip)
         {
@@ -350,10 +328,8 @@ namespace BodyCamera
 
             int pw = Mathf.Max(8, (int)r.width / 2);
             int ph = Mathf.Max(8, (int)r.height / 2);
-            int[] div = { 1, 2, 4, 8, 4, 2 };
-
             for (int i = 0; i < _blur.Length; i++)
-                Ensure(ref _blur[i], Mathf.Max(2, pw / div[i]), Mathf.Max(2, ph / div[i]));
+                Ensure(ref _blur[i], Mathf.Max(2, pw / MenuBlurDiv[i]), Mathf.Max(2, ph / MenuBlurDiv[i]));
 
             float sx = r.width / w, sy = r.height / h, ox = r.x / w;
             Vector2 scale = flip ? new Vector2(sx, -sy) : new Vector2(sx, sy);
@@ -476,6 +452,7 @@ namespace BodyCamera
             return CfgFisheyeV != null ? Mathf.Clamp(CfgFisheyeV.Value, 0f, 2f) : 0f;
         }
 
+        // Same formula as the shader's LensSource; kept on the CPU for PictureToOverlay.
         private static Vector2 LensSource(Vector2 p, float kh, float kv)
         {
             if (kv > 0.0001f)
@@ -497,11 +474,15 @@ namespace BodyCamera
             return p;
         }
 
+        // ---------------------------------------------------------------------------------------------
+        // Radial blur taps (ref: AUD-01-01). Same angles and weights as BuildBlur in 1.1.0: m copies per side,
+        // baseAngle = (0.1 + i * 0.5) * strength, weight = 1 - |i / quality|. The old code drew copy n with
+        // alpha w_n / (w_0 + ... + w_n), which is the weighted mean the shader computes.
+        // ---------------------------------------------------------------------------------------------
         private const int BlurCopiesPerSide = 6;
         private const float BlurFalloff = 1f + 4f * 0.6f;
-        private static Vector2[][] _blurUv;
-        private static float[] _blurAlpha;
-        private static float _cachedKv = -1f;
+        private static readonly Vector4[] _blurTaps = new Vector4[BlurCopiesPerSide * 2];
+        private static int _tapCount;
         private static float _cachedBlur = -1f;
 
         private static float RadialBlurValue()
@@ -509,33 +490,23 @@ namespace BodyCamera
             return CfgRadialBlur != null ? Mathf.Clamp01(CfgRadialBlur.Value) : 0f;
         }
 
-        private static Vector2 BlurTurn(Vector2 uv, float angle, float aspect)
-        {
-            Vector2 q = new Vector2(uv.x - 0.5f, (uv.y - 0.5f) / aspect);
-            float sn = Mathf.Sin(angle), cs = Mathf.Cos(angle);
-            Vector2 r = new Vector2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
-            return new Vector2(0.5f + r.x, 0.5f + r.y * aspect);
-        }
-
-        private static void BuildBlur(Vector2[] baseUv, float aspect, bool flip)
+        private static void BuildBlurTaps()
         {
             float b = RadialBlurValue();
 
-            if (b <= 0.0001f)
-            {
-                _blurUv = null;
+            if (Mathf.Abs(b - _cachedBlur) < 0.0001f)
                 return;
-            }
+
+            _cachedBlur = b;
+            _tapCount = 0;
+
+            if (b <= 0.0001f)
+                return;
 
             float strength = 0.02f * b;
             float quality = Mathf.Clamp(Mathf.Lerp(5f, 100f, strength * 50f) / BlurFalloff, 5f, 300f);
             int q = Mathf.Max(1, Mathf.CeilToInt(quality));
             int m = Mathf.Min(BlurCopiesPerSide, q);
-
-            _blurUv = new Vector2[m * 2][];
-            _blurAlpha = new float[m * 2];
-            float sum = 0f;
-            int n = 0;
 
             for (int c = 0; c < m; c++)
             {
@@ -544,89 +515,13 @@ namespace BodyCamera
                 float weight = 1f - Mathf.Abs(i / quality);
 
                 for (int sign = -1; sign <= 1; sign += 2)
-                {
-                    var uv = new Vector2[baseUv.Length];
-
-                    for (int v = 0; v < baseUv.Length; v++)
-                    {
-                        Vector2 src = baseUv[v];
-                        float dx = src.x - 0.5f, dy = (src.y - 0.5f) / aspect;
-                        float ff = Mathf.Pow(Mathf.Sqrt(dx * dx + dy * dy), BlurFalloff);
-                        Vector2 t = BlurTurn(src, sign * baseAngle * ff, aspect);
-
-                        if (flip)
-                            t.y = 1f - t.y;
-
-                        uv[v] = t;
-                    }
-
-                    sum += weight;
-                    _blurUv[n] = uv;
-                    _blurAlpha[n] = weight / Mathf.Max(sum, 0.0001f);
-                    n++;
-                }
+                    _blurTaps[_tapCount++] = new Vector4(sign * baseAngle, weight, 0f, 0f);
             }
         }
 
-        private static void DrawRadialBlur()
-        {
-            _matTex.SetFloat("_ColorMask", (float)(int)UnityEngine.Rendering.ColorWriteMask.All);
-            _matTex.SetPass(0);
-
-            for (int i = 0; i < _blurUv.Length; i++)
-                DrawGrid(_blurUv[i], i == 0 ? 1f : _blurAlpha[i]);
-        }
-
-        private static void BuildGrid(float k, float aspect, bool flip)
-        {
-            float kv = FisheyeV();
-            float blur = RadialBlurValue();
-
-            if (_pos != null &&
-                Mathf.Abs(kv - _cachedKv) < 0.0001f &&
-                Mathf.Abs(blur - _cachedBlur) < 0.0001f &&
-                Mathf.Abs(k - _cachedK) < 0.0001f &&
-                Mathf.Abs(aspect - _cachedAspect) < 0.0001f &&
-                flip == _cachedFlip)
-                return;
-
-            _cachedK = k;
-            _cachedKv = kv;
-            _cachedBlur = blur;
-            _cachedAspect = aspect;
-            _cachedFlip = flip;
-
-            int n = (GridX + 1) * (GridY + 1);
-            _pos = new Vector2[n];
-            _uv = new Vector2[n];
-            var baseUv = new Vector2[n];
-
-            for (int y = 0; y <= GridY; y++)
-            {
-                for (int x = 0; x <= GridX; x++)
-                {
-                    int i = y * (GridX + 1) + x;
-                    Vector2 p = new Vector2((float)x / GridX, (float)y / GridY);
-                    _pos[i] = p;
-
-                    Vector2 src = LensSource(p, k, kv);
-                    baseUv[i] = src;
-
-                    if (flip)
-                        src.y = 1f - src.y;
-
-                    _uv[i] = src;
-                }
-            }
-
-            BuildBlur(baseUv, aspect, flip);
-        }
-
-        private static Vector2[] _uvO;
-        private static float _cachedKo = -1f;
-        private static float _cachedAspectO = -1f;
-        private static bool _cachedFlipO;
-
+        // ---------------------------------------------------------------------------------------------
+        // HUD overlay curve.
+        // ---------------------------------------------------------------------------------------------
         private static float OverlayK()
         {
             var cfg = BodyCamOverlay.CfgCurve;
@@ -640,32 +535,6 @@ namespace BodyCamera
             float r = q.magnitude / rc;
             float sc = 1f - k * (1f - r * r);
             return new Vector2(0.5f + q.x * sc / aspect, 0.5f + q.y * sc);
-        }
-
-        private static void BuildOverlayGrid(float k, float aspect, bool flip)
-        {
-            if (_uvO != null && _pos != null &&
-                Mathf.Abs(k - _cachedKo) < 0.0001f &&
-                Mathf.Abs(aspect - _cachedAspectO) < 0.0001f &&
-                flip == _cachedFlipO)
-                return;
-
-            _cachedKo = k;
-            _cachedAspectO = aspect;
-            _cachedFlipO = flip;
-
-            int n = (GridX + 1) * (GridY + 1);
-            _uvO = new Vector2[n];
-
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 src = Barrel(_pos[i], k, aspect);
-
-                if (flip)
-                    src.y = 1f - src.y;
-
-                _uvO[i] = src;
-            }
         }
 
         internal static Vector2 PictureToOverlay(Vector2 gui)
@@ -694,48 +563,13 @@ namespace BodyCamera
             return new Vector2(o.x * w, o.y * h);
         }
 
-        private static void DrawChannel(UnityEngine.Rendering.ColorWriteMask mask, Vector2[] uv)
-        {
-            _matTex.SetFloat("_ColorMask", (float)(int)mask);
-            _matTex.SetPass(0);
-            DrawGrid(uv);
-        }
-
-        private static void DrawDirt(float strength)
-        {
-            if (_chromaFailed || !EnsureDirt())
-                return;
-
-            UnityEngine.Rendering.ColorWriteMask[] masks =
-            {
-                UnityEngine.Rendering.ColorWriteMask.Red,
-                UnityEngine.Rendering.ColorWriteMask.Green,
-                UnityEngine.Rendering.ColorWriteMask.Blue
-            };
-
-            float scale = CfgDirtScale != null ? Mathf.Clamp(CfgDirtScale.Value, 0.5f, 3f) : 1f;
-            float u0 = 0.5f - 0.5f / scale;
-            float u1 = 0.5f + 0.5f / scale;
-
-            for (int c = 0; c < 3; c++)
-            {
-                _matDirt.mainTexture = _dirtTex[c];
-                _matDirt.SetFloat("_ColorMask", (float)(int)masks[c]);
-                _matDirt.SetPass(0);
-
-                GL.Begin(GL.QUADS);
-                GL.Color(new Color(1f, 1f, 1f, strength));
-                GL.TexCoord2(u0, u0); GL.Vertex3(0f, 0f, 0f);
-                GL.TexCoord2(u0, u1); GL.Vertex3(0f, 1f, 0f);
-                GL.TexCoord2(u1, u1); GL.Vertex3(1f, 1f, 0f);
-                GL.TexCoord2(u1, u0); GL.Vertex3(1f, 0f, 0f);
-                GL.End();
-            }
-        }
-
+        // ---------------------------------------------------------------------------------------------
+        // Lens dirt: one RGBA texture whose R, G, B are the three Alpha8 channels of 1.1.0.
+        // PA-01-13: linear, so the shader reads the raw value like the old Alpha8 did.
+        // ---------------------------------------------------------------------------------------------
         private static bool EnsureDirt()
         {
-            if (_dirtTex != null)
+            if (_dirtRgb != null)
                 return true;
 
             if (_dirtFailed)
@@ -773,33 +607,21 @@ namespace BodyCamera
                 Color32[] px = src.GetPixels32();
                 UnityEngine.Object.Destroy(src);
 
-                var tex = new Texture2D[3];
-                var data = new byte[w * h];
+                for (int i = 0; i < px.Length; i++)
+                    px[i].a = 255;
 
-                for (int c = 0; c < 3; c++)
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, true)
                 {
-                    for (int i = 0; i < data.Length; i++)
-                        data[i] = c == 0 ? px[i].r : (c == 1 ? px[i].g : px[i].b);
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Mirror,
+                    hideFlags = HideFlags.HideAndDontSave,
+                    name = "BodyCamDirt"
+                };
 
-                    var t = new Texture2D(w, h, TextureFormat.Alpha8, false)
-                    {
-                        filterMode = FilterMode.Bilinear,
-                        wrapMode = TextureWrapMode.Mirror,
-                        hideFlags = HideFlags.HideAndDontSave,
-                        name = "BodyCamDirt" + c
-                    };
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
 
-                    t.LoadRawTextureData(data);
-                    t.Apply(false, true);
-                    tex[c] = t;
-                }
-
-                Shader ui = Shader.Find("UI/Default");
-                _matDirt = NewUi(ui);
-
-                _matDirt.SetVector("_TextureSampleAdd", new Vector4(1f, 1f, 1f, 0f));
-
-                _dirtTex = tex;
+                _dirtRgb = tex;
                 Plugin.Log.LogInfo("[BodyCamera] Lens dirt ready (" + w + "x" + h + ").");
                 return true;
             }
@@ -811,122 +633,37 @@ namespace BodyCamera
             }
         }
 
-        private static void DrawGrid(Vector2[] uv)
-        {
-            DrawGrid(uv, 1f);
-        }
-
-        private static void DrawGrid(Vector2[] uv, float alpha)
-        {
-            GL.Begin(GL.QUADS);
-            GL.Color(new Color(1f, 1f, 1f, alpha));
-
-            for (int y = 0; y < GridY; y++)
-            {
-                for (int x = 0; x < GridX; x++)
-                {
-                    int i0 = y * (GridX + 1) + x;
-                    int i1 = i0 + 1;
-                    int i2 = i0 + GridX + 2;
-                    int i3 = i0 + GridX + 1;
-
-                    Vertex(i0, uv);
-                    Vertex(i3, uv);
-                    Vertex(i2, uv);
-                    Vertex(i1, uv);
-                }
-            }
-
-            GL.End();
-        }
-
-        private static void Vertex(int i, Vector2[] uv)
-        {
-            GL.TexCoord2(uv[i].x, uv[i].y);
-            GL.Vertex3(_pos[i].x, _pos[i].y, 0f);
-        }
-
-        private const int FineRings = 40;
-        private static float[] _vigRadius;
-        private static Color[] _vigColor;
+        // ---------------------------------------------------------------------------------------------
+        // Vignette ramp (PA-01-04). Same control points and monotone Hermite as BuildVignette in 1.1.0, sampled
+        // in 256 px over x[0]..x[n-1] only (the colored rim). Inside x[0] the shader leaves the picture alone;
+        // from x[n-1] to 3.0 it fades linearly to black, as the old extra ring did.
+        // ---------------------------------------------------------------------------------------------
+        private const int RampWidth = 256;
+        private static readonly Color[] _rampPixels = new Color[RampWidth];
         private static float _vigTint = -1f;
         private static float _vigEdge = -1f;
-        private static float[] _segCos;
-        private static float[] _segSin;
+        private static float _vigX0;
+        private static float _vigXLast;
 
-        private static void DrawVignette(float strength, float tint, float aspect)
+        private static void BuildVignetteRamp(float tint, float edge)
         {
-            float R = Mathf.Lerp(1.08f, 0.86f, strength);
-
-            Vector2 c = new Vector2(0.5f + _offset.x / aspect, 0.5f + _offset.y);
-
-            SetProportion(aspect);
-            BuildVignette(R, tint);
-
-            int rings = _vigRadius.Length;
-
-            GL.Begin(GL.TRIANGLE_STRIP);
-
-            for (int ring = 0; ring < rings - 1; ring++)
-            {
-                float r0 = _vigRadius[ring] * R;
-                float r1 = _vigRadius[ring + 1] * R;
-
-                Color c0 = _vigColor[ring], c1 = _vigColor[ring + 1];
-
-                if (ring > 0)
-                    RingVertex(c, aspect, 0, r0, c0);
-
-                for (int sgm = 0; sgm <= RingSegments; sgm++)
-                {
-                    int k = sgm == RingSegments ? 0 : sgm;
-                    RingVertex(c, aspect, k, r0, c0);
-                    RingVertex(c, aspect, k, r1, c1);
-                }
-
-                if (ring < rings - 2)
-                    RingVertex(c, aspect, 0, r1, c1);
-            }
-
-            GL.End();
-        }
-
-        private static float _vigR = -1f;
-
-        private static void BuildVignette(float R, float tint)
-        {
-            if (_segCos == null)
-            {
-                _segCos = new float[RingSegments];
-                _segSin = new float[RingSegments];
-
-                for (int i = 0; i < RingSegments; i++)
-                {
-                    float a = i * (Mathf.PI * 2f / RingSegments);
-                    _segCos[i] = Mathf.Cos(a);
-                    _segSin[i] = Mathf.Sin(a);
-                }
-            }
-
-            float edge = CfgEdge != null ? Mathf.Clamp(CfgEdge.Value, 0.1f, 1f) : 1f;
-
-            if (_vigRadius != null && Mathf.Abs(_vigTint - tint) < 0.0005f && Mathf.Abs(_vigR - R) < 0.0005f &&
-                Mathf.Abs(_vigEdge - edge) < 0.0005f)
+            if (_vigRamp != null && Mathf.Abs(_vigTint - tint) < 0.0005f && Mathf.Abs(_vigEdge - edge) < 0.0005f)
                 return;
 
-            _vigEdge = edge;
             _vigTint = tint;
-            _vigR = R;
+            _vigEdge = edge;
 
             int n = RimOffset.Length + 1;
             float[] x = new float[n];
             Color[] y = new Color[n];
-            x[0] = R + RimStart * edge;
+
+            // Offsets relative to R: the ramp shape does not depend on R, only its position does.
+            x[0] = RimStart * edge;
             y[0] = Color.white;
 
             for (int i = 0; i < RimOffset.Length; i++)
             {
-                x[i + 1] = R + RimOffset[i] * edge;
+                x[i + 1] = RimOffset[i] * edge;
                 y[i + 1] = Tinted(RimColor[i], tint);
             }
 
@@ -934,12 +671,12 @@ namespace BodyCamera
             float[] mg = Slopes(x, y, 1);
             float[] mb = Slopes(x, y, 2);
 
-            _vigRadius = new float[FineRings + 2];
-            _vigColor = new Color[FineRings + 2];
+            _vigX0 = x[0];
+            _vigXLast = x[n - 1];
 
-            for (int i = 0; i <= FineRings; i++)
+            for (int i = 0; i < RampWidth; i++)
             {
-                float r = Mathf.Lerp(x[0], x[n - 1], i / (float)FineRings);
+                float r = Mathf.Lerp(x[0], x[n - 1], i / (float)(RampWidth - 1));
                 int seg = 0;
 
                 while (seg < n - 2 && r > x[seg + 1])
@@ -948,16 +685,26 @@ namespace BodyCamera
                 float h = x[seg + 1] - x[seg];
                 float t = Mathf.Clamp01((r - x[seg]) / h);
 
-                _vigRadius[i] = r / R;
-                _vigColor[i] = new Color(
+                _rampPixels[i] = new Color(
                     Hermite(y[seg].r, y[seg + 1].r, mr[seg] * h, mr[seg + 1] * h, t),
                     Hermite(y[seg].g, y[seg + 1].g, mg[seg] * h, mg[seg + 1] * h, t),
                     Hermite(y[seg].b, y[seg + 1].b, mb[seg] * h, mb[seg + 1] * h, t),
                     1f);
             }
 
-            _vigRadius[FineRings + 1] = 3f / R;
-            _vigColor[FineRings + 1] = Color.black;
+            if (_vigRamp == null)
+            {
+                _vigRamp = new Texture2D(RampWidth, 1, TextureFormat.RGBA32, false, true)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave,
+                    name = "BodyCamVignetteRamp"
+                };
+            }
+
+            _vigRamp.SetPixels(_rampPixels);
+            _vigRamp.Apply(false, false);
         }
 
         private static float[] Slopes(float[] x, Color[] y, int ch)
@@ -998,15 +745,6 @@ namespace BodyCamera
                 (t3 - t2) * m1);
         }
 
-        private static void RingVertex(Vector2 c, float aspect, int seg, float r, Color color)
-        {
-            GL.Color(color);
-            GL.Vertex3(
-                c.x + _segCos[seg] * r * _vigSx / aspect,
-                c.y + _segSin[seg] * r * _vigSy,
-                0f);
-        }
-
         private static float _vigSx = 1f;
         private static float _vigSy = 1f;
 
@@ -1028,16 +766,125 @@ namespace BodyCamera
             return o;
         }
 
+        // ---------------------------------------------------------------------------------------------
+        // The one draw (ref: AUD-01-01). Replaces the alpha fix, the 32x18 grid copies, the 3 dirt passes,
+        // the 41 vignette rings, the overlay grid and the menu quad of 1.1.0.
+        // ---------------------------------------------------------------------------------------------
+        private static readonly int IdMainTex = Shader.PropertyToID("_MainTex");
+        private static readonly int IdLens = Shader.PropertyToID("_Lens");
+        private static readonly int IdLensConst = Shader.PropertyToID("_LensConst");
+        private static readonly int IdBlurTaps = Shader.PropertyToID("_BlurTaps");
+        private static readonly int IdTapCount = Shader.PropertyToID("_TapCount");
+        private static readonly int IdDirt = Shader.PropertyToID("_Dirt");
+        private static readonly int IdDirtParams = Shader.PropertyToID("_DirtParams");
+        private static readonly int IdVigRamp = Shader.PropertyToID("_VigRamp");
+        private static readonly int IdVig = Shader.PropertyToID("_Vig");
+        private static readonly int IdVigRange = Shader.PropertyToID("_VigRange");
+        private static readonly int IdOverlay = Shader.PropertyToID("_Overlay");
+        private static readonly int IdOverlayParams = Shader.PropertyToID("_OverlayParams");
+        private static readonly int IdMenu = Shader.PropertyToID("_Menu");
+        private static readonly int IdMenuOn = Shader.PropertyToID("_MenuOn");
+
+        private static void DrawOnePass(int w, int h, bool flip)
+        {
+            float aspect = (float)w / h;
+
+            _matLens.SetTexture(IdMainTex, _frame);
+            _matLens.SetVector(IdLens, new Vector4(FisheyeH(), FisheyeV(), aspect, flip ? 1f : 0f));
+            _matLens.SetVector(IdLensConst, new Vector4(LensDistH, LensCubicH, LensZoomH, BlurFalloff));
+
+            BuildBlurTaps();
+            _matLens.SetVectorArray(IdBlurTaps, _blurTaps);
+            _matLens.SetFloat(IdTapCount, _tapCount);
+
+            float dirt = CfgDirt != null ? Mathf.Clamp01(CfgDirt.Value) : 0f;
+
+            if (dirt > 0.001f && EnsureDirt())
+            {
+                float scale = CfgDirtScale != null ? Mathf.Clamp(CfgDirtScale.Value, 0.5f, 3f) : 1f;
+                _matLens.SetTexture(IdDirt, _dirtRgb);
+                _matLens.SetVector(IdDirtParams, new Vector4(dirt, scale, 0f, 0f));
+            }
+            else
+            {
+                _matLens.SetVector(IdDirtParams, Vector4.zero);
+            }
+
+            float vig = CfgVignette != null ? Mathf.Clamp01(CfgVignette.Value) : 0f;
+            bool vigOn = vig > 0.001f && !BodyCamGunCam.Active;   // no vignette with the barrel camera (1.1.0 :294)
+
+            if (vigOn)
+            {
+                float R = Mathf.Lerp(1.08f, 0.86f, vig);
+                float edge = CfgEdge != null ? Mathf.Clamp(CfgEdge.Value, 0.1f, 1f) : 1f;
+                float tint = CfgTint != null ? Mathf.Clamp01(CfgTint.Value) : 0f;
+
+                SetProportion(aspect);
+                BuildVignetteRamp(tint, edge);
+
+                _matLens.SetTexture(IdVigRamp, _vigRamp);
+                _matLens.SetVector(IdVig, new Vector4(0.5f + _offset.x / aspect, 0.5f + _offset.y, _vigSx, _vigSy));
+                _matLens.SetVector(IdVigRange, new Vector4(R + _vigX0, R + _vigXLast, 3f, 1f));
+            }
+            else
+            {
+                _matLens.SetVector(IdVigRange, Vector4.zero);
+            }
+
+            // PA-01-05: explicit on/off flags; an invalid texture never enters the math.
+            bool overlayOn = _overlayFrame == Time.frameCount && _overlay != null;
+            bool menuOn = _menuFrame == Time.frameCount && _menu != null;
+            bool flipOverlay = CfgFlipOverlay != null && CfgFlipOverlay.Value;
+
+            _matLens.SetTexture(IdOverlay, overlayOn ? (Texture)_overlay : Texture2D.blackTexture);
+            _matLens.SetVector(IdOverlayParams, new Vector4(OverlayK(), flipOverlay ? 1f : 0f, overlayOn ? 1f : 0f, 0f));
+            _matLens.SetTexture(IdMenu, menuOn ? (Texture)_menu : Texture2D.blackTexture);
+            _matLens.SetFloat(IdMenuOn, menuOn ? 1f : 0f);
+
+            RenderTexture.active = null;   // same target as 1.1.0: the final picture
+            GL.PushMatrix();
+            GL.LoadOrtho();
+            _matLens.SetPass(0);
+            GL.Begin(GL.QUADS);
+            GL.TexCoord2(0f, 0f); GL.Vertex3(0f, 0f, 0f);
+            GL.TexCoord2(0f, 1f); GL.Vertex3(0f, 1f, 0f);
+            GL.TexCoord2(1f, 1f); GL.Vertex3(1f, 1f, 0f);
+            GL.TexCoord2(1f, 0f); GL.Vertex3(1f, 0f, 0f);
+            GL.End();
+            GL.PopMatrix();
+        }
+
+        // The F8 panel blur reads the captured frame, so its alpha must be 1 there (GUI.DrawTexture blends with
+        // it, BodyCamMenu.cs:666). The one-pass shader writes alpha 1 to the screen itself, so this quad only
+        // runs while the menu is open.
+        private static void FixFrameAlpha()
+        {
+            if (_matAlphaFix == null)
+                return;
+
+            RenderTexture.active = _frame;
+            GL.PushMatrix();
+            GL.LoadOrtho();
+            _matAlphaFix.SetPass(0);
+            GL.Begin(GL.QUADS);
+            GL.Color(new Color(0f, 0f, 0f, 1f));
+            GL.Vertex3(0f, 0f, 0f);
+            GL.Vertex3(0f, 1f, 0f);
+            GL.Vertex3(1f, 1f, 0f);
+            GL.Vertex3(1f, 0f, 0f);
+            GL.End();
+            GL.PopMatrix();
+        }
+
+        // ---------------------------------------------------------------------------------------------
+        // Render textures and materials.
+        // ---------------------------------------------------------------------------------------------
         private static void Ensure(ref RenderTexture rt, int w, int h)
         {
             if (rt != null && rt.width == w && rt.height == h && rt.IsCreated())
                 return;
 
-            if (rt != null)
-            {
-                rt.Release();
-                UnityEngine.Object.Destroy(rt);
-            }
+            Free(ref rt);
 
             rt = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32)
             {
@@ -1050,59 +897,86 @@ namespace BodyCamera
             rt.Create();
         }
 
+        private static void Free(ref RenderTexture rt)
+        {
+            if (rt == null)
+                return;
+
+            if (RenderTexture.active == rt)
+                RenderTexture.active = null;
+
+            rt.Release();
+            UnityEngine.Object.Destroy(rt);
+            rt = null;
+        }
+
+        // ref: AUD-01-03 — raid teardown frees the screen-sized textures; they are rebuilt at the next use.
+        internal static void ReleaseTextures()
+        {
+            Free(ref _frame);
+            Free(ref _overlay);
+            Free(ref _menu);
+
+            for (int i = 0; i < _blur.Length; i++)
+                Free(ref _blur[i]);
+
+            _overlayFrame = -1;
+            _menuFrame = -1;
+            _blurFrame = -1;
+            _hasLastRot = false;
+            _turnVel = Vector2.zero;
+            _turnOffset = Vector2.zero;
+            _stepOffset = Vector2.zero;
+            _stepVel = Vector2.zero;
+            _offset = Vector2.zero;
+        }
+
+        internal static long HeldBytes()
+        {
+            long sum = Bytes(_frame) + Bytes(_overlay) + Bytes(_menu);
+
+            for (int i = 0; i < _blur.Length; i++)
+                sum += Bytes(_blur[i]);
+
+            return sum;
+        }
+
+        private static long Bytes(RenderTexture rt)
+        {
+            return rt != null ? (long)rt.width * rt.height * 4 : 0;
+        }
+
         private static bool EnsureMaterials()
         {
-            if (_matTex != null && _matColor != null)
+            if (_matLens != null)
                 return true;
 
-            Shader ui = Shader.Find("UI/Default");
-            Shader colored = Shader.Find("Hidden/Internal-Colored");
-
-            if (ui == null || colored == null)
+            if (!BodyCamLensBundle.EnsureLoaded())
             {
                 _shadersFailed = true;
-                Plugin.Log.LogWarning(
-                    "[BodyCamera] Lens effects disabled: built-in shader not found (UI/Default=" +
-                    (ui != null) + ", Internal-Colored=" + (colored != null) + ").");
                 return false;
             }
 
-            _matTex = NewUi(ui);
-            _matOverlay = NewUi(ui);
+            _matLens = new Material(BodyCamLensBundle.Shader) { hideFlags = HideFlags.HideAndDontSave };
 
-            if (!_matTex.HasProperty("_ColorMask"))
+            Shader colored = Shader.Find("Hidden/Internal-Colored");
+
+            if (colored != null)
             {
-                _chromaFailed = true;
-                Plugin.Log.LogWarning(
-                    "[BodyCamera] Lens dirt disabled: UI/Default has no _ColorMask.");
+                _matAlphaFix = new Material(colored) { hideFlags = HideFlags.HideAndDontSave };
+                _matAlphaFix.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+                _matAlphaFix.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+                _matAlphaFix.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+                _matAlphaFix.SetInt("_ZWrite", 0);
+                _matAlphaFix.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+            }
+            else
+            {
+                Plugin.Log.LogWarning("[BodyCamera] Hidden/Internal-Colored not found: the F8 panel blur may look transparent.");
             }
 
-            _matColor = new Material(colored) { hideFlags = HideFlags.HideAndDontSave };
-
-            _matColor.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.DstColor);
-            _matColor.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
-            _matColor.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
-            _matColor.SetInt("_ZWrite", 0);
-            _matColor.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-
-            _matAlphaFix = new Material(colored) { hideFlags = HideFlags.HideAndDontSave };
-            _matAlphaFix.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
-            _matAlphaFix.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-            _matAlphaFix.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
-            _matAlphaFix.SetInt("_ZWrite", 0);
-            _matAlphaFix.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-
-            Plugin.Log.LogInfo("[BodyCamera] Lens effects ready.");
+            Plugin.Log.LogInfo("[BodyCamera] Lens effects ready (one pass).");
             return true;
-        }
-
-        private static Material NewUi(Shader ui)
-        {
-            var m = new Material(ui) { hideFlags = HideFlags.HideAndDontSave };
-            m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
-            m.SetVector("_TextureSampleAdd", Vector4.zero);
-            m.color = Color.white;
-            return m;
         }
     }
 }

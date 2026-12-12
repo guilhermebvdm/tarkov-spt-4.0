@@ -14,10 +14,6 @@ namespace BodyCamera
         private static int _mask;
         private static bool _maskLookup;
 
-        private static Type _handsType;
-        private static PropertyInfo _dirProp;
-        private static PropertyInfo _fireportProp;
-        private static FieldInfo _originalField;
 
         private static bool _want;
         private static bool _hasPoint;
@@ -138,37 +134,25 @@ namespace BodyCamera
             _tex.Apply();
         }
 
+        // ref: AUD-01-19 — direct, typed access (the reflection lookups and Vector3 boxing ran every frame).
+        // CurrentFireport: Assembly-CSharp/EFT/Player.cs:12066; WeaponDirection: :12090; BifacialTransform.Original: EFT/BifacialTransform.cs:10.
         private static bool Muzzle(Player player, out Vector3 origin, out Vector3 dir)
         {
             origin = Vector3.zero;
             dir = Vector3.forward;
 
-            object hands = player.HandsController;
+            var fc = player.HandsController as Player.FirearmController;
 
-            if (hands == null)
+            if (fc == null)
                 return false;
 
-            Type t = hands.GetType();
-
-            if (t != _handsType)
-            {
-                _handsType = t;
-                const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-                _dirProp = Find(t, "WeaponDirection", all);
-                _fireportProp = Find(t, "CurrentFireport", all);
-                _originalField = _fireportProp != null ? _fireportProp.PropertyType.GetField("Original", all) : null;
-            }
-
-            if (_dirProp == null || _fireportProp == null || _originalField == null)
-                return false;
-
-            object fp = _fireportProp.GetValue(hands, null);
-            Transform muzzle = fp != null ? _originalField.GetValue(fp) as Transform : null;
+            BifacialTransform fp = fc.CurrentFireport;
+            Transform muzzle = fp != null ? fp.Original : null;
 
             if (muzzle == null)
                 return false;
 
-            dir = (Vector3)_dirProp.GetValue(hands, null);
+            dir = fc.WeaponDirection;
 
             if (dir.sqrMagnitude < 0.0001f)
                 return false;
@@ -176,19 +160,6 @@ namespace BodyCamera
             dir.Normalize();
             origin = muzzle.position;
             return true;
-        }
-
-        private static PropertyInfo Find(Type t, string name, BindingFlags flags)
-        {
-            for (Type x = t; x != null; x = x.BaseType)
-            {
-                PropertyInfo p = x.GetProperty(name, flags | BindingFlags.DeclaredOnly);
-
-                if (p != null)
-                    return p;
-            }
-
-            return null;
         }
 
         private static int Mask()
@@ -221,8 +192,9 @@ namespace BodyCamera
                 if (value is int)
                     return (int)value;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("aim dot layer mask", ex); // ref: AUD-01-23
             }
 
             return 0;

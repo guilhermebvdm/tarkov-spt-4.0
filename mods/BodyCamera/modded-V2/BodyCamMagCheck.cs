@@ -3,6 +3,7 @@ using System.Reflection;
 using BepInEx.Configuration;
 using Comfort.Common;
 using EFT;
+using HarmonyLib;
 using EFT.InventoryLogic;
 using SPT.Reflection.Patching;
 using UnityEngine;
@@ -125,6 +126,10 @@ namespace BodyCamera
             float w = Mathf.SmoothStep(0f, 1f, _look) * k;
             return new Vector3(_lookAngles.x * w, _lookAngles.y * w, 0f);
         }
+
+        // ref: AUD-01-24, PA-01-03 — true only while Tarkov's own ammo check is filling the panel
+        // (set by BodyCamAmmoCheckMarkPatch). Fire mode and zeroing messages never set it.
+        internal static bool FromAmmoCheck;
 
         internal static bool HideTarkovPanel
         {
@@ -554,24 +559,6 @@ namespace BodyCamera
             screen = new Vector2(v.x * Screen.width, (1f - v.y) * Screen.height);
             return v.z > 0.01f;
         }
-
-        private static bool AddPoint(Camera cam, Vector3 world, ref float xMin, ref float yMin, ref float xMax, ref float yMax)
-        {
-            Vector3 v = cam.WorldToViewportPoint(world);
-
-            if (v.z <= 0.01f)
-                return false;
-
-            float x = v.x * Screen.width;
-            float y = (1f - v.y) * Screen.height;
-
-            if (x < xMin) xMin = x;
-            if (y < yMin) yMin = y;
-            if (x > xMax) xMax = x;
-            if (y > yMax) yMax = y;
-
-            return true;
-        }
     }
 
     internal sealed class BodyCamCheckAmmoPatch : ModulePatch
@@ -596,8 +583,9 @@ namespace BodyCamera
                 if (player != null && ReferenceEquals(player.HandsController, __instance))
                     BodyCamMagCheck.OnCheckAmmoRequested();
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("check ammo prefix", ex);
             }
         }
 
@@ -611,8 +599,9 @@ namespace BodyCamera
                 if (player != null && ReferenceEquals(player.HandsController, __instance))
                     BodyCamMagCheck.OnCheckAmmoResult(__result);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("check ammo postfix", ex);
             }
         }
     }
@@ -634,14 +623,54 @@ namespace BodyCamera
         {
             try
             {
+                // ref: AUD-01-24 — fire mode / zeroing messages pass through untouched. The ammo check is
+                // recognized by its call origin, not by the text: an empty magazine sends details = null
+                // (Assembly-CSharp/EFT/Player.cs:5770).
+                if (!BodyCamMagCheck.FromAmmoCheck)
+                    return true;
+
                 BodyCamMagCheck.OnPanelText(__0, __1);
                 BodyCamMagCheck.Tick();
                 return !BodyCamMagCheck.HideTarkovPanel;
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("ammo panel patch", ex);
                 return true;
             }
+        }
+    }
+
+    // ref: AUD-01-24, PA-01-03 — marks the call origin "Tarkov ammo check" around
+    // EftBattleUIScreen.GClass3865.ShowAmmoDetails (Assembly-CSharp/EFT.UI/EftBattleUIScreen.cs:91), the only
+    // implementer of GInterface472, reached from Player.OnShowAmmoDetails (Player.cs:5770) through
+    // GamePlayerOwner.method_8 (GamePlayerOwner.cs:522). It calls AmmoCountPanel.Show synchronously
+    // (BattleUIScreen-2.cs:335-344). GClass3865 is an obfuscated name: if it disappears, this patch alone is
+    // switched off (SetPatchActive) and Tarkov's panel shows again next to BodyCam's counter.
+    internal sealed class BodyCamAmmoCheckMarkPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(EFT.UI.EftBattleUIScreen.GClass3865), "ShowAmmoDetails");
+        }
+
+        [PatchPrefix]
+        private static void Prefix()
+        {
+            BodyCamMagCheck.FromAmmoCheck = true;
+        }
+
+        [PatchPostfix]
+        private static void Postfix()
+        {
+            BodyCamMagCheck.FromAmmoCheck = false;
+        }
+
+        [PatchFinalizer]
+        private static Exception Finalizer(Exception __exception)
+        {
+            BodyCamMagCheck.FromAmmoCheck = false; // also when the original throws
+            return __exception;
         }
     }
 }

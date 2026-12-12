@@ -513,37 +513,39 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 
 ## 8. Checklist de implementação
 
+> **Estado em 2026-12-12 (`/code-mod`):** A3 a G4 codados no `modded-V2` e compilados (2.0.0, 0 erros, 0 avisos). Os passos "Verificar" e "Teste em jogo" ainda não foram executados: dependem de raid real do usuário. O bloco F segue condicionado ao teste. Detalhes e desvios em [05-asbuild](002-correcao-auditoria-01-05-asbuild.md).
+
 **A — Lente**
 - [x] A1. Criar `mods/BodyCamera/unity-shader-project/`: projeto Unity 2022.3.43f1, `BuildBodyCamBundle.cs` (menu "BodyCam → Build Lens Bundle", saída em `mods/BodyCamera/builds/shaders/`), `.gitignore` de `Library/Temp/Logs`, `LEIA-ME.md` no molde do ICM.
 - [x] A2. Escrever `BodyCamLensOnePass.shader` com as etapas do §5.8. Verificar: o bundle é gerado sem erro vermelho no Console. **Feito em 2026-12-12:** bundle gerado pela linha de comando da Unity 2022.3.43f1 (`BuildBatch`), sem erro, `bodycam_lens.bundle` com 19.028 bytes. Contrato de parâmetros do shader igual ao §5.7; o C# que preenche os parâmetros fica para o A4.
-- [ ] A3. `BodyCamLensBundle.cs`: carga, `Unload(false)`, `isSupported`, aviso no log. Verificar: sem o arquivo, o log mostra o aviso e a lente fica desligada.
-- [ ] A4. `BodyCamLens.cs`: rampa da vinheta só de `x[0]` a `x[n−1]` com o trecho final até 3,0 no shader, sujeira RGBA, as duas texturas lineares, `_blurTaps`, `_OverlayOn`/`_MenuOn`, `DrawOnePass`; remover os desenhos GL; `ReleaseTextures()`. Verificar: compila; capturas lado a lado antes e depois (spec funcional), olhando em especial a borda colorida da vinheta, a cor da sujeira e um quadro sem sobreposição.
+- [x] A3. `BodyCamLensBundle.cs`: carga, `Unload(false)`, `isSupported`, aviso no log. Verificar: sem o arquivo, o log mostra o aviso e a lente fica desligada.
+- [x] A4. `BodyCamLens.cs`: rampa da vinheta só de `x[0]` a `x[n−1]` com o trecho final até 3,0 no shader, sujeira RGBA, as duas texturas lineares, `_blurTaps`, `_OverlayOn`/`_MenuOn`, `DrawOnePass`; remover os desenhos GL; `ReleaseTextures()`. Verificar: compila; capturas lado a lado antes e depois (spec funcional), olhando em especial a borda colorida da vinheta, a cor da sujeira e um quadro sem sobreposição.
 
 **B — FIKA e lógica**
-- [ ] B1. `CameraAllowed` (com `__instance.Player`) no Prefix e no Postfix da câmera. A restauração final fica no Prefix do quadro em que o gate reprova; o `throw` do erro forçado fica depois da restauração.
-- [ ] B2. `BodyCamFlyByPatch` como Prefix por assinatura, com acesso ao raio compilado uma vez e comparação de tipo exata (`GetType() == typeof(BodyPartCollider)`).
-- [ ] B3. Remover `BodyCamHitShotPatch`; `OnHit` no `BodyCamHitNotePatch`.
-- [ ] B4. Trocar `BodyCamBreathSpeakerPatch` por `BodyCamBreathToldPatch` e registrar na lista `_cameraPatches`. Teste em jogo: correr até ofegar com o BodyCam ligado e usar o comando de voz logo em seguida; anotar se a fala sai.
-- [ ] B5. `BodyCamAmmoCheckMarkPatch` em `ShowAmmoDetails` e o Prefix do `BodyCamAmmoPanelPatch` só com a marca ligada. Teste em jogo: checar um carregador vazio e um cheio, e trocar o modo de disparo; o painel do jogo só some nas checagens.
+- [x] B1. `CameraAllowed` (com `__instance.Player`) no Prefix e no Postfix da câmera. A restauração final fica no Prefix do quadro em que o gate reprova; o `throw` do erro forçado fica depois da restauração.
+- [x] B2. `BodyCamFlyByPatch` como Prefix por assinatura, com acesso ao raio compilado uma vez e comparação de tipo exata (`GetType() == typeof(BodyPartCollider)`).
+- [x] B3. Remover `BodyCamHitShotPatch`; `OnHit` no `BodyCamHitNotePatch`.
+- [x] B4. Trocar `BodyCamBreathSpeakerPatch` por `BodyCamBreathToldPatch` e registrar na lista `_cameraPatches`. Teste em jogo: correr até ofegar com o BodyCam ligado e usar o comando de voz logo em seguida; anotar se a fala sai.
+- [x] B5. `BodyCamAmmoCheckMarkPatch` em `ShowAmmoDetails` e o Prefix do `BodyCamAmmoPanelPatch` só com a marca ligada. Teste em jogo: checar um carregador vazio e um cheio, e trocar o modo de disparo; o painel do jogo só some nas checagens.
 
 **C — Fim de raid**
-- [ ] C1. `BodyCamRaid.cs` com `RaidTeardown` (limpeza inteira a cada chamada, diagnóstico uma vez por número de instância), `OnRaidStart`, `Diagnostic` e só o patch de `GameWorld.OnDestroy`. Sem patch em `BaseLocalGame.Stop`. Verificar: com Debug Logging, a linha de diagnóstico de fim de raid mostra 0 sons, 0 estados de câmera e nenhuma referência presa, em solo e no FIKA.
-- [ ] C2. Métodos auxiliares: `ClearStates`, `StateCount`, `BodyCamLeftHand.Clear`/`HoldsPlayer`, `BodyCamOverlay.ClearRaid`, `BodyCamLens.HeldBytes`, `BodyCamSounds.PlayingCount`/`StopAll`.
-- [ ] C3. `BodyCamBeep.ResetAudio` com `Destroy`; `_failed` da câmera no cano e `BodyCamAimDot.Reset()` no início de raid.
+- [x] C1. `BodyCamRaid.cs` com `RaidTeardown` (limpeza inteira a cada chamada, diagnóstico uma vez por número de instância), `OnRaidStart`, `Diagnostic` e só o patch de `GameWorld.OnDestroy`. Sem patch em `BaseLocalGame.Stop`. Verificar: com Debug Logging, a linha de diagnóstico de fim de raid mostra 0 sons, 0 estados de câmera e nenhuma referência presa, em solo e no FIKA.
+- [x] C2. Métodos auxiliares: `ClearStates`, `StateCount`, `BodyCamLeftHand.Clear`/`HoldsPlayer`, `BodyCamOverlay.ClearRaid`, `BodyCamLens.HeldBytes`, `BodyCamSounds.PlayingCount`/`StopAll`.
+- [x] C3. `BodyCamBeep.ResetAudio` com `Destroy`; `_failed` da câmera no cano e `BodyCamAimDot.Reset()` no início de raid.
 
 **D — Robustez**
-- [ ] D1. `BodyCamLogThrottle.cs`; aplicar em `Plugin.cs:1390`, `:2089` e `BodyCamRecoil.cs:1357`, `:1370`, `:1395`.
-- [ ] D2. `SetPatchActive` com `try` por patch.
-- [ ] D3. `DebugOnce` nos 27 `catch` vazios (lista no relatório, `AUD-01-23`).
-- [ ] D4. `Force Camera Error` em `Plugin.SecDebug` com `ConfigMigration.Bind` (legado `"9. Debug"`), entrada `"Force Camera Error"` no fim da lista da seção Debug em `BodyCamMenuText.cs:71`; `PROPRIEDADES.md` criado com a entrada. Verificar: a opção aparece no F8 e no F12; ligada, o log mostra no máximo 1 linha por segundo e a câmera não deriva.
+- [x] D1. `BodyCamLogThrottle.cs`; aplicar em `Plugin.cs:1390`, `:2089` e `BodyCamRecoil.cs:1357`, `:1370`, `:1395`.
+- [x] D2. `SetPatchActive` com `try` por patch.
+- [x] D3. `DebugOnce` nos 27 `catch` vazios (lista no relatório, `AUD-01-23`).
+- [x] D4. `Force Camera Error` em `Plugin.SecDebug` com `ConfigMigration.Bind` (legado `"9. Debug"`), entrada `"Force Camera Error"` no fim da lista da seção Debug em `BodyCamMenuText.cs:71`; `PROPRIEDADES.md` criado com a entrada. Verificar: a opção aparece no F8 e no F12; ligada, o log mostra no máximo 1 linha por segundo e a câmera não deriva.
 
 **E — Custo por quadro**
-- [ ] E1. Sons: `Stop()` real em `BodyCamSounds` e `BodyCamBreath.SetVolumes`; clipes mantidos na sessão.
-- [ ] E2. Relógio da sobreposição por segundo; raios de quina a 20 Hz; `FindCamera` com cache e revalidação quando a câmera fica nula ou desabilitada.
-- [ ] E3. Cache em `BodyCamBodyView` (LOD e materiais); grupos do menu por aba.
-- [ ] E4. Acesso direto no lugar de reflexão (`BodyCamAimDot`, `BodyCamRecoil`); `Dictionary<Type, Kind>` em `BodyCamHandling`; animação local em cache em `BodyCamRecoil.IsLocalAndActive`.
-- [ ] E5. Microfone: destruir o filtro com `Camera Mic` = 0 ou fora da raid; pré-alocar no `Build`.
-- [ ] E6. Remover código morto: `BodyCamLookShake.cs`, `CurrentProfile`, `SampleTime`, `StepSpring`, `AddPoint`, `_corners`, `Close`.
+- [x] E1. Sons: `Stop()` real em `BodyCamSounds` e `BodyCamBreath.SetVolumes`; clipes mantidos na sessão.
+- [x] E2. Relógio da sobreposição por segundo; raios de quina a 20 Hz; `FindCamera` com cache e revalidação quando a câmera fica nula ou desabilitada.
+- [x] E3. Cache em `BodyCamBodyView` (LOD e materiais); grupos do menu por aba.
+- [x] E4. Acesso direto no lugar de reflexão (`BodyCamAimDot`, `BodyCamRecoil`); `Dictionary<Type, Kind>` em `BodyCamHandling`; animação local em cache em `BodyCamRecoil.IsLocalAndActive`.
+- [x] E5. Microfone: destruir o filtro com `Camera Mic` = 0 ou fora da raid; pré-alocar no `Build`.
+- [x] E6. Remover código morto: `BodyCamLookShake.cs`, `CurrentProfile`, `SampleTime`, `StepSpring`, `AddPoint`, `_corners`, `Close`.
 
 **F — Suspeitas (só com teste confirmado)**
 - [ ] F1. `AUD-01-07`: se o personagem continuar andando com o F8 aberto, trocar o Prefix que pula `InputManager.Update` (`EFT.InputSystem/InputManager.cs:198`) por um que deixa `UpdateInput` rodar e esvazia só a entrega de comandos. **TODO confirmar** antes de codar: preservar os comandos de soltar tecla (`End*`), que hoje também se perdem. Nova rodada de `/review-technical-spec` só para este ponto.
@@ -551,10 +553,10 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 - [ ] F3. `AUD-01-25`: a restauração final no Prefix (B1) já cobre o caso. O teste só confirma.
 
 **G — Fechamento**
-- [ ] G1. Versão 2.0.0 em `[BepInPlugin]` (`Plugin.cs:22`), na linha de log (`:541`) e no `.csproj`.
-- [ ] G2. `/compile-mod BodyCamera --src modded-V2`: 0 erros, informar versão e tamanho da DLL.
-- [ ] G3. Diagrama de sequência em `.diagramas.md`.
-- [ ] G4. Linha de medição da lente a cada 30 s com Debug Logging (§5.7). Verificar: a linha aparece com Debug Logging ligado e some com ele desligado.
+- [x] G1. Versão 2.0.0 em `[BepInPlugin]` (`Plugin.cs:22`), na linha de log (`:541`) e no `.csproj`.
+- [x] G2. `/compile-mod BodyCamera --src modded-V2`: 0 erros, informar versão e tamanho da DLL.
+- [x] G3. Diagrama de sequência em `.diagramas.md`.
+- [x] G4. Linha de medição da lente a cada 30 s com Debug Logging (§5.7). Verificar: a linha aparece com Debug Logging ligado e some com ele desligado.
 
 ## 9. Conformidade com skills (auto-checklist)
 
@@ -579,3 +581,4 @@ Fim de raid: GameWorld.OnDestroy (:2111) | InRaid→falso (Plugin.cs:646)
 | 2026-12-11 | Spec técnica criada via `/create-technical-spec` |
 | 2026-12-12 | A1 e A2 feitos: projeto Unity e shader `BodyCam/LensOnePass`; bundle gerado |
 | 2026-12-12 | Aplicados os 13 pontos da [review técnica 01](002-correcao-auditoria-01-03-spec-tech-review-01.md) (PA-01-01 a PA-01-13): sem patch em `BaseLocalGame.Stop`; número da instância no lugar do `GameWorld`; marca de origem em `ShowAmmoDetails`; rampa da vinheta só na faixa colorida; `_OverlayOn`/`_MenuOn`; opção no F8; medição da lente; tipo exato do colisor; `__instance.Player`; fala ocupada documentada; erro forçado e restauração final no Prefix; texturas lineares |
+| 2026-12-12 | Implementação via `/code-mod` (A3 a G4); ver [05-asbuild](002-correcao-auditoria-01-05-asbuild.md) |

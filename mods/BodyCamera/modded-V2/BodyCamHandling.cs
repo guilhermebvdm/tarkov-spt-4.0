@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Configuration;
 using Comfort.Common;
@@ -238,11 +239,7 @@ namespace BodyCamera
                 }
             }
 
-            string name = op.GetType().Name;
-
-            if (name.IndexOf("Reload", StringComparison.Ordinal) >= 0 &&
-                name.IndexOf("AfterFire", StringComparison.Ordinal) < 0 &&
-                name.IndexOf("Abort", StringComparison.Ordinal) < 0)
+            if (IsReloadOperation(op.GetType()))
             {
                 if (_kind == Kind.ReloadEmpty || _kind == Kind.ReloadPartial)
                     return _kind;
@@ -253,6 +250,24 @@ namespace BodyCamera
             }
 
             return Kind.None;
+        }
+
+        // ref: AUD-01-19 — the operation-name test runs once per operation type, not every frame.
+        private static readonly Dictionary<Type, bool> _reloadOps = new Dictionary<Type, bool>();
+
+        private static bool IsReloadOperation(Type t)
+        {
+            bool reload;
+
+            if (_reloadOps.TryGetValue(t, out reload))
+                return reload;
+
+            string name = t.Name;
+            reload = name.IndexOf("Reload", StringComparison.Ordinal) >= 0 &&
+                     name.IndexOf("AfterFire", StringComparison.Ordinal) < 0 &&
+                     name.IndexOf("Abort", StringComparison.Ordinal) < 0;
+            _reloadOps[t] = reload;
+            return reload;
         }
 
         private static int UtilityType(Player.FirearmController.GClass2038 op)

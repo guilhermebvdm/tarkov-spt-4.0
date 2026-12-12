@@ -168,6 +168,44 @@ namespace BodyCamera
                 _instance.Rebuild();
         }
 
+        // ref: AUD-01-11 — raid teardown: no source keeps playing in the menu.
+        internal static void StopAll()
+        {
+            if (_instance == null || _instance._host == null)
+                return;
+
+            _instance._pending.Clear();
+            _instance._host.GetComponents(SourceBuffer);
+
+            for (int i = 0; i < SourceBuffer.Count; i++)
+            {
+                if (SourceBuffer[i] != null)
+                    SourceBuffer[i].Stop();
+            }
+
+            SourceBuffer.Clear();
+        }
+
+        internal static int PlayingCount()
+        {
+            if (_instance == null || _instance._host == null)
+                return 0;
+
+            _instance._host.GetComponents(SourceBuffer);
+            int n = 0;
+
+            for (int i = 0; i < SourceBuffer.Count; i++)
+            {
+                if (SourceBuffer[i] != null && SourceBuffer[i].isPlaying)
+                    n++;
+            }
+
+            SourceBuffer.Clear();
+            return n;
+        }
+
+        private static readonly List<AudioSource> SourceBuffer = new List<AudioSource>(32);
+
         internal static void OnFootstep(Player player)
         {
             if (_instance != null)
@@ -378,6 +416,8 @@ namespace BodyCamera
             return s;
         }
 
+        private const float SilentVolume = 0.002f;
+
         private sealed class LoopLayer
         {
             internal string Set;
@@ -387,6 +427,19 @@ namespace BodyCamera
             {
                 if (Src == null)
                     return;
+
+                // ref: AUD-01-11 — a silent loop is stopped, not left playing at volume 0.
+                if (volume <= SilentVolume)
+                {
+                    if (Src.isPlaying)
+                        Src.Stop();
+
+                    Src.volume = 0f;
+                    return;
+                }
+
+                if (Src.clip != null && !Src.isPlaying)
+                    Src.time = UnityEngine.Random.Range(0f, Src.clip.length * 0.9f);
 
                 if (Src.clip == null)
                 {
@@ -512,6 +565,8 @@ namespace BodyCamera
             }
         }
 
+        // Raid start: new sources, same clips. ref: AUD-01-16 — the WAV files are read from disk once per
+        // game session (Scan + LoadSome), not again at every raid start.
         private void Rebuild()
         {
             try
@@ -519,32 +574,14 @@ namespace BodyCamera
                 if (_host != null)
                     Destroy(_host);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("sounds rebuild", ex);
             }
 
             _host = null;
             _pending.Clear();
             _lastPick.Clear();
-
-            foreach (var pair in _sets)
-            {
-                foreach (AudioClip clip in pair.Value)
-                {
-                    try
-                    {
-                        if (clip != null)
-                            Destroy(clip);
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-
-            _sets.Clear();
-            _loadQueue.Clear();
-            _scanned = false;
             _built = false;
         }
 
@@ -864,8 +901,9 @@ namespace BodyCamera
 
                 return best;
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("sounds roof check", ex);
                 return 5f;
             }
         }
@@ -902,8 +940,9 @@ namespace BodyCamera
 
                 return Convert.ToSingle(_poseProp.GetValue(mc, null));
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("sounds pose level", ex);
                 return 1f;
             }
         }

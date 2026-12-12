@@ -820,6 +820,77 @@ namespace BodyCamera
             GUI.color = White;
         }
 
+        private sealed class MenuGroup
+        {
+            public string[] Header;
+            public readonly List<ConfigEntryBase> Rows = new List<ConfigEntryBase>();
+            public readonly List<string> Names = new List<string>();
+        }
+
+        private static readonly Dictionary<string, List<MenuGroup>> _tabGroups = new Dictionary<string, List<MenuGroup>>();
+        private static int _tabGroupsEntryCount = -1;
+
+        // Same grouping as before: the groups declared in BodyCamMenuText, then a last group with the
+        // section's keys that no group lists. Rebuilt only when a new setting is registered.
+        private static List<MenuGroup> GroupsFor(string section)
+        {
+            if (_tabGroupsEntryCount != _entries.Count)
+            {
+                _tabGroups.Clear();
+                _tabGroupsEntryCount = _entries.Count;
+            }
+
+            List<MenuGroup> result;
+
+            if (_tabGroups.TryGetValue(section, out result))
+                return result;
+
+            result = new List<MenuGroup>();
+
+            string[][] groups;
+
+            if (!BodyCamMenuText.Groups.TryGetValue(section, out groups))
+                groups = new string[0][];
+
+            var used = new HashSet<string>();
+
+            foreach (var tabGroups in BodyCamMenuText.Groups.Values)
+                for (int g = 0; g < tabGroups.Length; g++)
+                    for (int k = 2; k < tabGroups[g].Length; k++)
+                        used.Add(tabGroups[g][k]);
+
+            var rest = new List<string> { "", "" };
+            List<string> keys;
+
+            if (_sectionKeys.TryGetValue(section, out keys))
+                for (int k = 0; k < keys.Count; k++)
+                    if (!used.Contains(keys[k]))
+                        rest.Add(keys[k]);
+
+            for (int g = 0; g <= groups.Length; g++)
+            {
+                string[] grp = g < groups.Length ? groups[g] : rest.ToArray();
+                var mg = new MenuGroup { Header = new[] { grp[0], grp[1] } };
+
+                for (int k = 2; k < grp.Length; k++)
+                {
+                    ConfigEntryBase ce;
+
+                    if (_entries.TryGetValue(grp[k], out ce))
+                    {
+                        mg.Rows.Add(ce);
+                        mg.Names.Add(grp[k]);
+                    }
+                }
+
+                if (mg.Rows.Count > 0)
+                    result.Add(mg);
+            }
+
+            _tabGroups[section] = result;
+            return result;
+        }
+
         private static string DrawList(Rect list, int lang, Event e)
         {
             string hovered = null;
@@ -846,48 +917,16 @@ namespace BodyCamera
                 float y = list.y + 8f - _scroll;
                 float top = y;
 
-                string[][] groups;
+                // ref: AUD-01-18 — groups of the tab are built once (GroupsFor), not on every OnGUI event.
+                List<MenuGroup> tabGroups = GroupsFor(Sections[_tab]);
 
-                if (!BodyCamMenuText.Groups.TryGetValue(Sections[_tab], out groups))
-                    groups = new string[0][];
-
-                var used = new HashSet<string>();
-
-                foreach (var tabGroups in BodyCamMenuText.Groups.Values)
-                    for (int g = 0; g < tabGroups.Length; g++)
-                        for (int k = 2; k < tabGroups[g].Length; k++)
-                            used.Add(tabGroups[g][k]);
-
-                var rest = new List<string> { "", "" };
-                List<string> keys;
-
-                if (_sectionKeys.TryGetValue(Sections[_tab], out keys))
-                    for (int k = 0; k < keys.Count; k++)
-                        if (!used.Contains(keys[k]))
-                            rest.Add(keys[k]);
-
-                for (int g = 0; g <= groups.Length; g++)
+                for (int g = 0; g < tabGroups.Count; g++)
                 {
-                    string[] grp = g < groups.Length ? groups[g] : rest.ToArray();
+                    MenuGroup grp = tabGroups[g];
+                    List<ConfigEntryBase> rows = grp.Rows;
+                    List<string> names = grp.Names;
 
-                    var rows = new List<ConfigEntryBase>();
-                    var names = new List<string>();
-
-                    for (int k = 2; k < grp.Length; k++)
-                    {
-                        ConfigEntryBase ce;
-
-                        if (_entries.TryGetValue(grp[k], out ce))
-                        {
-                            rows.Add(ce);
-                            names.Add(grp[k]);
-                        }
-                    }
-
-                    if (rows.Count == 0)
-                        continue;
-
-                    string title = grp[lang == 0 ? 0 : 1];
+                    string title = grp.Header[lang == 0 ? 0 : 1];
 
                     if (!string.IsNullOrEmpty(title))
                     {
@@ -1415,8 +1454,9 @@ namespace BodyCamera
                 var a = (BepInPlugin)Attribute.GetCustomAttribute(typeof(Plugin), typeof(BepInPlugin));
                 _version = a != null ? a.Version.ToString() : "";
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("menu version", ex); // ref: AUD-01-23
                 _version = "";
             }
 

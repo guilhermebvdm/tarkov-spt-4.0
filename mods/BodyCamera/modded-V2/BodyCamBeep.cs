@@ -50,8 +50,9 @@ namespace BodyCamera
                 if (_src != null)
                     UnityEngine.Object.Destroy(_src.gameObject);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("beep reset source", ex);
             }
 
             try
@@ -59,21 +60,35 @@ namespace BodyCamera
                 if (_adjustSrc != null)
                     UnityEngine.Object.Destroy(_adjustSrc.gameObject);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("beep reset adjust source", ex);
             }
 
             _adjustSrc = null;
             _adjustLoaded = false;
 
+            // ref: AUD-01-15 — the clips come from AudioClip.Create (native memory): destroy, do not just drop.
             for (int i = 0; i < _adjustClips.Length; i++)
+            {
+                DestroyClip(_adjustClips[i]);
                 _adjustClips[i] = null;
+            }
+
+            DestroyClip(_clip);
+            DestroyClip(_recClip);
 
             _src = null;
             _clip = null;
             _recClip = null;
             _recLoaded = false;
             _loadFailed = false;
+        }
+
+        private static void DestroyClip(AudioClip clip)
+        {
+            if (clip != null)
+                UnityEngine.Object.Destroy(clip);
         }
 
         internal static void BindConfig()
@@ -124,8 +139,9 @@ namespace BodyCamera
                         {
                             UnityEngine.Object.Destroy(_adjustSrc.gameObject);
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            BodyCamLogThrottle.DebugOnce("beep replace adjust source", ex);
                         }
                     }
 

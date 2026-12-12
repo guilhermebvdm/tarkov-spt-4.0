@@ -53,6 +53,11 @@ namespace BodyCamera
         private static readonly List<Renderer> _tmpRenderers = new List<Renderer>();
         private static object _handsItem;
         private static bool _loggedWeapons;
+        // ref: AUD-01-17 — answer of InFirstLod per renderer (negative included), cleared with _lod0.
+        private static readonly Dictionary<Renderer, bool> _firstLod = new Dictionary<Renderer, bool>();
+        private static readonly List<Material> _srcMats = new List<Material>(8);
+        private static readonly List<Material> _cloneMats = new List<Material>(8);
+
         private static readonly Dictionary<LODGroup, HashSet<Renderer>> _lod0 =
             new Dictionary<LODGroup, HashSet<Renderer>>();
         private static readonly List<KeyValuePair<Renderer, Group>> _wanted =
@@ -195,8 +200,9 @@ namespace BodyCamera
                 {
                     Clear();
                 }
-                catch
+                catch (System.Exception clearEx)
                 {
+                    BodyCamLogThrottle.DebugOnce("body view clear", clearEx); // ref: AUD-01-23
                 }
             }
         }
@@ -221,6 +227,7 @@ namespace BodyCamera
 
             _copies.Clear();
             _lod0.Clear();
+            _firstLod.Clear();
             _handsRenderers.Clear();
 
             foreach (var pair in _points)
@@ -474,8 +481,9 @@ namespace BodyCamera
                 var hands = player.HandsController;
                 return hands != null ? (object)hands.Item : null;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("body view hands item", ex); // ref: AUD-01-23
                 return null;
             }
         }
@@ -492,6 +500,18 @@ namespace BodyCamera
         }
 
         private static bool InFirstLod(Renderer r)
+        {
+            bool known;
+
+            if (_firstLod.TryGetValue(r, out known))
+                return known;
+
+            known = InFirstLodUncached(r);
+            _firstLod[r] = known;
+            return known;
+        }
+
+        private static bool InFirstLodUncached(Renderer r)
         {
             LODGroup g = r.GetComponentInParent<LODGroup>();
 
@@ -677,10 +697,14 @@ namespace BodyCamera
                 c.Source.GetPropertyBlock(_mpb);
                 c.Clone.SetPropertyBlock(_mpb);
 
-                if (c.Clone.sharedMaterials.Length != c.Source.sharedMaterials.Length)
+                // ref: AUD-01-17 — GetSharedMaterials fills a reused list; sharedMaterials allocated an array per read.
+                c.Source.GetSharedMaterials(_srcMats);
+                c.Clone.GetSharedMaterials(_cloneMats);
+
+                if (_cloneMats.Count != _srcMats.Count)
                     c.Clone.sharedMaterials = c.Source.sharedMaterials;
 
-                int mats = c.Source.sharedMaterials.Length;
+                int mats = _srcMats.Count;
 
                 for (int m = 0; m < mats; m++)
                 {
@@ -781,8 +805,9 @@ namespace BodyCamera
                     }
                 }
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("body view hands renderers", ex); // ref: AUD-01-23
             }
         }
 
@@ -879,8 +904,9 @@ namespace BodyCamera
                     if (_fullTextures[i] != null)
                         _fullTextures[i].ClearRequestedMipmapLevel();
                 }
-                catch
+                catch (System.Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("body view texture mip", ex); // ref: AUD-01-23
                 }
             }
 
@@ -1031,8 +1057,9 @@ namespace BodyCamera
                             vision |= t != null && t.On;
                     }
                 }
-                catch
+                catch (System.Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("body view vision check", ex); // ref: AUD-01-23
                 }
 
                 for (int i = 0; i < _parts.Length; i++)
@@ -1058,8 +1085,9 @@ namespace BodyCamera
                     {
                         b.enabled = on;
                     }
-                    catch
+                    catch (System.Exception ex)
                     {
+                        BodyCamLogThrottle.DebugOnce("body view toggle renderer", ex); // ref: AUD-01-23
                     }
                 }
             }
@@ -1123,8 +1151,9 @@ namespace BodyCamera
                 PropertyInfo count = set.GetType().GetProperty("Count");
                 return count != null ? (int)count.GetValue(set, null) : -1;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("body view set count", ex); // ref: AUD-01-23
                 return -1;
             }
         }

@@ -19,7 +19,7 @@ namespace BodyCamera
         Weapon
     }
 
-    [BepInPlugin("BodyCamera", "BodyCamera", "1.1.0")]
+    [BepInPlugin("BodyCamera", "BodyCamera", "2.0.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -103,6 +103,7 @@ namespace BodyCamera
         internal static Vector3 HeadPosition;
 
         internal static ConfigEntry<bool> DebugLogging;
+        internal static ConfigEntry<bool> ForceCameraError; // ref: AUD-01-10 test switch, bound in BodyCamLens.BindDebugConfig
 
         internal const float AdsEnterSpeed = 8f;
         internal const float AdsExitSpeed = 8f;
@@ -456,10 +457,10 @@ namespace BodyCamera
             _cameraPatches.Add(new BodyCamShotPatch());
             _cameraPatches.Add(new BodyCamStepPatch());
             _cameraPatches.Add(new BodyCamAmmoPanelPatch());
+            _cameraPatches.Add(new BodyCamAmmoCheckMarkPatch());   // ref: AUD-01-24, PA-01-03
             _cameraPatches.Add(new BodyCamCheckAmmoPatch());
-            _cameraPatches.Add(new BodyCamHitShotPatch());
             _cameraPatches.Add(new BodyCamFallPatch());
-            _cameraPatches.Add(new BodyCamBreathSpeakerPatch());
+            _cameraPatches.Add(new BodyCamBreathToldPatch());      // ref: AUD-01-08
             _cameraPatches.Add(new BodyCamFlyByPatch());
             _cameraPatches.Add(new BodyCamNightVisionSwitchPatch());
             _cameraPatches.Add(new BodyCamThermalSwitchPatch());
@@ -501,6 +502,17 @@ namespace BodyCamera
                     "fallback timer: " + ex.Message);
             }
 
+            // ref: AUD-01-03 — raid end hook, always on (also with BodyCam off).
+            try
+            {
+                new BodyCamWorldDestroyPatch().Enable();
+            }
+            catch (Exception ex)
+            {
+                Log.LogWarning(
+                    "[BodyCamera] Raid end hook unavailable, cleanup runs when the raid state goes false: " + ex.Message);
+            }
+
             BodyCamSounds.Create();
             BodyCamMic.Create();
             BodyCamBreath.Create();
@@ -538,7 +550,7 @@ namespace BodyCamera
             StartCoroutine(BodyCamGunCam.Loop());
 
             Log.LogInfo(
-                "[BodyCamera] Loaded 1.1.0. Toggle key: " + ToggleKey.Value + ".");
+                "[BodyCamera] Loaded 2.0.0. Toggle key: " + ToggleKey.Value + ".");
         }
 
         private static readonly List<ModulePatch> _cameraPatches =
@@ -564,18 +576,13 @@ namespace BodyCamera
                  WeaponInertiaPistolAds.Value > 0.0001f ||
                  KeepCameraRotation.Value);
 
-            try
-            {
-                for (int i = 0; i < _cameraPatches.Count; i++)
-                    SetPatchActive(_cameraPatches[i], camera);
+            // ref: AUD-01-04 — each patch fails on its own (SetPatchActive); one broken target no longer
+            // leaves the patches after it switched off.
+            for (int i = 0; i < _cameraPatches.Count; i++)
+                SetPatchActive(_cameraPatches[i], camera);
 
-                for (int i = 0; i < _weaponPatches.Count; i++)
-                    SetPatchActive(_weaponPatches[i], weapon);
-            }
-            catch (Exception ex)
-            {
-                Log.LogError("[BodyCamera] Patch switch error: " + ex);
-            }
+            for (int i = 0; i < _weaponPatches.Count; i++)
+                SetPatchActive(_weaponPatches[i], weapon);
 
             if (!camera)
                 BodyCamLateUpdatePatch.DeactivateAll();
@@ -587,12 +594,26 @@ namespace BodyCamera
             }
         }
 
+        private static readonly HashSet<ModulePatch> _brokenPatches = new HashSet<ModulePatch>();
+
         private static void SetPatchActive(ModulePatch patch, bool active)
         {
-            if (active && !patch.IsActive)
-                patch.Enable();
-            else if (!active && patch.IsActive)
-                patch.Disable();
+            if (_brokenPatches.Contains(patch))
+                return;
+
+            try
+            {
+                if (active && !patch.IsActive)
+                    patch.Enable();
+                else if (!active && patch.IsActive)
+                    patch.Disable();
+            }
+            catch (Exception ex)
+            {
+                // A target missing from this game build does not come back during the session.
+                _brokenPatches.Add(patch);
+                Log.LogError("[BodyCamera] Patch " + patch.GetType().Name + " unavailable: " + ex.Message);
+            }
         }
 
         private void OnGUI()
@@ -651,6 +672,10 @@ namespace BodyCamera
                     BodyCamMenu.ForceClose();
 
                 SyncPatches();
+
+                // ref: AUD-01-03 — second raid-end path (the first is GameWorld.OnDestroy).
+                if (!inRaid)
+                    BodyCamRaid.RaidTeardown(StartedWorld);
             }
 
             BodyCamMenu.Tick();
@@ -737,8 +762,9 @@ namespace BodyCamera
                               world.GetType().Name.IndexOf("Hideout", StringComparison.Ordinal) < 0 &&
                               player.GetType().Name.IndexOf("Hideout", StringComparison.Ordinal) < 0;
                 }
-                catch
+                catch (System.Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("raid state check", ex); // ref: AUD-01-23
                     _inRaid = false;
                 }
 
@@ -848,6 +874,9 @@ namespace BodyCamera
         {
             Plugin.StartedWorld = __instance;
             Plugin.GameStartTime = Time.unscaledTime;
+            BodyCamRaid.OnRaidStart();
+            BodyCamGunCam.ResetForRaid();   // ref: AUD-01-22
+            BodyCamAimDot.Reset();          // ref: AUD-01-22
             BodyCamOverlay.TriggerConnected();
 
             BodyCamBeep.ResetAudio();
@@ -866,6 +895,10 @@ namespace BodyCamera
 
     internal sealed class BodyCamState
     {
+        // ref: AUD-01-14 — camera found by FindCamera, rechecked when it goes null/disabled and every 0.5 s.
+        public Camera CachedCamera;
+        public float NextCameraCheck;
+
         internal bool Active;
         internal PlayerCameraController Controller;
         internal float NextResolveTime;
@@ -1077,17 +1110,6 @@ namespace BodyCamera
             return Mathf.Lerp(curve[i], curve[i + 1], x - i);
         }
 
-        internal static float SampleTime(float[] curve, float t)
-        {
-            float x = t * 60f;
-
-            if (x < 0f || x >= curve.Length - 1)
-                return 0f;
-
-            int i = (int)x;
-            return Mathf.Lerp(curve[i], curve[i + 1], x - i);
-        }
-
         internal static void ApplyShotReaction()
         {
             float strength = Mathf.Max(0f, Plugin.ShotReactionStrength.Value);
@@ -1290,35 +1312,29 @@ namespace BodyCamera
             BodyCamLens.OnFootstep();
         }
 
-        internal static void StepSpring(
-            ref Vector3 angle,
-            ref Vector3 velocity,
-            float frequency,
-            float damping,
-            float dt)
-        {
-            float omega = 2f * Mathf.PI * frequency;
-            float k = omega * omega;
-            float c = 2f * damping * omega;
-
-            int steps = Mathf.Clamp(Mathf.CeilToInt(dt / 0.004f), 1, 25);
-            float h = dt / steps;
-
-            for (int i = 0; i < steps; i++)
-            {
-                velocity += (-k * angle - c * velocity) * h;
-                angle += velocity * h;
-            }
-
-            if (angle.sqrMagnitude < 1e-8f && velocity.sqrMagnitude < 1e-6f)
-            {
-                angle = Vector3.zero;
-                velocity = Vector3.zero;
-            }
-        }
-
         internal static void DeactivateAll()
         {
+            DeactivateAll(true);
+        }
+
+        // restoreCamera: put Tarkov's own camera pose back once (ref: AUD-01-25). False when called from the
+        // camera Postfix, where Tarkov already wrote this frame's pose (PA-01-12).
+        internal static void DeactivateAll(bool restoreCamera)
+        {
+            if (restoreCamera)
+            {
+                foreach (var pair in States)
+                {
+                    var st = pair.Value;
+
+                    if (st != null && st.Active && st.HasLastTarkovState && st.CameraTransform != null)
+                    {
+                        st.CameraTransform.position = st.LastTarkovPosition;
+                        st.CameraTransform.rotation = st.LastTarkovRotation;
+                    }
+                }
+            }
+
             Plugin.HasLead = false;
             Plugin.WeaponDeadOffset = Vector2.zero;
             Plugin.ThirdWeight = 0f;
@@ -1366,6 +1382,19 @@ namespace BodyCamera
                 BindingFlags.NonPublic);
         }
 
+        // ref: AUD-01-02 — BodyCam drives the camera only while the controller's player is alive and the view is
+        // first person. FIKA's free camera sets PointOfView = ThirdPerson (FreeCameraController.cs:478); BodyCam's
+        // own third person does not change PointOfView (BodyCamBodyView only reads it).
+        private static bool CameraAllowed(PlayerCameraController controller)
+        {
+            Player p = controller != null ? controller.Player : null; // ref: EFT.CameraControl/PlayerCameraController.cs:73
+
+            if (p == null || p.HealthController == null || !p.HealthController.IsAlive)
+                return false;
+
+            return p.PointOfView == EPointOfView.FirstPerson;        // ref: Assembly-CSharp/EFT/Player.cs:24681
+        }
+
         [PatchPrefix]
         private static void Prefix(PlayerCameraController __instance)
         {
@@ -1373,22 +1402,27 @@ namespace BodyCamera
             {
                 var state = GetState(__instance);
 
-                if (!state.Active || !Plugin.Running)
+                if (!state.Active)
                     return;
 
-                if (!state.HasLastTarkovState)
+                // Restore Tarkov's pose before Tarkov's LateUpdate. Also runs on the frame the gate starts to fail:
+                // that is the final restore (PA-01-12), done before Tarkov writes this frame's pose.
+                if (state.HasLastTarkovState && state.CameraTransform != null)
+                {
+                    state.CameraTransform.position = state.LastTarkovPosition;
+                    state.CameraTransform.rotation = state.LastTarkovRotation;
+                }
+
+                if (!Plugin.Running || !CameraAllowed(__instance))
                     return;
 
-                if (state.CameraTransform == null)
-                    return;
-
-                state.CameraTransform.position = state.LastTarkovPosition;
-                state.CameraTransform.rotation = state.LastTarkovRotation;
+                // PA-01-11: the forced test error comes after the restore, so the camera does not drift.
+                if (Plugin.ForceCameraError != null && Plugin.ForceCameraError.Value)
+                    throw new InvalidOperationException("forced test error (Force Camera Error)");
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError(
-                    "[BodyCamera] Prefix camera restore error: " + ex);
+                BodyCamLogThrottle.Error("camPrefix", "[BodyCamera] Prefix camera restore error: " + ex);
             }
         }
 
@@ -1399,23 +1433,35 @@ namespace BodyCamera
             {
                 var current = GetState(__instance);
 
-                bool enabled = Plugin.Running;
+                bool enabled = Plugin.Running && CameraAllowed(__instance);
 
                 if (enabled != current.Active)
                 {
-                    current.Active = enabled;
-
                     if (enabled)
                     {
+                        current.Active = true;
                         ResetRuntimeState(current);
                         Resolve(__instance, current, true);
+                    }
+                    else
+                    {
+                        // Death or the game/FIKA view took over: hand everything back. The camera itself was
+                        // restored in this frame's Prefix, so it is not touched here (PA-01-12).
+                        DeactivateAll(false);
                     }
                 }
 
                 if (!current.Active)
                     return;
 
-                Camera activeCamera = FindCamera(__instance);
+                Camera activeCamera = current.CachedCamera;
+
+                if (activeCamera == null || !activeCamera.enabled || Time.unscaledTime >= current.NextCameraCheck)
+                {
+                    activeCamera = FindCamera(__instance);
+                    current.CachedCamera = activeCamera;
+                    current.NextCameraCheck = Time.unscaledTime + 0.5f;
+                }
 
                 if (activeCamera != null &&
                     current.CameraTransform != activeCamera.transform)
@@ -2086,8 +2132,7 @@ namespace BodyCamera
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError(
-                    "[BodyCamera] Runtime error: " + ex);
+                BodyCamLogThrottle.Error("camPostfix", "[BodyCamera] Runtime error: " + ex); // ref: AUD-01-10
             }
         }
 
@@ -2573,8 +2618,9 @@ namespace BodyCamera
                 else if (value is int)
                     _thirdMask = (int)value;
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("third person collision mask", ex);
             }
 
             return _thirdMask;
@@ -2827,6 +2873,17 @@ namespace BodyCamera
             }
 
             return state;
+        }
+
+        // ref: AUD-01-03 — raid teardown empties the per-controller states.
+        internal static void ClearStates()
+        {
+            States.Clear();
+        }
+
+        internal static int StateCount
+        {
+            get { return States.Count; }
         }
 
         private static void PurgeDeadStates()
@@ -3208,18 +3265,42 @@ namespace BodyCamera
             return null;
         }
 
+        // ref: AUD-01-06 — the impact shake moved here from the removed ApplyShot Prefix. ApplyDamageInfo
+        // (Assembly-CSharp/EFT/Player.cs:30463) is the only consumer of ApplyShot's damage and FikaPlayer calls it
+        // through base (FikaPlayer.cs:781, :1895), so it runs for the local player in coop too.
+        // The damage here is after armor (Player.cs:30432 after ProceedDamageThroughArmor).
         [PatchPostfix]
-        private static void Postfix(Player __instance)
+        private static void Postfix(Player __instance, DamageInfoStruct damageInfo)
         {
             try
             {
                 var mainPlayer = Singleton<GameWorld>.Instance?.MainPlayer;
 
-                if (mainPlayer != null && ReferenceEquals(mainPlayer, __instance))
-                    BodyCamAdjust.NoteCombat();
+                if (mainPlayer == null || !ReferenceEquals(mainPlayer, __instance))
+                    return;
+
+                BodyCamAdjust.NoteCombat();
+
+                if (!Plugin.Running)
+                    return;
+
+                if (__instance.HealthController == null || !__instance.HealthController.IsAlive)
+                    return; // the original returns early when dead (Player.cs:30465)
+
+                switch (damageInfo.DamageType)
+                {
+                    case EDamageType.Bullet:
+                    case EDamageType.Sniper:
+                    case EDamageType.Melee:
+                    case EDamageType.Blunt:
+                    case EDamageType.Btr:
+                        BodyCamHit.OnHit(damageInfo.Damage, damageInfo.Direction);
+                        break;
+                }
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("hit note patch", ex);
             }
         }
     }
@@ -3323,8 +3404,9 @@ namespace BodyCamera
             {
                 return _getter(player);
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("player getter", ex); // ref: AUD-01-23
                 return false;
             }
         }

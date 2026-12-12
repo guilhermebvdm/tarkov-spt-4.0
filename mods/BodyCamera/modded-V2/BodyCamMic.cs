@@ -45,9 +45,25 @@ namespace BodyCamera
                 if (inRaid && Plugin.Running && CfgMic != null)
                     target = Mathf.Clamp01(CfgMic.Value);
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("mic target", ex); // ref: AUD-01-23
                 target = 0f;
+            }
+
+            // ref: AUD-01-20 — with Camera Mic = 0 or out of raid the filter is removed once its fade-out is over,
+            // so OnAudioFilterRead stops running for every audio buffer and nothing stays on the game's listener.
+            if (target <= 0f)
+            {
+                if (_filter != null && !_filter._active && _filter._mix <= 0f)
+                {
+                    Destroy(_filter);
+                    _filter = null;
+                    _listener = null;
+                }
+
+                if (_filter == null)
+                    return;
             }
 
             if (_listener == null || !_listener.isActiveAndEnabled)
@@ -76,6 +92,10 @@ namespace BodyCamera
                 _filter = _listener.GetComponent<BodyCamMic>() ?? _listener.gameObject.AddComponent<BodyCamMic>();
                 _filter._sampleRate = AudioSettings.outputSampleRate;
 
+                // ref: AUD-01-20 — filters allocated here on the main thread, not on the audio thread.
+                if (_filter._capsule == null)
+                    _filter.Build(_filter._sampleRate, SpeakerChannels());
+
                 if (Plugin.DebugLogging != null && Plugin.DebugLogging.Value)
                     Plugin.Log.LogInfo("[BodyCamera] Camera mic on listener '" + _listener.name +
                                        "', " + _filter._sampleRate + " Hz, listeners " + all.Length);
@@ -102,7 +122,7 @@ namespace BodyCamera
         private int _calls;
         private int _channels;
         private int _builtRate;
-        private bool _active;
+        private volatile bool _active;
 
         private Biquad[][] _capsule;
         private Biquad[][] _codec;
@@ -164,6 +184,36 @@ namespace BodyCamera
             ResetDynamics();
         }
 
+        private void ResetState()
+        {
+            for (int c = 0; c < _channels; c++)
+            {
+                for (int k = 0; k < _capsule[c].Length; k++)
+                    _capsule[c][k].Reset();
+
+                for (int k = 0; k < _codec[c].Length; k++)
+                    _codec[c][k].Reset();
+
+                Array.Clear(_pinkX[c], 0, _pinkX[c].Length);
+                Array.Clear(_pinkY[c], 0, _pinkY[c].Length);
+            }
+
+            ResetDynamics();
+        }
+
+        private static int SpeakerChannels()
+        {
+            switch (AudioSettings.speakerMode)
+            {
+                case AudioSpeakerMode.Mono: return 1;
+                case AudioSpeakerMode.Quad: return 4;
+                case AudioSpeakerMode.Surround: return 5;
+                case AudioSpeakerMode.Mode5point1: return 6;
+                case AudioSpeakerMode.Mode7point1: return 8;
+                default: return 2;
+            }
+        }
+
         private void ResetDynamics()
         {
             _blockPos = 0;
@@ -185,14 +235,13 @@ namespace BodyCamera
             if (!_active && target <= 0f && _mix <= 0f)
                 return;
 
+            // Rebuilt here only when the output format changed; otherwise a new activation just clears the state.
             if (_capsule == null || rate != _builtRate || channels != _channels)
                 Build(rate, channels);
+            else if (!_active)
+                ResetState();
 
-            if (!_active)
-            {
-                Build(rate, channels);
-                _active = true;
-            }
+            _active = true;
 
             int frames = data.Length / channels;
             float mixStep = 1f / (0.3f * rate);
@@ -307,6 +356,12 @@ namespace BodyCamera
         private sealed class Biquad
         {
             private double _b0, _b1, _b2, _a1, _a2, _z1, _z2;
+
+            internal void Reset()
+            {
+                _z1 = 0;
+                _z2 = 0;
+            }
 
             internal double Process(double x)
             {

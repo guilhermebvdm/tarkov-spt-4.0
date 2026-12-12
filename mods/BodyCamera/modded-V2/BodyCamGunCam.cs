@@ -45,7 +45,6 @@ namespace BodyCamera
         private static float _nextEnd;
         private static bool _loggedEnd;
         private static readonly List<Renderer> _renderers = new List<Renderer>();
-        private static readonly Vector3[] _corners = new Vector3[8];
 
         private static bool _moved;
         private static Vector3 _savedPosition;
@@ -57,6 +56,12 @@ namespace BodyCamera
         private static bool _lastActive;
         private static bool _hasLast;
         private static bool _failed;
+
+        // ref: AUD-01-22 — a failure in one raid no longer switches the barrel camera off for the whole session.
+        internal static void ResetForRaid()
+        {
+            _failed = false;
+        }
 
         internal static bool Active
         {

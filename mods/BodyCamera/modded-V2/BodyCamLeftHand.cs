@@ -29,6 +29,23 @@ namespace BodyCamera
         private static bool _failed;
         private static bool _logged;
 
+        // ref: AUD-01-03 — raid teardown drops the raid player and its bones.
+        internal static bool HoldsPlayer
+        {
+            get { return !ReferenceEquals(_player, null) || !ReferenceEquals(_palm, null); }
+        }
+
+        internal static void Clear()
+        {
+            _player = null;
+            _palm = null;
+            _elbow = null;
+            _upper = null;
+            _cam = null;
+            _camTransform = null;
+            _failed = false;
+        }
+
         private static float Weight(float t)
         {
             float end = BodyCamAdjust.Duration;

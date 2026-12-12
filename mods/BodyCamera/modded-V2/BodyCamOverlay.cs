@@ -36,6 +36,12 @@ namespace BodyCamera
 
         private const int BatteryBars = 4;
         private static GameWorld _batteryWorld;
+
+        // ref: AUD-01-03 — do not keep the previous raid's GameWorld alive in the menu.
+        internal static void ClearRaid()
+        {
+            _batteryWorld = null;
+        }
         private static float _batteryStart;
         private static readonly float[] CornerUsed = new float[4];
 
@@ -456,6 +462,8 @@ namespace BodyCamera
         private static Texture2D _v2Icon;
         private static bool _v2IconTried;
 
+        private static string _v2Clock, _v2Name, _v2Line1 = "", _v2DeviceRaw, _v2Line2 = "";
+
         private static void V2Info(GameWorld world, Player player, float now, float s)
         {
             if (now >= _nextClock || _clockText.Length == 0)
@@ -469,9 +477,24 @@ namespace BodyCamera
             if (name.Length == 0 && player != null && player.Profile != null)
                 name = player.Profile.Nickname ?? "";
 
-            DateTime t = _clockTime;
-            string line1 = t.ToString("yyyy-MM-dd  HH:mm:ss") + (name.Length > 0 ? "  " + name : "");
-            string line2 = (CfgDevice.Value ?? "").Trim().ToUpperInvariant();
+            // ref: AUD-01-12 — the two text lines are rebuilt only when the second, the name or the device changes.
+            if (!ReferenceEquals(_v2Clock, _clockText) || _v2Name != name)
+            {
+                _v2Clock = _clockText;
+                _v2Name = name;
+                _v2Line1 = _clockTime.ToString("yyyy-MM-dd  HH:mm:ss") + (name.Length > 0 ? "  " + name : "");
+            }
+
+            string device = CfgDevice.Value ?? "";
+
+            if (!ReferenceEquals(_v2DeviceRaw, device))
+            {
+                _v2DeviceRaw = device;
+                _v2Line2 = device.Trim().ToUpperInvariant();
+            }
+
+            string line1 = _v2Line1;
+            string line2 = _v2Line2;
 
             float size = V2TextSize * s;
             float w1 = TextWidth(line1, size);
@@ -904,8 +927,9 @@ namespace BodyCamera
                 time = (DateTime)_calculate.Invoke(gdt, null);
                 return true;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("overlay game time", ex); // ref: AUD-01-23
                 _calculate = null;
                 return false;
             }

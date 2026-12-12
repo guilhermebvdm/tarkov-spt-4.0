@@ -37,9 +37,15 @@ namespace BodyCamera
         private static Vector3 _lastPlayerPos;
         private static bool _hasLastPlayerPos;
 
-        private static SwayProfile CurrentProfile()
+        // ref: AUD-01-19 — the local player's animation is looked up once per frame, not once per call.
+        // Cleared at raid end (BodyCamRaid) so no reference survives into the menu.
+        private static ProceduralWeaponAnimation _localPwa;
+        private static int _localPwaFrame = -1;
+
+        internal static void ClearLocalCache()
         {
-            return _handsIsPistol ? PistolGun : LongGun;
+            _localPwa = null;
+            _localPwaFrame = -1;
         }
 
         internal static bool IsLocalAndActive(ProceduralWeaponAnimation pwa)
@@ -47,9 +53,14 @@ namespace BodyCamera
             if (pwa == null || !Plugin.Running)
                 return false;
 
-            var player = Singleton<GameWorld>.Instance?.MainPlayer;
+            if (_localPwaFrame != Time.frameCount)
+            {
+                var player = Singleton<GameWorld>.Instance?.MainPlayer;
+                _localPwa = player != null ? player.ProceduralWeaponAnimation : null;
+                _localPwaFrame = Time.frameCount;
+            }
 
-            return player != null && player.ProceduralWeaponAnimation == pwa;
+            return _localPwa != null && ReferenceEquals(_localPwa, pwa);
         }
 
         internal static void Clear()
@@ -220,10 +231,6 @@ namespace BodyCamera
             return type;
         }
 
-        private static FieldInfo _fireportField;
-        private static PropertyInfo _fireportProp;
-        private static FieldInfo _bifacialOriginal;
-        private static bool _fireportLookup;
 
         private static void TickInertia(float dt)
         {
@@ -253,10 +260,6 @@ namespace BodyCamera
                 _inertiaAngle = Vector2.zero;
         }
 
-        private static PropertyInfo _bonesProp;
-        private static FieldInfo _palmField;
-        private static FieldInfo _palmOriginal;
-        private static bool _palmLookup;
         private static int _palmFrame = -1;
         private static Transform _palmCached;
 
@@ -277,41 +280,10 @@ namespace BodyCamera
                 if (player == null)
                     return null;
 
-                const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
-                if (!_palmLookup)
-                {
-                    _palmLookup = true;
-                    _bonesProp = typeof(Player).GetProperty("PlayerBones", all);
-
-                    if (_bonesProp != null)
-                    {
-                        _palmField = _bonesProp.PropertyType.GetField("RightPalm", all);
-
-                        if (_palmField != null && !typeof(Transform).IsAssignableFrom(_palmField.FieldType))
-                            _palmOriginal = _palmField.FieldType.GetField("Original", all);
-                    }
-
-                    if (_palmField == null)
-                        Plugin.Log.LogWarning("[BodyCamera] Right palm not found, Wrist Kick turns around the weapon root.");
-                }
-
-                if (_bonesProp == null || _palmField == null)
-                    return null;
-
-                object bones = _bonesProp.GetValue(player, null);
-
-                if (bones == null)
-                    return null;
-
-                object palm = _palmField.GetValue(bones);
-
-                if (palm == null)
-                    return null;
-
-                _palmCached = _palmOriginal != null
-                    ? _palmOriginal.GetValue(palm) as Transform
-                    : palm as Transform;
+                // ref: AUD-01-19 — direct access: Player.PlayerBones (Assembly-CSharp/EFT/Player.cs:25366),
+                // PlayerBones.RightPalm is a Transform (Assembly-CSharp/PlayerBones.cs:59).
+                PlayerBones bones = player.PlayerBones;
+                _palmCached = bones != null ? bones.RightPalm : null;
             }
             catch (System.Exception)
             {
@@ -344,34 +316,11 @@ namespace BodyCamera
             if (player == null)
                 return null;
 
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
-            if (!_fireportLookup)
-            {
-                _fireportLookup = true;
-                _fireportProp = typeof(Player).GetProperty("Fireport", all);
-
-                if (_fireportProp == null)
-                    _fireportField = typeof(Player).GetField("Fireport", all);
-
-                System.Type t = _fireportProp != null ? _fireportProp.PropertyType
-                    : _fireportField != null ? _fireportField.FieldType : null;
-
-                if (t != null)
-                    _bifacialOriginal = t.GetField("Original", all);
-
-                if (_bifacialOriginal == null)
-                    Plugin.Log.LogWarning("[BodyCamera] Fireport not found, weapon inertia uses a fixed pivot.");
-            }
-
-            if (_bifacialOriginal == null)
-                return null;
-
-            object fp = _fireportProp != null
-                ? _fireportProp.GetValue(player, null)
-                : _fireportField.GetValue(player);
-
-            return fp != null ? _bifacialOriginal.GetValue(fp) as Transform : null;
+            // ref: AUD-01-19 — direct access: PlayerBones.Fireport (Assembly-CSharp/PlayerBones.cs:126), the same object
+            // Player.Fireport returns (Player.cs:24745), read through PlayerBones to skip its null check.
+            PlayerBones bones = player.PlayerBones;
+            BifacialTransform fp = bones != null ? bones.Fireport : null;
+            return fp != null ? fp.Original : null;
         }
 
         private static Vector3 MuzzlePivot(Transform v, SwayProfile profile)
@@ -748,8 +697,9 @@ namespace BodyCamera
                 else if (value is int)
                     _cornerMask = (int)value;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("recoil corner mask", ex); // ref: AUD-01-23
             }
 
             return _cornerMask;
@@ -774,6 +724,14 @@ namespace BodyCamera
             return false;
         }
 
+        // ref: AUD-01-13 — the 10 lane rays and the side sphere run at 20 Hz instead of every frame; the tilt
+        // itself is still smoothed every frame from the last result.
+        private const float CornerProbeInterval = 0.05f;
+        private static float _nextCornerProbe;
+        private static int _cachedCornerHits;
+        private static bool _cachedSideBlocked;
+        private static float _cachedSideSign;
+
         private static void TickCorner(float dt, bool on)
         {
             int hits = 0;
@@ -782,9 +740,23 @@ namespace BodyCamera
             bool probed = false;
 
             var player = Singleton<GameWorld>.Instance?.MainPlayer;
+            bool canProbe = on && player != null && !SprintState.IsSprinting(player);
+            bool probeNow = canProbe && Time.time >= _nextCornerProbe;
 
-            if (on && player != null && !SprintState.IsSprinting(player))
+            if (!canProbe)
             {
+                _cachedCornerHits = 0;
+                _cachedSideSign = 0f;
+                _nextCornerProbe = 0f;
+            }
+            else if (!probeNow)
+            {
+                hits = _cachedCornerHits;
+            }
+
+            if (probeNow)
+            {
+                _nextCornerProbe = Time.time + CornerProbeInterval;
                 Vector3 look = player.LookDirection;
 
                 if (look.sqrMagnitude > 0.0001f)
@@ -809,6 +781,8 @@ namespace BodyCamera
 
                     probed = true;
                 }
+
+                _cachedCornerHits = hits;
             }
 
             _cornerHitsDbg = hits;
@@ -820,9 +794,19 @@ namespace BodyCamera
 
             float goal = on ? _cornerTarget : 0f;
 
-            if (probed && Mathf.Abs(goal) > 0.001f &&
-                CornerBlocked(basePos, right * Mathf.Sign(goal), 0.25f, 0.20f, self))
-                goal = 0f;
+            if (Mathf.Abs(goal) > 0.001f)
+            {
+                float sign = Mathf.Sign(goal);
+
+                if (probed)
+                {
+                    _cachedSideSign = sign;
+                    _cachedSideBlocked = CornerBlocked(basePos, right * sign, 0.25f, 0.20f, self);
+                }
+
+                if (canProbe && _cachedSideSign == sign && _cachedSideBlocked)
+                    goal = 0f;
+            }
 
             float tiltSpeed = Plugin.CornerTiltSpeed != null ? Mathf.Clamp(Plugin.CornerTiltSpeed.Value, 0.5f, 3f) : 1f;
             _cornerGoal += (goal - _cornerGoal) * (1f - Mathf.Exp(-CornerGoalEase * tiltSpeed * dt));
@@ -995,8 +979,9 @@ namespace BodyCamera
                 else if (value is int)
                     _shoveMask = (int)value;
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("recoil shove mask", ex); // ref: AUD-01-23
             }
 
             return _shoveMask;
@@ -1213,8 +1198,9 @@ namespace BodyCamera
                 float yaw = (Random.value < 0.5f ? -1f : 1f) * Random.Range(6f, 10f);
                 target.Rotation = target.Rotation + new Vector2(yaw, 0f);
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("recoil shove yaw", ex); // ref: AUD-01-23
             }
 
             Vector3 flat = _shoveDir;
@@ -1354,7 +1340,7 @@ namespace BodyCamera
             }
             catch (System.Exception ex)
             {
-                Plugin.Log.LogError("[BodyCamera] Overlap isolation error: " + ex);
+                BodyCamLogThrottle.Error("overlap1", "[BodyCamera] Overlap isolation error: " + ex); // ref: AUD-01-10
             }
         }
 
@@ -1367,7 +1353,7 @@ namespace BodyCamera
             }
             catch (System.Exception ex)
             {
-                Plugin.Log.LogError("[BodyCamera] Overlap isolation error: " + ex);
+                BodyCamLogThrottle.Error("overlap2", "[BodyCamera] Overlap isolation error: " + ex); // ref: AUD-01-10
             }
         }
     }
@@ -1392,7 +1378,7 @@ namespace BodyCamera
             }
             catch (System.Exception ex)
             {
-                Plugin.Log.LogError("[BodyCamera] Weapon kick error: " + ex);
+                BodyCamLogThrottle.Error("kick", "[BodyCamera] Weapon kick error: " + ex); // ref: AUD-01-10
             }
         }
     }

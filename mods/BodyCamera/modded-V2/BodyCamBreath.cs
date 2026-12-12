@@ -4,6 +4,8 @@ using System.Reflection;
 using BepInEx.Configuration;
 using Comfort.Common;
 using EFT;
+using EFT.Ballistics;
+using HarmonyLib;
 using SPT.Reflection.Patching;
 using UnityEngine;
 
@@ -84,7 +86,9 @@ namespace BodyCamera
 
             _instance.DestroySources();
 
-            _instance.DropClips();
+            // ref: AUD-01-16 — clips stay loaded for the game session; only a failed load is retried.
+            if (_instance._missing)
+                _instance.DropClips();
 
             _instance._stress = StressRest;
             _instance._hasLastPos = false;
@@ -108,8 +112,9 @@ namespace BodyCamera
             {
                 player = Singleton<GameWorld>.Instance?.MainPlayer;
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("breath main player", ex);
             }
 
             if (!ReferenceEquals(player, _player))
@@ -124,8 +129,9 @@ namespace BodyCamera
             {
                 alive = player != null && player.HealthController != null && player.HealthController.IsAlive;
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("breath alive check", ex);
             }
 
             float volume = CfgVolume != null ? Mathf.Max(0f, CfgVolume.Value) : 0f;
@@ -137,8 +143,9 @@ namespace BodyCamera
                 started = Plugin.StartedWorld != null &&
                           ReferenceEquals(Plugin.StartedWorld, Singleton<GameWorld>.Instance);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("breath raid started check", ex);
             }
 
             bool want = alive && started && Plugin.Running && volume > 0.001f;
@@ -181,8 +188,9 @@ namespace BodyCamera
 
                     holding = player.Physical.HoldingBreath;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("breath stamina", ex);
                 }
 
                 try
@@ -192,8 +200,9 @@ namespace BodyCamera
                     if (hp.Maximum > 0.01f)
                         wounds = Map(100f * hp.Current / hp.Maximum, 25f, 100f, 0.8f, 0f);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("breath health", ex);
                 }
 
                 Vector3 pos = player.GetComponent<Transform>().position;
@@ -320,8 +329,9 @@ namespace BodyCamera
                     _player.UpdateBreathStatus();
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("breath give back to Tarkov", ex);
             }
         }
 
@@ -434,8 +444,9 @@ namespace BodyCamera
                     if (_clips[i] != null)
                         Destroy(_clips[i]);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    BodyCamLogThrottle.DebugOnce("breath drop clips", ex);
                 }
 
                 _clips[i] = null;
@@ -456,6 +467,41 @@ namespace BodyCamera
                 _src[i] = null;
         }
 
+        private const float SilentVolume = 0.0005f;
+
+        // Raid teardown (BodyCamRaid): stop everything; sources are rebuilt at the next raid start.
+        internal static void StopAll()
+        {
+            if (_instance == null)
+                return;
+
+            for (int i = 0; i < _instance._src.Length; i++)
+            {
+                if (_instance._src[i] != null)
+                    _instance._src[i].Stop();
+            }
+
+            _instance._player = null;
+            _instance._hasLastPos = false;
+            Active = false;
+        }
+
+        internal static int PlayingCount()
+        {
+            if (_instance == null)
+                return 0;
+
+            int n = 0;
+
+            for (int i = 0; i < _instance._src.Length; i++)
+            {
+                if (_instance._src[i] != null && _instance._src[i].isPlaying)
+                    n++;
+            }
+
+            return n;
+        }
+
         private void SetVolumes(float calm, float run, float stop1, float stop2)
         {
             Set(Calm, calm);
@@ -473,8 +519,20 @@ namespace BodyCamera
 
             s.volume = Mathf.Clamp01(v);
 
+            // ref: AUD-01-11 — at volume 0 the loop is stopped, not left playing silently.
+            if (v <= SilentVolume)
+            {
+                if (s.isPlaying)
+                    s.Stop();
+
+                return;
+            }
+
             if (!s.isPlaying && s.clip != null)
+            {
+                s.timeSamples = UnityEngine.Random.Range(0, Mathf.Max(1, s.clip.samples - 1));
                 s.Play();
+            }
         }
 
         private string Describe()
@@ -512,54 +570,86 @@ namespace BodyCamera
         }
     }
 
-    internal sealed class BodyCamBreathSpeakerPatch : ModulePatch
+    // ref: AUD-01-08 — silence only the LOCAL playback of Tarkov's breathing.
+    // Player.OnPhraseTold only calls method_33(clip), which plays the phrase locally
+    // (ref: Assembly-CSharp/EFT/Player.cs:28844, :27507). PhraseSpeakerClass.Play still runs, so its
+    // OnPhraseTold event fires and FIKA's FikaPlayer.OnPhraseTold (FikaPlayer.cs:1284) calls base and then
+    // sends the PhrasePacket: the other players keep hearing the breathing.
+    // Known vanilla behavior (PA-01-10): the silenced phrase still keeps the speaker busy for the clip length.
+    internal sealed class BodyCamBreathToldPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(PhraseSpeakerClass).GetMethod(
-                "Play",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                null,
-                new[] { typeof(EPhraseTrigger), typeof(ETagStatus), typeof(bool), typeof(int?) },
-                null);
+            return AccessTools.Method(typeof(Player), nameof(Player.OnPhraseTold));
         }
 
         [PatchPrefix]
-        private static bool Prefix(PhraseSpeakerClass __instance, EPhraseTrigger trigger, ref TagBank __result)
+        private static bool Prefix(Player __instance, EPhraseTrigger @event)
         {
-            if (trigger != EPhraseTrigger.OnBreath || !BodyCamBreath.Active)
+            if (@event != EPhraseTrigger.OnBreath || !BodyCamBreath.Active)
                 return true;
 
             try
             {
                 var main = Singleton<GameWorld>.Instance?.MainPlayer;
-
-                if (main == null || !ReferenceEquals(main.Speaker, __instance))
-                    return true;
+                return main == null || !ReferenceEquals(main, __instance);
             }
-            catch
+            catch (Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("breath told patch", ex);
                 return true;
             }
-
-            __result = null;
-            return false;
         }
     }
 
+    // ref: AUD-01-05 — react only to bullets the game itself plays a fly-by for: same radius and same
+    // collider test as FlyingBulletSoundPlayer.method_1 (Assembly-CSharp/FlyingBulletSoundPlayer.cs:96-111).
     internal sealed class BodyCamFlyByPatch : ModulePatch
     {
+        // ref: FlyingBulletSoundPlayer.cs:17 — [SerializeField] private Vector2 _minMaxRadius
+        private static readonly AccessTools.FieldRef<FlyingBulletSoundPlayer, Vector2> Radius =
+            AccessTools.FieldRefAccess<FlyingBulletSoundPlayer, Vector2>("_minMaxRadius");
+
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(FlyingBulletSoundPlayer).GetMethod(
-                "method_1",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            // Obfuscated name (method_1): resolved by signature, not by name (AP-09).
+            foreach (MethodInfo m in AccessTools.GetDeclaredMethods(typeof(FlyingBulletSoundPlayer)))
+            {
+                ParameterInfo[] p = m.GetParameters();
+
+                if (m.ReturnType == typeof(void) && !m.IsStatic && p.Length == 3 &&
+                    p[0].ParameterType == typeof(EftBulletClass) &&
+                    p[1].ParameterType == typeof(Vector3) &&
+                    p[2].ParameterType == typeof(Vector3))
+                    return m;
+            }
+
+            return null;
         }
 
-        [PatchPostfix]
-        private static void Postfix()
+        [PatchPrefix]
+        private static void Prefix(FlyingBulletSoundPlayer __instance, EftBulletClass __0, Vector3 __2)
         {
-            BodyCamBreath.OnFlyBy();
+            try
+            {
+                if (!BodyCamBreath.Active || __0 == null)
+                    return;
+
+                if (__2.magnitude > Radius(__instance).y)       // ref: FlyingBulletSoundPlayer.cs:98-99
+                    return;
+
+                // PA-01-08: exact type, like the game; ArmorPlateCollider derives from BodyPartCollider.
+                BallisticCollider hit = __0.HittedBallisticCollider;
+
+                if (hit != null && hit.GetType() == typeof(BodyPartCollider)) // ref: FlyingBulletSoundPlayer.cs:103
+                    return;
+
+                BodyCamBreath.OnFlyBy();
+            }
+            catch (Exception ex)
+            {
+                BodyCamLogThrottle.DebugOnce("fly-by patch", ex);
+            }
         }
     }
 }

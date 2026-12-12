@@ -226,46 +226,9 @@ namespace BodyCamera
         }
     }
 
-    internal sealed class BodyCamHitShotPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            foreach (MethodInfo m in typeof(Player).GetMethods(
-                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-            {
-                if (m.Name == "ApplyShot" && m.DeclaringType == typeof(Player))
-                    return m;
-            }
-
-            return null;
-        }
-
-        [PatchPrefix]
-        private static void Prefix(Player __instance, DamageInfoStruct damageInfo)
-        {
-            try
-            {
-                var main = Singleton<GameWorld>.Instance?.MainPlayer;
-
-                if (main == null || !ReferenceEquals(main, __instance))
-                    return;
-
-                switch (damageInfo.DamageType)
-                {
-                    case EDamageType.Bullet:
-                    case EDamageType.Sniper:
-                    case EDamageType.Melee:
-                    case EDamageType.Blunt:
-                    case EDamageType.Btr:
-                        BodyCamHit.OnHit(damageInfo.Damage, damageInfo.Direction);
-                        break;
-                }
-            }
-            catch
-            {
-            }
-        }
-    }
+    // ref: AUD-01-06 — BodyCamHitShotPatch (Prefix on Player.ApplyShot) was removed: FikaPlayer.ApplyShot
+    // does not call base in coop. The impact shake now comes from BodyCamHitNotePatch (Plugin.cs), a Postfix on
+    // Player.ApplyDamageInfo, which FikaPlayer calls through base.
 
     internal sealed class BodyCamFallPatch : ModulePatch
     {
@@ -286,8 +249,9 @@ namespace BodyCamera
                 if (main != null && ReferenceEquals(main, __instance))
                     BodyCamHit.OnFall(fallHeight);
             }
-            catch
+            catch (System.Exception ex)
             {
+                BodyCamLogThrottle.DebugOnce("fall patch", ex);
             }
         }
     }
