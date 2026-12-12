@@ -88,7 +88,7 @@ O mod **não acumula memória raid após raid**. Os problemas pesados são de **
 - **Decisão:**
   - `[ ]` Pendente
   - `[ ]` Aceitar sugestão
-  - `[ ]` Aceitar com modificação: _________________
+  - `[x]` Aceitar com modificação: lente reescrita como shader único (decisão 2026-12-11)
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
 ### AUD-01-02 · A câmera livre e o espectador do FIKA ficam presos
@@ -122,7 +122,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Como validar:** raid FIKA, morrer com o BodyCam ligado e confirmar que o espectador se move. Repetir com a câmera livre.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -141,7 +141,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** um `RaidTeardown()` idempotente (guarda `_ended`), chamado por Postfix em `GameWorld.OnDestroy` e em `BaseLocalGame.Stop`. Ele zera `StartedWorld`, chama `BodyCamLeftHand` e `BodyCamThirdEffects` com nulo e executa `States.Clear()`.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -158,7 +158,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** `try/catch` dentro de `SetPatchActive`, um por patch, marcando o patch como indisponível e logando uma vez. Resolver os alvos ofuscados por assinatura (tipo de retorno + parâmetros), não por nome.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -174,7 +174,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** trocar por um Prefix que lê `normal.magnitude` e `_minMaxRadius.y` (campo em cache) e só chama `OnFlyBy()` quando a passagem é real.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -192,7 +192,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** mover `BodyCamHit.OnHit` para o Postfix de `Player.ApplyDamageInfo`, que já é patcheado pelo `BodyCamHitNotePatch`, filtrando por `DamageType`.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -208,7 +208,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Decisão:**
   - `[ ]` Pendente
   - `[ ]` Aceitar sugestão
-  - `[ ]` Aceitar com modificação: _________________
+  - `[x]` Aceitar com modificação: corrigir só se o teste em jogo descrito acima confirmar o defeito (decisão 2026-12-11)
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
 ### AUD-01-08 · A respiração do jogo some para os outros jogadores no FIKA
@@ -222,7 +222,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** silenciar só a reprodução local, por volume ou mixer, e deixar o evento seguir. Ou documentar o efeito como escolha.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -237,7 +237,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Decisão:**
   - `[ ]` Pendente
   - `[ ]` Aceitar sugestão
-  - `[ ]` Aceitar com modificação: _________________
+  - `[x]` Aceitar com modificação: corrigir só se o teste em jogo descrito acima confirmar o defeito (decisão 2026-12-11)
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
 ### AUD-01-10 · Erro em patch por quadro grava no log a cada quadro
@@ -252,7 +252,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** o mesmo limite do `OnGUI`, ou logar a primeira ocorrência e desligar o subsistema.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -266,7 +266,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** `Stop()` quando o volume-alvo chega a ~0 ou quando `_on` é falso, e voltar cedo depois do fade.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -278,7 +278,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** guardar `line1` e `line2` e remontar só quando o segundo, o nome ou o dispositivo mudarem.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -289,7 +289,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** sondar a 15–20 Hz, ou só quando o jogador anda ou gira. O amortecimento já suaviza o resultado.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -300,7 +300,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** guardar a câmera e só refazer a busca quando ela ficar nula ou desabilitada, ou a cada 0,5 s, como o `NextResolveTime` já faz.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -311,7 +311,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** `Destroy` antes de zerar, como `BodyCamSounds` e `BodyCamBreath` já fazem.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -323,7 +323,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 - **Proposta de Correção:** manter os clipes durante a sessão e recriar só as `AudioSource`, ou ler os bytes em segundo plano e criar o `AudioClip` na thread principal.
 - **Decisão:**
   - `[ ]` Pendente
-  - `[ ]` Aceitar sugestão
+  - `[x]` Aceitar sugestão
   - `[ ]` Aceitar com modificação: _________________
   - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
@@ -342,7 +342,7 @@ if (p == null || p.PointOfView != EPointOfView.FirstPerson ||
 | `AUD-01-25` | Suspeita. O original faz uma varredura com colisão a partir da posição atual da câmera (`FirstPersonCameraOperationClass.cs:45-85`). Ao desligar ([Plugin.cs:580-581](../modded-V2/Plugin.cs#L580)), a varredura do quadro seguinte parte da pose do BodyCam e pode prender a câmera em colisão por alguns quadros. | Restaurar `LastTarkovPosition` uma última vez ao desativar. |
 | `AUD-01-26` | Código sem chamador (busca por nome devolve só a definição): `BodyCamLookShake.cs` inteiro (o 1.1.0 removeu a opção, mas deixou a classe); `CurrentProfile` ([BodyCamRecoil.cs:40](../modded-V2/BodyCamRecoil.cs#L40)); `SampleTime` e `StepSpring` ([Plugin.cs:1080](../modded-V2/Plugin.cs#L1080), `:1293`); `AddPoint` (`BodyCamMagCheck.cs:558`); `_corners` (`BodyCamGunCam.cs:48`); `Close` (`BodyCamMenuText.cs:74`). Não procurei uso por reflexão. | Remover. |
 
-Para cada um, marcar: `[ ]` Pendente · `[ ]` Aceitar · `[ ]` Aceitar com modificação · `[ ]` Rejeitar.
+**Decisão (2026-12-11):** todos aceitos. O AUD-01-25 é suspeita: só se corrige se o teste em jogo confirmar.
 
 ### AUD-01-27 · Melhorias preventivas (agrupadas)
 - **Severidade:** 💡 Otimização · **Evidência:** melhoria preventiva.
@@ -351,7 +351,7 @@ Para cada um, marcar: `[ ]` Pendente · `[ ]` Aceitar · `[ ]` Aceitar com modif
 - Arma apoiada (bipé, parede, estacionária) também recebe balanço e inércia: o mod não confere `IsMountedState`.
 - Os patches em `InputManager` e o `Camera.onPreCull` ([BodyCamGunCam.cs:87](../modded-V2/BodyCamGunCam.cs#L87)) ficam sempre ativos. Custam uma leitura de bool; aceitável.
 - `Lens Flip Picture` e `Lens Flip Overlay` estão na seção "99. Debug", mas corrigem a imagem do usuário.
-- **Decisão:** `[ ]` Pendente · `[ ]` Aceitar · `[ ]` Rejeitar
+- **Decisão:** `[x]` Aceitar (2026-12-11)
 
 ### Conferido sem problema
 
@@ -383,3 +383,4 @@ Para cada um, marcar: `[ ]` Pendente · `[ ]` Aceitar · `[ ]` Aceitar com modif
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-11 | Guilherme | Criação — auditoria padrão (6 dimensões) do `modded-V2` sobre o port do 1.1.0 (`246ba4e`) |
+| 2026-12-11 | Guilherme | Decisões: os 27 achados aceitos, AUD-01-01 como shader único; AUD-01-07, AUD-01-09 e AUD-01-25 dependem de teste em jogo |
