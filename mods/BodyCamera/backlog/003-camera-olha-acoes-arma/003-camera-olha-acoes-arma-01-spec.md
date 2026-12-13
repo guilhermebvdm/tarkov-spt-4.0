@@ -36,9 +36,10 @@ Pela leitura do código do `modded-V2` (versão 2.0.1). Nada disto foi observado
    |---|---|---|
    | Checagem de carregador | Topo do carregador (como hoje) | "Mag Check Look" (já existe) |
    | Recarga (vazia e com munição) | Encaixe do carregador na arma | "Reload Look" |
-   | Checar câmara | Janela de ejeção | "Chamber Check Look" |
-   | Esvaziar câmara | Janela de ejeção | "Unload Chamber Look" |
-   | Desengasgar a arma | Janela de ejeção | "Malfunction Look" |
+   | Carregar munição no carregador durante a raid | O carregador que está sendo carregado | "Reload Look" |
+   | Checar câmara | Janela de ejeção (centro da arma se a arma não tem janela) | "Chamber Check Look" |
+   | Esvaziar câmara | Janela de ejeção (centro da arma se a arma não tem janela) | "Unload Chamber Look" |
+   | Desengasgar a arma | Janela de ejeção (centro da arma se a arma não tem janela) | "Malfunction Look" |
    | Inspeção | Centro da arma, acompanhando o giro da arma nas mãos | "Inspect Look" |
 
 2. **Opções no F8:** cada linha acima é uma força de 0 a 1, na aba "Weapon", grupo "RELOAD & CHECKS", ao lado do "Handling Camera". 0 desliga o olhar daquela ação; 1 põe o ponto do olhar no centro da tela; valores entre os dois giram a câmera a fração correspondente do caminho (0,50 = metade do ângulo até o ponto), como o "Mag Check Look" faz hoje. Cada opção tem texto de ajuda em inglês e em russo, como as demais do menu. As novas opções também ficam escondidas do F12, como todas as do mod.
@@ -70,10 +71,8 @@ Pela leitura do código do `modded-V2` (versão 2.0.1). Nada disto foi observado
 - [ ] **Terceira pessoa do BodyCam e câmera no cano:** o olhar segue a mesma regra que a checagem de carregador segue hoje nesses modos.
 - [ ] **Modo "Weapon" da zona morta (mira livre):** durante o olhar da ação, a arma não fica deslocada em relação ao que a câmera mostra.
 - [ ] **Mods que alteram essas animações** (na lista de mods do usuário há mods de checagem de carregador e de recarga, como "Mag Check Interrupt" e "Load Ammo Anim"): o olhar começa e termina junto com a ação real, mesmo quando a animação é cortada ou trocada por outro mod.
-- [ ] **Arma sem janela de ejeção** (revólver, alguns lança-granadas): checar câmara, esvaziar câmara ou desengasgar não têm o ponto da janela de ejeção.
-  <!-- review: decidir o ponto do olhar nesse caso — centro da arma (como a inspeção) ou nenhum olhar. -->
-- [ ] **Carregar munição no carregador durante a raid** (cartucho a cartucho, pelo inventário ou com o mod "Load Ammo Anim"): não é recarga da arma.
-  <!-- review: decidir se o olhar da recarga também vale aqui (olhando o carregador) ou se fica de fora. -->
+- [ ] **Arma sem janela de ejeção** (revólver, alguns lança-granadas): checar câmara, esvaziar câmara ou desengasgar não têm o ponto da janela de ejeção, então o olhar vai para o centro da arma, como na inspeção (decisão do usuário, 2026-12-13).
+- [ ] **Carregar munição no carregador durante a raid** (cartucho a cartucho, pelo inventário ou com o mod "Load Ammo Anim"): a câmera olha o carregador que está sendo carregado, com a força do "Reload Look" (decisão do usuário, 2026-12-13). Com a tela do inventário aberta o olhar acontece, mas fica escondido atrás da tela.
 - [ ] **Ação de outro jogador ou de bot por perto:** recarga, checagem ou pane de outro personagem não move a câmera do jogador local.
 - [ ] **Ponto do olhar não encontrado na arma** (modelo de arma de mod sem o ponto esperado): a ação acontece sem olhar, só com o balanço, e o log não repete o aviso a cada ação.
 - [ ] **Pane durante a recarga** (a arma engasga logo depois de recarregar): o olhar passa da recarga para o desengasgar sem salto.
@@ -96,3 +95,4 @@ Pela leitura do código do `modded-V2` (versão 2.0.1). Nada disto foi observado
 | 2026-12-13 | Item criado via `/add-backlog-item` |
 | 2026-12-13 | Três decisões do usuário aplicadas: balanço soma ao olhar, padrão 0,50 nas opções novas, arma sem carregador destacável olha a janela de ejeção |
 | 2026-12-13 | Revisão `/review-spec` — 4 gaps (valor intermediário, regra do balanço vertical, esvaziar/desengasgar sem balanço, custo parado) + 4 corner cases (arma sem janela de ejeção, carregar munição no carregador, ação de outro personagem, ponto não encontrado); 3 critérios reescritos com medida e 2 critérios novos; 2 trechos marcados para decisão |
+| 2026-12-13 | Duas decisões do usuário: arma sem janela de ejeção olha o centro da arma; carregar munição no carregador olha o carregador, com a força do "Reload Look" |
