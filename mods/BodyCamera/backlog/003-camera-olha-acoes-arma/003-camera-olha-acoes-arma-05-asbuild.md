@@ -11,7 +11,7 @@
 ## Build
 
 - `bash .agents/scripts/compile-mod.sh BodyCamera --src modded-V2`: 0 erros, 0 avisos.
-- `BodyCamera.dll` **2.1.0**, 4.552.192 bytes, em `mods/BodyCamera/builds/client/` (cópia `BodyCamera-261213-0729.dll`). Não instalado no jogo.
+- `BodyCamera.dll` **2.1.1**, 4.552.192 bytes, em `mods/BodyCamera/builds/client/` (cópia `BodyCamera-261213-0734.dll`), depois da code review 01. Não instalado no jogo. (Build inicial: 2.1.0, 4.552.192 bytes.)
 - Instalação manual: trocar só a `BodyCamera.dll` em `BepInEx\plugins\BodyCamera\`. O `bodycam_lens.bundle` e a pasta `sounds\` não mudam.
 - Não verificado em jogo: nada deste item foi executado numa raid.
 
@@ -58,8 +58,20 @@
 7. Fim de raid com Debug Logging: a linha `Raid end:` deve mostrar `holds=none`.
 8. Mira (ADS) durante a ação: o olhar some, como o da checagem de carregador.
 
+## Mudanças posteriores
+
+Code review 01 aplicada (CR-01-01 a CR-01-03), versão 2.1.1:
+
+| Ação | Arquivo | Resumo |
+| --- | --- | --- |
+| MODIFICADO | `mods/BodyCamera/modded-V2/BodyCamActionLook.cs` | Recarga cartucho a cartucho olha a janela de ejeção (CR-01-01); erros pelo `BodyCamLogThrottle` (CR-01-02); carga de munição com a arma nas mãos deixa de ser ação (CR-01-03). |
+| MODIFICADO | `mods/BodyCamera/modded-V2/Plugin.cs`, `BodyCamera.csproj` | Versão 2.1.1. |
+
+Teste em jogo acrescentado: em arma que aceita carregador e cartucho a cartucho, carregar cartucho a cartucho com o carregador encaixado deve olhar a janela de ejeção.
+
 ## Histórico
 
 | Data | Evento |
 | --- | --- |
 | 2026-12-13 | Build concluído via `/code-mod` (2.1.0, 4.552.192 bytes) |
+| 2026-12-13 | Aplicação de 3 achados de code-review 01 via /apply-code-review — IDs: CR-01-01, CR-01-02, CR-01-03 (2.1.1, 4.552.192 bytes) |

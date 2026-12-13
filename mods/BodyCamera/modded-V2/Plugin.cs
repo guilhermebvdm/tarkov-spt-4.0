@@ -19,7 +19,7 @@ namespace BodyCamera
         Weapon
     }
 
-    [BepInPlugin("BodyCamera", "BodyCamera", "2.1.0")]
+    [BepInPlugin("BodyCamera", "BodyCamera", "2.1.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -551,7 +551,7 @@ namespace BodyCamera
             StartCoroutine(BodyCamGunCam.Loop());
 
             Log.LogInfo(
-                "[BodyCamera] Loaded 2.1.0. Toggle key: " + ToggleKey.Value + ".");
+                "[BodyCamera] Loaded 2.1.1. Toggle key: " + ToggleKey.Value + ".");
         }
 
         private static readonly List<ModulePatch> _cameraPatches =

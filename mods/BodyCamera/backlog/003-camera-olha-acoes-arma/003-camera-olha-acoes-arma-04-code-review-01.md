@@ -10,7 +10,7 @@
 
 ## Resumo
 
-> 🔴 Bloqueadores: 0 · 🟠 Fortes: 0 · 🟡 Médios: 1 · 🟢 Menores: 2 · ✅ Resolvidos: 0 · Total: 3
+> 🔴 Bloqueadores: 0 · 🟠 Fortes: 0 · 🟡 Médios: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 3 · Total: 3
 
 Memória consultada: sem memória prévia. Docs lidos: `spt-antipatterns.md`, `spt4-vs-spt41-gclass-deobfuscation.md`. Grafo `graphify-eft` fora do ar; impacto conferido por leitura.
 
@@ -27,9 +27,9 @@ Memória consultada: sem memória prévia. Docs lidos: `spt-antipatterns.md`, `s
 
 | ID | Categoria | Impacto | Título | Status |
 | --- | --- | --- | --- | --- |
-| CR-01-01 | B | 🟡 | Recarga cartucho a cartucho em arma com carregador olha o encaixe | Pendente |
-| CR-01-02 | D | 🟢 | Avisos de erro param depois de 3 na sessão inteira | Pendente |
-| CR-01-03 | E | 🟢 | Carga de munição no jogo puro registra "ponto não encontrado" | Pendente |
+| CR-01-01 | B | 🟡 | Recarga cartucho a cartucho em arma com carregador olha o encaixe | ✅ Aplicado |
+| CR-01-02 | D | 🟢 | Avisos de erro param depois de 3 na sessão inteira | ✅ Aplicado |
+| CR-01-03 | E | 🟢 | Carga de munição no jogo puro registra "ponto não encontrado" | ✅ Aplicado |
 
 ## Categorias
 
@@ -51,7 +51,7 @@ Memória consultada: sem memória prévia. Docs lidos: `spt-antipatterns.md`, `s
 
 ## Pontos
 
-### CR-01-01 · B — Bug latente · 🟡 Médio
+### CR-01-01 · B — Bug latente · 🟡 Médio · ✅ Aplicado em 2026-12-13
 
 **Recarga cartucho a cartucho em arma com carregador olha o encaixe**
 
@@ -87,11 +87,14 @@ A recarga cartucho a cartucho passa a olhar a janela de ejeção, como já acont
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
-### CR-01-02 · D — Arquitetura · 🟢 Menor
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `Resolve` usa o encaixe do carregador só quando a operação é `GClass2016` ou `GClass2039`; a recarga cartucho a cartucho cai em `SetEjectionPortOrCenter` (`BodyCamActionLook.cs`, `case Action.Reload`).
+
+### CR-01-02 · D — Arquitetura · 🟢 Menor · ✅ Aplicado em 2026-12-13
 
 **Avisos de erro param depois de 3 na sessão inteira**
 
@@ -105,11 +108,14 @@ A recarga cartucho a cartucho passa a olhar a janela de ejeção, como já acont
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
 
-### CR-01-03 · E — Legibilidade · 🟢 Menor
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** O `catch` de `Evaluate` chama `BodyCamLogThrottle.Error("action look", …)`; o campo `_errors` foi removido.
+
+### CR-01-03 · E — Legibilidade · 🟢 Menor · ✅ Aplicado em 2026-12-13
 
 **Carga de munição no jogo puro registra "ponto não encontrado"**
 
@@ -123,9 +129,12 @@ A recarga cartucho a cartucho passa a olhar a janela de ejeção, como já acont
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Aceitar com modificação: _________________
 - `[ ]` Rejeitar (deferir / aceitar como dívida): _________________
+
+**Resolução:** Sugestão aplicada conforme proposto.
+**Aplicação:** `CurrentAction` só devolve `Action.AmmoLoad` quando as mãos não são `Player.FirearmController`; `Resolve` procura o carregador do Load Ammo Anim sem o teste `fc == null`.
 
 ---
 
@@ -134,3 +143,4 @@ A recarga cartucho a cartucho passa a olhar a janela de ejeção, como já acont
 | Data | Evento |
 | --- | --- |
 | 2026-12-13 | Code review 01 criada via `/code-review` — 0 🔴, 0 🟠, 1 🟡, 2 🟢 |
+| 2026-12-13 | Aplicação de 3 achados via `/apply-code-review` — IDs aplicados: CR-01-01, CR-01-02, CR-01-03 (2.1.1) |

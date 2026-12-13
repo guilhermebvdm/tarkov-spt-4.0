@@ -36,7 +36,7 @@ Cada item abaixo diz o que muda, em quais arquivos, e o que observar no 4.1. Os 
 | Item | Versão no V2 | Estado | Commits |
 |---|---|---|---|
 | 002 — correção da auditoria 01 | 2.0.0 → 2.0.1 | Codado e compilado; falta teste em jogo | `a40d7a8c`, `ead27de7` |
-| 003 — câmera olha cada ação da arma | 2.1.0 | Codado e compilado; falta teste em jogo | `c8416950`, `f56fd072`, `3afa8d02`, `c752ca19`, `d3a58473` |
+| 003 — câmera olha cada ação da arma | 2.1.0 → 2.1.1 | Codado, revisado e compilado; falta teste em jogo | docs `c8416950`…`7df5951c`; código `ad928f61` e o commit da code review |
 
 ---
 
@@ -123,7 +123,7 @@ A auditoria achou 37 defeitos no código 1.1.0. Eles valem igualmente no 4.1, po
 
 - **O que muda:**
   - Classe nova `BodyCamActionLook`. Ela lê a operação atual da arma do jogador local e vira a câmera para o ponto da ação:
-    - recarga → encaixe do carregador;
+    - recarga com carregador → encaixe do carregador; recarga cartucho a cartucho → janela de ejeção;
     - checar câmara, esvaziar câmara e desengasgar → janela de ejeção;
     - inspeção → centro da arma;
     - carregar munição com o Load Ammo Anim → carregador.
@@ -155,3 +155,4 @@ A auditoria achou 37 defeitos no código 1.1.0. Eles valem igualmente no 4.1, po
 |---|---|---|
 | 2026-12-13 | Guilherme | Criado: itens 002 (codado, 2.0.1) e 003 (não codado) |
 | 2026-12-13 | Guilherme | Item 003 codado (2.1.0) |
+| 2026-12-13 | Guilherme | Item 003: code review 01 aplicada (2.1.1) |

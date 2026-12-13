@@ -39,7 +39,6 @@ namespace BodyCamera
         private static float _k;
         private static Vector2 _angles;
         private static int _missLogged;           // one bit per Action, cleared per raid
-        private static int _errors;
 
         // ref: PA-01-03 — hands type checked once per type change, not every frame.
         private static Type _handsType;
@@ -133,8 +132,8 @@ namespace BodyCamera
             }
             catch (Exception ex)
             {
-                if (_errors++ < 3)
-                    Plugin.Log.LogWarning("[BodyCamera] Action look: " + ex.Message);
+                // ref: CR-01-02 — repeated errors: at most 1 line per second, with the suppressed count.
+                BodyCamLogThrottle.Error("action look", "[BodyCamera] Action look: " + ex.Message);
 
                 _action = Action.None;
                 _source = null;
@@ -200,7 +199,9 @@ namespace BodyCamera
                 }
             }
 
-            if (IsLoadingMagazine(player))
+            // ref: CR-01-03 — with the gun in the hands (plain game) the magazine is not visible,
+            // so loading ammo is not an action at all (accepted 2026-12-13: no look there).
+            if (fc == null && IsLoadingMagazine(player))
             {
                 source = player.HandsController;
                 return Action.AmmoLoad;
@@ -293,7 +294,13 @@ namespace BodyCamera
             switch (action)
             {
                 case Action.Reload:
-                    if (weapon != null && HasDetachableMag(weapon) &&
+                    // ref: CR-01-01 — only a magazine reload looks at the mag well. Loading rounds into the
+                    // fitted magazine (AmmoPackReloadOperationClass, Player.cs:5686-5694) goes through the
+                    // ejection port. GClass2016 = ReloadExternalMagOperation, GClass2039 = InsertMagOperation.
+                    bool byMag = source is Player.FirearmController.GClass2016 ||
+                                 source is Player.FirearmController.GClass2039;
+
+                    if (byMag && weapon != null && HasDetachableMag(weapon) &&
                         SetFixed(root, BodyCamMagCheck.FindByName(root, "mod_magazine")))
                         break;
 
@@ -312,9 +319,7 @@ namespace BodyCamera
 
                 case Action.AmmoLoad:
                     // Only Load Ammo Anim shows the magazine in the hands (socket "Magazine").
-                    // Plain game: the magazine is not visible, so no look (accepted 2026-12-13).
-                    if (fc == null)
-                        SetFollow(BodyCamMagCheck.FindByName(root, "Magazine"));
+                    SetFollow(BodyCamMagCheck.FindByName(root, "Magazine"));
                     break;
             }
 
