@@ -65,7 +65,7 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Centro da arma inclui feixe de laser e lanterna**
 
-**Problema:** `SetCenter` (§5) pega `root.GetComponentsInChildren<Renderer>(false)` e `TryAim` junta os limites de todos. O modelo nas mãos também tem o feixe de laser e o cone da lanterna (`WeaponManagerClass.UpdateBeams`, [WeaponManagerClass.cs:925-931](../../../../references/eft-decompiled/Assembly-CSharp/WeaponManagerClass.cs#L925)), que se estendem por metros à frente. Peças de partícula (fumaça, clarão do cano) também são `Renderer`.
+**Problema:** `SetCenter` (§5) pega `root.GetComponentsInChildren<Renderer>(false)` e `TryAim` junta os limites de todos. O modelo nas mãos também tem o feixe de laser e o cone da lanterna (`WeaponManagerClass.UpdateBeams`, [WeaponManagerClass.cs:924-930](../../../../references/eft-decompiled/Assembly-CSharp/WeaponManagerClass.cs#L924)), que se estendem por metros à frente. Peças de partícula (fumaça, clarão do cano) também são `Renderer`.
 
 **Por que importa:** com laser ou lanterna ligados na inspeção, o "centro" vai para metros à frente do cano e a câmera quase não gira; o critério da inspeção falha só com acessório ligado.
 
