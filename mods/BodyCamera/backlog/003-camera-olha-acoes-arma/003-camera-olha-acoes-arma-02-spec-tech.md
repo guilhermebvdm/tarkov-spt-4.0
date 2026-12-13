@@ -566,10 +566,10 @@ Passo a passo:
 ## 7. Riscos e dependências
 
 - **Patches existentes no `modded-V2`:** nenhum é tocado. O ponto de soma (`Plugin.cs:2103-2122`) já recebe o `magLook`, o balanço e o ajuste; o olhar da ação entra no mesmo lugar.
-- **Mudança de comportamento do "Handling Camera"** (§1): com o padrão 1,00, a recarga com carregador passa a ter balanço. É a correção de um defeito do port, mas o jogador vai notar a diferença. Precisa de aceite na review técnica.
+- **Mudança de comportamento do "Handling Camera"** (§1): com o padrão 1,00, a recarga com carregador passa a ter balanço. É a correção de um defeito do port, mas o jogador vai notar a diferença. Aceito pelo usuário em 2026-12-13.
 - **Soma de olhar com balanço na inspeção:** o balanço de inspeção tem giro lateral grande (clipe de 5,2 s). O critério de aceite da inspeção mede com "Handling Camera" = 0; com o balanço ligado, o centro da arma pode sair do círculo central. Comportamento esperado pela decisão "o balanço soma ao olhar".
 - **Load Ammo Anim:** reconhecido pelo nome da classe `LoadAmmoBundleController` e pelo objeto `Magazine`. Se o autor renomear, o olhar da carga de munição para em silêncio (cai no caso "ponto não encontrado"), sem erro.
-- **Carregar munição sem o Load Ammo Anim:** o carregador não aparece nas mãos, então não há ponto e não há olhar. A spec funcional pede o olhar "no carregador que está sendo carregado"; no jogo puro esse carregador não está visível. Registrado aqui para o usuário confirmar.
+- **Carregar munição sem o Load Ammo Anim:** o carregador não aparece nas mãos, então não há ponto e não há olhar. A spec funcional pede o olhar "no carregador que está sendo carregado"; no jogo puro esse carregador não está visível. Aceito pelo usuário em 2026-12-13: sem o Load Ammo Anim, carregar munição não tem olhar.
 - **SPT-ContinuousLoadAmmo:** deixa carregar munição fora do inventário; ele usa o mesmo processo `Class1204`, então entra no mesmo caso acima. **TODO confirmar** no jogo que o processo do jogo é o mesmo com esse mod.
 - **`GClass2054` (girar o tambor):** além do esvaziar câmara do revólver, o jogo também gira o tambor no lugar de recarregar quando não há munição ([Class1730.cs:1134](../../../../references/eft-decompiled/Assembly-CSharp/Class1730.cs#L1134)). Os dois casos ficam com o "Unload Chamber Look" e olham o centro da arma; a diferença é só qual opção controla a força.
 - **FIKA:** o mod só lê `GameWorld.MainPlayer` (o jogador local em cada cliente). Ações de outros jogadores e de bots rodam em outros `Player` e não entram. O headless não tem câmera do BodyCam.
@@ -608,3 +608,4 @@ Passo a passo:
 | Data | Evento |
 |---|---|
 | 2026-12-13 | Spec técnica criada via `/create-technical-spec`; stub principal (`BodyCamActionLook.cs`) compilado contra o modded-V2 sem erro nem aviso e removido em seguida |
+| 2026-12-13 | Usuário aceitou as duas consequências da §7: balanço na recarga com carregador e carga de munição sem olhar no jogo puro |
