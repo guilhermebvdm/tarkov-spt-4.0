@@ -36,7 +36,7 @@ Cada item abaixo diz o que muda, em quais arquivos, e o que observar no 4.1. Os 
 | Item | Versão no V2 | Estado | Commits |
 |---|---|---|---|
 | 002 — correção da auditoria 01 | 2.0.0 → 2.0.1 | Codado e compilado; falta teste em jogo | `a40d7a8c`, `ead27de7` |
-| 003 — câmera olha cada ação da arma | 2.1.0 (planejada) | Spec funcional, spec técnica e review técnica 01 prontas; **não codado** | `c8416950`, `f56fd072`, `3afa8d02`, `c752ca19`, `d3a58473` |
+| 003 — câmera olha cada ação da arma | 2.1.0 | Codado e compilado; falta teste em jogo | `c8416950`, `f56fd072`, `3afa8d02`, `c752ca19`, `d3a58473` |
 
 ---
 
@@ -117,11 +117,11 @@ A auditoria achou 37 defeitos no código 1.1.0. Eles valem igualmente no 4.1, po
 
 ---
 
-## Item 003 — câmera olha cada ação da arma (não codado)
+## Item 003 — câmera olha cada ação da arma
 
-**Documentos:** [spec funcional](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-01-spec.md) · [spec técnica](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-02-spec-tech.md) · [review técnica 01](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-03-spec-tech-review-01.md).
+**Documentos:** [spec funcional](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-01-spec.md) · [spec técnica](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-02-spec-tech.md) · [review técnica 01](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-03-spec-tech-review-01.md) · [as-built](../backlog/003-camera-olha-acoes-arma/003-camera-olha-acoes-arma-05-asbuild.md).
 
-- **O que vai mudar:**
+- **O que muda:**
   - Classe nova `BodyCamActionLook`. Ela lê a operação atual da arma do jogador local e vira a câmera para o ponto da ação:
     - recarga → encaixe do carregador;
     - checar câmara, esvaziar câmara e desengasgar → janela de ejeção;
@@ -129,7 +129,8 @@ A auditoria achou 37 defeitos no código 1.1.0. Eles valem igualmente no 4.1, po
     - carregar munição com o Load Ammo Anim → carregador.
   - Arma sem janela de ejeção olha o centro da arma.
   - 5 opções novas no F8, com força de 0 a 1 e padrão 0,50.
-  - O balanço gravado ("Handling Camera") passa a reconhecer a recarga pelo tipo da operação.
+  - O balanço gravado ("Handling Camera") passa a reconhecer a recarga pelo tipo da operação, e usa a curva sem a descida grande quando o olhar daquela ação está ligado.
+- **Arquivos:** `BodyCamActionLook.cs` (novo), `Plugin.cs`, `BodyCamHandling.cs`, `BodyCamMagCheck.cs` (`FindByName` passou a `internal`), `BodyCamRaid.cs`, `BodyCamMenuText.cs`, `PROPRIEDADES.md`.
 - **No 4.1, o que fica mais simples:**
   - Os tipos de operação têm nome legível. A tabela da §2 da spec técnica lista o nome 4.0 e o 4.1 de cada um. Exemplos: `GClass2015` → `BaseReloadOperation`, `GClass2016` → `ReloadExternalMagOperation`, `GClass2038` → `UtilityOperation`, `GClass2024` → `DischargeOperation`, `GClass2047` → `ExamineMalfunctionTypeOperation`, `Player.PlayerInventoryController.Class1204` → `LoadMagazineProcess`.
   - O **defeito do port** que este item corrige (a recarga com carregador sem balanço) **não existe no 4.1**. Lá, o teste por nome acha "Reload" em `ReloadExternalMagOperation`. Mesmo assim, vale reaplicar o teste por tipo (`op is BaseReloadOperation`), que é mais seguro que procurar texto no nome.
@@ -153,3 +154,4 @@ A auditoria achou 37 defeitos no código 1.1.0. Eles valem igualmente no 4.1, po
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-13 | Guilherme | Criado: itens 002 (codado, 2.0.1) e 003 (não codado) |
+| 2026-12-13 | Guilherme | Item 003 codado (2.1.0) |

@@ -42,6 +42,7 @@ namespace BodyCamera
                 BodyCamRecoil.ResetForRaid();   // ref: CR-01-02 — also clears BodyCamMagCheck (Reset)
             });
             Step("gun cam", BodyCamGunCam.ClearRaid);   // ref: CR-01-02
+            Step("action look", BodyCamActionLook.Reset);   // item 003
 
             int id = world != null ? world.GetInstanceID() : 0;
 
@@ -90,6 +91,7 @@ namespace BodyCamera
             if (BodyCamRecoil.HoldsRaidObjects) _held.Add("Recoil");
             if (BodyCamSounds.HoldsRaidObjects) _held.Add("Sounds");
             if (BodyCamBreath.HoldsRaidObjects) _held.Add("Breath");
+            if (BodyCamActionLook.HoldsRaidObjects) _held.Add("ActionLook");
 
             return "[BodyCamera] Raid end: sources playing=" + sounds +
                    ", holds=" + (_held.Count == 0 ? "none" : string.Join("+", _held)) +

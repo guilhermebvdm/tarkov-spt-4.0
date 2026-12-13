@@ -333,7 +333,7 @@ namespace BodyCamera
                 _renderers = _mag.GetComponentsInChildren<Renderer>(false);
         }
 
-        private static Transform FindByName(Transform root, string name)
+        internal static Transform FindByName(Transform root, string name)
         {
             var queue = new System.Collections.Generic.Queue<Transform>();
             queue.Enqueue(root);

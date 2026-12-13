@@ -199,9 +199,7 @@ namespace BodyCamera
             int i = (int)x;
             float f = x - i;
 
-            bool live = _kind == Kind.Magazine && BodyCamMagCheck.CfgLook != null &&
-                        BodyCamMagCheck.CfgLook.Value > 0.001f;
-            float[] pc = live ? _clip.LivePitch : _clip.Pitch;
+            float[] pc = UseLivePitch(_kind) && _clip.LivePitch != null ? _clip.LivePitch : _clip.Pitch;
 
             float s = ClipScale;
             float up = Mathf.Lerp(pc[i], pc[i + 1], f) * s;
@@ -209,6 +207,26 @@ namespace BodyCamera
             float roll = Mathf.Lerp(_clip.Roll[i], _clip.Roll[i + 1], f) * _mirror * s;
 
             return new Vector3(-up, right, -roll);
+        }
+
+        // With the look of an action on, that action's balance loses the big downward pitch, so the look
+        // and the balance do not take the camera down twice (same rule the mag check already used).
+        private static bool UseLivePitch(Kind kind)
+        {
+            switch (kind)
+            {
+                case Kind.Magazine:
+                    return BodyCamMagCheck.CfgLook != null && BodyCamMagCheck.CfgLook.Value > 0.001f;
+                case Kind.Chamber:
+                    return BodyCamActionLook.StrengthFor(BodyCamActionLook.Action.ChamberCheck) > 0.001f;
+                case Kind.ReloadEmpty:
+                case Kind.ReloadPartial:
+                    return BodyCamActionLook.StrengthFor(BodyCamActionLook.Action.Reload) > 0.001f;
+                case Kind.Inspect:
+                    return BodyCamActionLook.StrengthFor(BodyCamActionLook.Action.Inspect) > 0.001f;
+                default:
+                    return false;
+            }
         }
 
         private static Kind CurrentKind(Player player)
@@ -239,7 +257,11 @@ namespace BodyCamera
                 }
             }
 
-            if (IsReloadOperation(op.GetType()))
+            // Item 003: reload recognised by type. In 4.0 the mag reload is GClass2016 (no "Reload" in the
+            // name), so the name test alone missed it. ref: Player.cs:3039 — GClass2015 = BaseReloadOperation;
+            // Player.cs:6209 — GClass2039 = InsertMagOperation (4.1 labels, AP-09)
+            if (op is Player.FirearmController.GClass2015 || op is Player.FirearmController.GClass2039 ||
+                IsReloadOperation(op.GetType()))
             {
                 if (_kind == Kind.ReloadEmpty || _kind == Kind.ReloadPartial)
                     return _kind;

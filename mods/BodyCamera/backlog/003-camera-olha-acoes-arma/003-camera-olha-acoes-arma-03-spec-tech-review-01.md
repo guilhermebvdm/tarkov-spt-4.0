@@ -8,7 +8,7 @@
 
 ## Resumo
 
-> 🔴 Bloqueadores: 0 · 🟡 Importantes: 3 · 🟢 Menores: 2 · ✅ Resolvidos: 0 · Total: 5
+> 🔴 Bloqueadores: 0 · 🟡 Importantes: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 5 · Total: 5
 
 Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe). Docs técnicos lidos: `spt-antipatterns.md` (sempre) e `spt4-vs-spt41-gclass-deobfuscation.md` (a spec cita `GClassNNNN`). Grafo `graphify-eft` fora do ar nesta sessão; conferência por leitura do `.cs`.
 
@@ -24,11 +24,11 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 | ID | Categoria | Impacto | Título | Status |
 |---|---|---|---|---|
-| PA-01-01 | C | 🟡 | `mod_magazine` pode acompanhar o carregador na mão, não o encaixe | Pendente |
-| PA-01-02 | C | 🟡 | Centro da arma inclui feixe de laser e lanterna | Pendente |
-| PA-01-03 | C | 🟡 | `GetType().Name` a cada quadro parado cria texto novo | Pendente |
-| PA-01-04 | B | 🟢 | Pane conhecida vira "checar câmara" | Pendente |
-| PA-01-05 | A | 🟢 | Recarga sem `mod_magazine` fica sem olhar | Pendente |
+| PA-01-01 | C | 🟡 | `mod_magazine` pode acompanhar o carregador na mão, não o encaixe | ✅ Resolvido |
+| PA-01-02 | C | 🟡 | Centro da arma inclui feixe de laser e lanterna | ✅ Resolvido |
+| PA-01-03 | C | 🟡 | `GetType().Name` a cada quadro parado cria texto novo | ✅ Resolvido |
+| PA-01-04 | B | 🟢 | Pane conhecida vira "checar câmara" | ✅ Resolvido |
+| PA-01-05 | A | 🟢 | Recarga sem `mod_magazine` fica sem olhar | ✅ Resolvido |
 
 ## Categorias
 
@@ -46,7 +46,7 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 ## Pontos
 
-### PA-01-01 · C — Erro de lógica · 🟡 Importante
+### PA-01-01 · C — Erro de lógica · 🟡 Importante · ✅ Resolvido em 2026-12-13
 
 **`mod_magazine` pode acompanhar o carregador na mão, não o encaixe**
 
@@ -58,10 +58,12 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
 
-### PA-01-02 · C — Erro de lógica · 🟡 Importante
+**Resolução:** Spec técnica §5: `Resolve` guarda a posição do ponto no espaço do modelo da arma (`_local`); `TryAim` converte de volta a cada quadro. Vale para `mod_magazine`, `shellport` e o carregador do Load Ammo Anim.
+
+### PA-01-02 · C — Erro de lógica · 🟡 Importante · ✅ Resolvido em 2026-12-13
 
 **Centro da arma inclui feixe de laser e lanterna**
 
@@ -74,10 +76,12 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
 
-### PA-01-03 · C — Erro de lógica · 🟡 Importante
+**Resolução:** Spec técnica §5: `SetCenter` guarda só `MeshRenderer`/`SkinnedMeshRenderer` com tamanho abaixo de 1,5 m.
+
+### PA-01-03 · C — Erro de lógica · 🟡 Importante · ✅ Resolvido em 2026-12-13
 
 **`GetType().Name` a cada quadro parado cria texto novo**
 
@@ -89,10 +93,12 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
 
-### PA-01-04 · B — Edge case · 🟢 Menor
+**Resolução:** Spec técnica §5: `IsLoadingMagazine` guarda o último tipo de mãos visto e o resultado.
+
+### PA-01-04 · B — Edge case · 🟢 Menor · ✅ Resolvido em 2026-12-13
 
 **Pane conhecida vira "checar câmara"**
 
@@ -104,10 +110,12 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
 
-### PA-01-05 · A — Gap · 🟢 Menor
+**Resolução:** Spec técnica §7: caso registrado como comportamento aceito.
+
+### PA-01-05 · A — Gap · 🟢 Menor · ✅ Resolvido em 2026-12-13
 
 **Recarga sem `mod_magazine` fica sem olhar**
 
@@ -119,8 +127,10 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 
 **Decisão:**
 - `[ ]` Pendente
-- `[ ]` Aceitar sugestão
+- `[x]` Aceitar sugestão
 - `[ ]` Caminho alternativo: _________________
+
+**Resolução:** Spec técnica §5: recarga sem `mod_magazine` cai em `SetEjectionPortOrCenter`.
 
 ---
 
@@ -129,3 +139,4 @@ Memória consultada: sem memória prévia (`mods/BodyCamera/memory/` não existe
 | Data | Evento |
 |---|---|
 | 2026-12-13 | Review 01 criada via `/review-technical-spec` — 0 🔴, 3 🟡, 2 🟢 |
+| 2026-12-13 | Usuário aceitou as 5 sugestões; spec técnica atualizada |

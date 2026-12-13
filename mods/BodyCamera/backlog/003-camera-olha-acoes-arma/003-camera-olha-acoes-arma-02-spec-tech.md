@@ -96,7 +96,7 @@ Texto do F8 (EN / RU), acrescentado ao dicionário de `BodyCamMenuText.cs:149-15
 ## 5. Stubs de código
 
 ```csharp
-// modded-V2/BodyCamActionLook.cs
+// modded-V2/BodyCamActionLook.cs — versão final, com PA-01-01, 02, 03 e 05 aplicados
 using System;
 using BepInEx.Configuration;
 using Comfort.Common;
@@ -106,13 +106,14 @@ using UnityEngine;
 
 namespace BodyCamera
 {
-    // Camera turns to where each weapon action happens (item 003).
-    // Mag check keeps its own look in BodyCamMagCheck; this class covers the other actions.
+    // Item 003: the camera turns to where each weapon action happens.
+    // The mag check keeps its own look in BodyCamMagCheck; this class covers the other actions.
+    // No Harmony patch: the current firearm operation is read every frame from the local player.
     internal static class BodyCamActionLook
     {
         internal enum Action { None, Reload, ChamberCheck, UnloadChamber, Malfunction, Inspect, AmmoLoad }
 
-        private enum Target { None, MagWell, EjectionPort, WeaponCenter, LoadedMag }
+        private enum Target { None, Fixed, Follow, WeaponCenter }
 
         internal static ConfigEntry<float> CfgReload;
         internal static ConfigEntry<float> CfgChamber;
@@ -120,42 +121,54 @@ namespace BodyCamera
         internal static ConfigEntry<float> CfgMalfunction;
         internal static ConfigEntry<float> CfgInspect;
 
-        // Same timing and limit as BodyCamMagCheck (LookIn/LookOut/LookMaxDeg, BodyCamMagCheck.cs:18-20).
+        // Same timing and limit as the mag check look (BodyCamMagCheck.cs:18-20).
         private const float LookIn = 0.3f;
         private const float LookOut = 0.4f;
         private const float LookMaxDeg = 60f;
         private const float AimSmooth = 0.08f;
+        private const float MaxPartSize = 1.5f;   // ref: PA-01-02 — drops laser/flashlight beams and effects
 
         private static Action _action;
-        private static object _source;          // operation instance the point was resolved for (AP-08)
+        private static object _source;            // operation (or hands) the point was resolved for (AP-08)
         private static Target _target;
-        private static Transform _point;
+        private static Transform _root;           // anchor: Weapon_root, or the followed transform
+        private static Vector3 _local;            // ref: PA-01-01 — point fixed in weapon space
         private static Renderer[] _renderers;
         private static float _look;
         private static float _k;
         private static Vector2 _angles;
-        private static int _missLogged;         // one bit per Action, reset per raid
+        private static int _missLogged;           // one bit per Action, cleared per raid
+        private static int _errors;
+
+        // ref: PA-01-03 — hands type checked once per type change, not every frame.
+        private static Type _handsType;
+        private static bool _handsIsLoadAmmo;
 
         internal static bool HoldsRaidObjects
         {
-            get { return _point != null || _renderers != null || _source != null; }
+            get { return _root != null || _renderers != null || _source != null; }
         }
 
         internal static void BindConfig()
         {
-            CfgReload = ConfigMigration.Bind(Plugin.SecWeapon, "Reload Look", 0.50f,
-                "On a reload the camera turns to the mag well (ejection port if the gun has no detachable mag) (0 = off, 1 = centred).",
+            CfgReload = ConfigMigration.Bind(
+                Plugin.SecWeapon, "Reload Look", 0.50f,
+                "On a reload the camera turns to the mag well (ejection port if the gun has no detachable mag); also when loading a magazine with Load Ammo Anim (0 = off, 1 = centred).",
                 new AcceptableValueRange<float>(0f, 1f), 74, null, null);
-            CfgChamber = ConfigMigration.Bind(Plugin.SecWeapon, "Chamber Check Look", 0.50f,
-                "On a chamber check the camera turns to the ejection port (0 = off, 1 = centred).",
+            CfgChamber = ConfigMigration.Bind(
+                Plugin.SecWeapon, "Chamber Check Look", 0.50f,
+                "On a chamber check the camera turns to the ejection port, or the weapon centre without one (0 = off, 1 = centred).",
                 new AcceptableValueRange<float>(0f, 1f), 74, null, null);
-            CfgUnload = ConfigMigration.Bind(Plugin.SecWeapon, "Unload Chamber Look", 0.50f,
-                "When unloading the chamber the camera turns to the ejection port (0 = off, 1 = centred).",
+            CfgUnload = ConfigMigration.Bind(
+                Plugin.SecWeapon, "Unload Chamber Look", 0.50f,
+                "When unloading the chamber the camera turns to the ejection port, or the weapon centre without one (0 = off, 1 = centred).",
                 new AcceptableValueRange<float>(0f, 1f), 74, null, null);
-            CfgMalfunction = ConfigMigration.Bind(Plugin.SecWeapon, "Malfunction Look", 0.50f,
-                "When clearing a malfunction the camera turns to the ejection port (0 = off, 1 = centred).",
+            CfgMalfunction = ConfigMigration.Bind(
+                Plugin.SecWeapon, "Malfunction Look", 0.50f,
+                "When examining or clearing a malfunction the camera turns to the ejection port, or the weapon centre without one (0 = off, 1 = centred).",
                 new AcceptableValueRange<float>(0f, 1f), 74, null, null);
-            CfgInspect = ConfigMigration.Bind(Plugin.SecWeapon, "Inspect Look", 0.50f,
+            CfgInspect = ConfigMigration.Bind(
+                Plugin.SecWeapon, "Inspect Look", 0.50f,
                 "While inspecting the camera follows the centre of the weapon (0 = off, 1 = centred).",
                 new AcceptableValueRange<float>(0f, 1f), 74, null, null);
         }
@@ -165,12 +178,15 @@ namespace BodyCamera
             _action = Action.None;
             _source = null;
             _target = Target.None;
-            _point = null;
+            _root = null;
+            _local = Vector3.zero;
             _renderers = null;
             _look = 0f;
             _k = 0f;
             _angles = Vector2.zero;
             _missLogged = 0;
+            _handsType = null;
+            _handsIsLoadAmmo = false;
         }
 
         internal static float StrengthFor(Action a)
@@ -191,36 +207,56 @@ namespace BodyCamera
             return e != null ? Mathf.Clamp01(e.Value) : 0f;
         }
 
-        // Called every frame from Plugin.cs, next to BodyCamMagCheck.LookOffset (Plugin.cs:2103).
+        // Called every frame from Plugin.cs, right after BodyCamMagCheck.LookOffset.
+        // camRot is the camera rotation before the added offsets, so the look has no feedback loop.
         internal static Vector3 Evaluate(Quaternion camRot, Vector3 camPos)
         {
             float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f);
-            Player player = Singleton<GameWorld>.Instance?.MainPlayer;
-            object source;
-            Action now = CurrentAction(player, out source);
+            bool on = false;
+            Vector3 aim = Vector3.zero;
 
-            if (now != _action || !ReferenceEquals(source, _source))
-                Resolve(now, source, player);
+            try
+            {
+                Player player = Singleton<GameWorld>.Instance?.MainPlayer;
+                object source;
+                Action now = CurrentAction(player, out source);
 
-            float k = StrengthFor(_action);
-            bool on = _action != Action.None && k > 0.001f && TryAim(out Vector3 aim);
+                if (now != _action || !ReferenceEquals(source, _source))
+                    Resolve(now, source, player);
 
-            if (on)
-                _k = k;   // keep the strength of the last action while fading out
+                float k = StrengthFor(_action);
+                on = _action != Action.None && k > 0.001f && TryAim(out aim);
+
+                if (on)
+                    _k = k;   // keep the strength of the last action while fading out
+            }
+            catch (Exception ex)
+            {
+                if (_errors++ < 3)
+                    Plugin.Log.LogWarning("[BodyCamera] Action look: " + ex.Message);
+
+                _action = Action.None;
+                _source = null;
+                _target = Target.None;
+                _root = null;
+                _renderers = null;
+                on = false;
+            }
 
             _look = Mathf.MoveTowards(_look, on ? 1f : 0f, dt / (on ? LookIn : LookOut));
 
             if (on)
             {
-                TryAim(out Vector3 aimPoint);
-                Vector3 local = Quaternion.Inverse(camRot) * (aimPoint - camPos);
+                Vector3 local = Quaternion.Inverse(camRot) * (aim - camPos);
 
                 if (local.z > 0.02f)
                 {
                     float yaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
                     float pitch = -Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
-                    var goal = new Vector2(Mathf.Clamp(pitch, -LookMaxDeg, LookMaxDeg),
-                                           Mathf.Clamp(yaw, -LookMaxDeg, LookMaxDeg));
+                    var goal = new Vector2(
+                        Mathf.Clamp(pitch, -LookMaxDeg, LookMaxDeg),
+                        Mathf.Clamp(yaw, -LookMaxDeg, LookMaxDeg));
+
                     _angles = _look <= dt / LookIn + 0.0001f
                         ? goal
                         : Vector2.Lerp(_angles, goal, 1f - Mathf.Exp(-dt / AimSmooth));
@@ -248,39 +284,19 @@ namespace BodyCamera
 
             if (fc != null)
             {
-                // ref: Assembly-CSharp/EFT/Player.cs:12118 — CurrentOperation
+                // ref: Assembly-CSharp/EFT/Player.cs:12118 — FirearmController.CurrentOperation
                 var op = fc.CurrentOperation;
-                source = op;
 
-                // ref: Player.cs:11399 — GClass2038 = UtilityOperation (4.1 label, AP-09)
-                var util = op as Player.FirearmController.GClass2038;
-
-                if (util != null)
+                if (op != null)
                 {
-                    switch (util.EutilityType_0)   // ref: Player.cs:11420
+                    Action a = ActionFor(op);
+
+                    if (a != Action.None)
                     {
-                        case Player.FirearmController.GClass2038.EUtilityType.ExamineWeapon: return Action.Inspect;
-                        case Player.FirearmController.GClass2038.EUtilityType.CheckChamber: return Action.ChamberCheck;
-                        default: return Action.None;
+                        source = op;
+                        return a;
                     }
                 }
-
-                // ref: Player.cs:3039 — GClass2015 = BaseReloadOperation; Player.cs:6209 — GClass2039 = InsertMagOperation
-                if (op is Player.FirearmController.GClass2015 || op is Player.FirearmController.GClass2039)
-                    return Action.Reload;
-
-                // ref: Player.cs:7879 RechamberOperationClass; 3383 GClass2024 = DischargeOperation;
-                //      3233 GClass2023 = DischargeAmmoFromCamoraOperation; 10390 GClass2054 = RollCylinderOperation
-                if (op is Player.FirearmController.RechamberOperationClass ||
-                    op is Player.FirearmController.GClass2024 ||
-                    op is Player.FirearmController.GClass2023 ||
-                    op is Player.FirearmController.GClass2054)
-                    return Action.UnloadChamber;
-
-                // ref: Player.cs:10200 FixMalfunctionOperationClass; 3555 GClass2047 = ExamineMalfunctionTypeOperation
-                if (op is Player.FirearmController.FixMalfunctionOperationClass ||
-                    op is Player.FirearmController.GClass2047)
-                    return Action.Malfunction;
             }
 
             if (IsLoadingMagazine(player))
@@ -289,21 +305,65 @@ namespace BodyCamera
                 return Action.AmmoLoad;
             }
 
-            source = null;
             return Action.None;
         }
 
+        private static Action ActionFor(Player.FirearmController.GClass2013 op)
+        {
+            // ref: Player.cs:11399 — GClass2038 = UtilityOperation (4.1 label; resolve in the table, do not pin — AP-09)
+            var util = op as Player.FirearmController.GClass2038;
+
+            if (util != null)
+            {
+                switch (util.EutilityType_0)   // ref: Player.cs:11420
+                {
+                    case Player.FirearmController.GClass2038.EUtilityType.ExamineWeapon: return Action.Inspect;
+                    case Player.FirearmController.GClass2038.EUtilityType.CheckChamber: return Action.ChamberCheck;
+                    default: return Action.None;   // CheckMagazine is the mag check look
+                }
+            }
+
+            // ref: Player.cs:3039 — GClass2015 = BaseReloadOperation (covers GClass2016 = ReloadExternalMagOperation
+            //      and the client subclasses in ClientFirearmController.cs:80-137);
+            //      Player.cs:6209 — GClass2039 = InsertMagOperation
+            if (op is Player.FirearmController.GClass2015 || op is Player.FirearmController.GClass2039)
+                return Action.Reload;
+
+            // ref: Player.cs:7879 RechamberOperationClass; 3383 GClass2024 = DischargeOperation;
+            //      3233 GClass2023 = DischargeAmmoFromCamoraOperation; 10390 GClass2054 = RollCylinderOperation
+            if (op is Player.FirearmController.RechamberOperationClass ||
+                op is Player.FirearmController.GClass2024 ||
+                op is Player.FirearmController.GClass2023 ||
+                op is Player.FirearmController.GClass2054)
+                return Action.UnloadChamber;
+
+            // ref: Player.cs:10200 FixMalfunctionOperationClass; 3555 GClass2047 = ExamineMalfunctionTypeOperation
+            if (op is Player.FirearmController.FixMalfunctionOperationClass ||
+                op is Player.FirearmController.GClass2047)
+                return Action.Malfunction;
+
+            return Action.None;
+        }
+
+        // Reload of internal ammo -> mag works through the profile's load process; Load Ammo Anim swaps the hands.
+        // ref: PA-01-03 — reads at most one field and one cached type test per frame.
         private static bool IsLoadingMagazine(Player player)
         {
-            // ref: Player.cs:853 Interface19_0; Player.cs:1270 — Class1204 = LoadMagazineProcess
-            var inv = player.InventoryController as Player.PlayerInventoryController;
+            var hands = player.HandsController;
+            Type type = hands != null ? hands.GetType() : null;
 
-            if (inv != null && inv.Interface19_0 is Player.PlayerInventoryController.Class1204)
+            if (!ReferenceEquals(type, _handsType))
+            {
+                _handsType = type;
+                _handsIsLoadAmmo = type != null && type.Name == "LoadAmmoBundleController";   // no assembly reference
+            }
+
+            if (_handsIsLoadAmmo)
                 return true;
 
-            // Load Ammo Anim swaps the hands for its own controller while loading (no assembly reference).
-            var hands = player.HandsController;
-            return hands != null && hands.GetType().Name == "LoadAmmoBundleController";
+            // ref: Player.cs:853 Interface19_0; Player.cs:1270 — Class1204 = LoadMagazineProcess
+            var inv = player.InventoryController as Player.PlayerInventoryController;
+            return inv != null && inv.Interface19_0 is Player.PlayerInventoryController.Class1204;
         }
 
         private static void Resolve(Action action, object source, Player player)
@@ -311,26 +371,32 @@ namespace BodyCamera
             _action = action;
             _source = source;
             _target = Target.None;
-            _point = null;
+            _root = null;
             _renderers = null;
 
             if (action == Action.None || player == null || player.HandsController == null)
                 return;
 
-            GameObject root = player.HandsController.ControllerGameObject;   // ref: Player.cs:20006
-            var fc = player.HandsController as Player.FirearmController;
-            Weapon weapon = fc != null ? fc.Weapon : null;                    // ref: Player.cs:12092
+            GameObject go = player.HandsController.ControllerGameObject;   // ref: Player.cs:20006
 
-            if (root == null)
+            if (go == null)
+            {
+                LogMissOnce(action);
                 return;
+            }
+
+            Transform root = go.transform;
+            var fc = player.HandsController as Player.FirearmController;
+            Weapon weapon = fc != null ? fc.Weapon : null;                  // ref: Player.cs:12092
 
             switch (action)
             {
                 case Action.Reload:
-                    if (weapon != null && HasDetachableMag(weapon))
-                        SetPoint(Target.MagWell, FindByName(root.transform, "mod_magazine"));
-                    else
-                        SetEjectionPortOrCenter(root, weapon);
+                    if (weapon != null && HasDetachableMag(weapon) &&
+                        SetFixed(root, BodyCamMagCheck.FindByName(root, "mod_magazine")))
+                        break;
+
+                    SetEjectionPortOrCenter(root, weapon);   // ref: PA-01-05
                     break;
 
                 case Action.ChamberCheck:
@@ -344,8 +410,10 @@ namespace BodyCamera
                     break;
 
                 case Action.AmmoLoad:
-                    if (fc == null)   // only Load Ammo Anim shows the magazine in the hands
-                        SetPoint(Target.LoadedMag, FindByName(root.transform, "Magazine"));
+                    // Only Load Ammo Anim shows the magazine in the hands (socket "Magazine").
+                    // Plain game: the magazine is not visible, so no look (accepted 2026-12-13).
+                    if (fc == null)
+                        SetFollow(BodyCamMagCheck.FindByName(root, "Magazine"));
                     break;
             }
 
@@ -360,46 +428,92 @@ namespace BodyCamera
                    weapon.ReloadMode == Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport;
         }
 
-        private static void SetEjectionPortOrCenter(GameObject root, Weapon weapon)
+        private static void SetEjectionPortOrCenter(Transform root, Weapon weapon)
         {
             // Decision 2026-12-13: a weapon without an ejection port (revolver) looks at the weapon centre.
             if (!(weapon is RevolverItemClass))
             {
                 // ref: WeaponManagerClass.cs:322 — same names and order the game uses
-                Transform port = FindByName(root.transform, "shellport") ?? FindByName(root.transform, "patron_in_weapon");
+                Transform port = BodyCamMagCheck.FindByName(root, "shellport") ??
+                                 BodyCamMagCheck.FindByName(root, "patron_in_weapon");
 
-                if (port != null)
-                {
-                    SetPoint(Target.EjectionPort, port);
+                if (SetFixed(root, port))
                     return;
-                }
             }
 
             SetCenter(root);
         }
 
-        private static void SetPoint(Target target, Transform t)
+        // ref: PA-01-01 — the point is stored in weapon space (Weapon_root, WeaponPrefab.cs:575), so an
+        // animated bone (the magazine leaving with the hand) does not drag the look; the point moves
+        // only with the weapon. Captured when the action starts, before the animation moves the bone.
+        private static bool SetFixed(Transform root, Transform t)
         {
             if (t == null)
-                return;
+                return false;
 
-            _target = target;
-            _point = t;
+            Transform anchor = BodyCamMagCheck.FindByName(root, "Weapon_root") ?? root;
+            _root = anchor;
+            _local = anchor.InverseTransformPoint(t.position);
+            _target = Target.Fixed;
+            return true;
         }
 
-        private static void SetCenter(GameObject root)
+        // The magazine Load Ammo Anim holds is what the player looks at, so it is followed as it moves.
+        private static bool SetFollow(Transform t)
         {
-            _renderers = root.GetComponentsInChildren<Renderer>(false);
+            if (t == null)
+                return false;
 
-            if (_renderers.Length > 0)
-                _target = Target.WeaponCenter;
-            else
-                _renderers = null;
+            _root = t;
+            _local = Vector3.zero;
+            _target = Target.Follow;
+            return true;
+        }
+
+        private static void SetCenter(Transform root)
+        {
+            Renderer[] all = root.GetComponentsInChildren<Renderer>(false);
+            int n = 0;
+
+            for (int i = 0; i < all.Length; i++)
+                if (IsSolidPart(all[i]))
+                    all[n++] = all[i];
+
+            if (n == 0)
+                return;
+
+            Array.Resize(ref all, n);
+            _renderers = all;
+            _root = root;
+            _target = Target.WeaponCenter;
+        }
+
+        // ref: PA-01-02 — only solid weapon parts; beams and effects are other renderer types or much larger.
+        private static bool IsSolidPart(Renderer r)
+        {
+            return r != null && (r is MeshRenderer || r is SkinnedMeshRenderer) &&
+                   r.bounds.size.magnitude < MaxPartSize;
         }
 
         private static bool TryAim(out Vector3 aim)
         {
             aim = Vector3.zero;
+
+            if (_root == null)   // Unity null check also catches a destroyed weapon model
+                return false;
+
+            if (_target == Target.Fixed)
+            {
+                aim = _root.TransformPoint(_local);
+                return true;
+            }
+
+            if (_target == Target.Follow)
+            {
+                aim = _root.position;
+                return true;
+            }
 
             if (_target == Target.WeaponCenter && _renderers != null)
             {
@@ -413,18 +527,19 @@ namespace BodyCamera
                     if (r == null || !r.enabled)
                         continue;
 
-                    if (!any) { b = r.bounds; any = true; }
-                    else b.Encapsulate(r.bounds);
+                    if (!any)
+                    {
+                        b = r.bounds;
+                        any = true;
+                    }
+                    else
+                    {
+                        b.Encapsulate(r.bounds);
+                    }
                 }
 
                 aim = b.center;
                 return any;
-            }
-
-            if (_point != null)   // Unity null check also catches a destroyed transform
-            {
-                aim = _point.position;
-                return true;
             }
 
             return false;
@@ -439,33 +554,15 @@ namespace BodyCamera
 
             _missLogged |= bit;
 
-            if (Plugin.DebugLogging.Value)
-                Plugin.Log.LogInfo("[BodyCamera] Action look: no point found for " + action + "; camera keeps only the handling motion.");
-        }
-
-        private static Transform FindByName(Transform root, string name)
-        {
-            var queue = new System.Collections.Generic.Queue<Transform>();
-            queue.Enqueue(root);
-
-            while (queue.Count > 0)
-            {
-                Transform t = queue.Dequeue();
-
-                if (t.name == name)
-                    return t;
-
-                for (int i = 0; i < t.childCount; i++)
-                    queue.Enqueue(t.GetChild(i));
-            }
-
-            return null;
+            if (Plugin.DebugLogging != null && Plugin.DebugLogging.Value)
+                Plugin.Log.LogInfo("[BodyCamera] Action look: no point found for " + action +
+                                   "; the camera keeps only the handling motion.");
         }
     }
 }
 ```
 
-> Nota do stub: `Evaluate` chama `TryAim` duas vezes por quadro só para ficar legível aqui; no código, guardar o ponto da primeira chamada. `FindByName` repete o de `BodyCamMagCheck.cs:336-352`; no código, tornar o de `BodyCamMagCheck` `internal` e reusar em vez de copiar.
+> O bloco acima é o arquivo entregue (`/code-mod`, 2026-12-13). Os pontos fixos ficam no espaço da peça `Weapon_root` ([WeaponPrefab.cs:575](../../../../references/eft-decompiled/Assembly-CSharp/WeaponPrefab.cs#L575)); `FindByName` é o de `BodyCamMagCheck`, agora `internal`.
 
 ```csharp
 // modded-V2/Plugin.cs — junto ao magLook (Plugin.cs:2103-2107)
@@ -571,20 +668,21 @@ Passo a passo:
 - **Load Ammo Anim:** reconhecido pelo nome da classe `LoadAmmoBundleController` e pelo objeto `Magazine`. Se o autor renomear, o olhar da carga de munição para em silêncio (cai no caso "ponto não encontrado"), sem erro.
 - **Carregar munição sem o Load Ammo Anim:** o carregador não aparece nas mãos, então não há ponto e não há olhar. A spec funcional pede o olhar "no carregador que está sendo carregado"; no jogo puro esse carregador não está visível. Aceito pelo usuário em 2026-12-13: sem o Load Ammo Anim, carregar munição não tem olhar.
 - **SPT-ContinuousLoadAmmo:** deixa carregar munição fora do inventário; ele usa o mesmo processo `Class1204`, então entra no mesmo caso acima. **TODO confirmar** no jogo que o processo do jogo é o mesmo com esse mod.
+- **Pane de falha de disparo já conhecida (PA-01-04):** o comando de esvaziar câmara vira checagem de câmara ([Class1730.cs:874-877](../../../../references/eft-decompiled/Assembly-CSharp/Class1730.cs#L874)); o olhar usa a força do "Chamber Check Look". Aceito em 2026-12-13.
 - **`GClass2054` (girar o tambor):** além do esvaziar câmara do revólver, o jogo também gira o tambor no lugar de recarregar quando não há munição ([Class1730.cs:1134](../../../../references/eft-decompiled/Assembly-CSharp/Class1730.cs#L1134)). Os dois casos ficam com o "Unload Chamber Look" e olham o centro da arma; a diferença é só qual opção controla a força.
 - **FIKA:** o mod só lê `GameWorld.MainPlayer` (o jogador local em cada cliente). Ações de outros jogadores e de bots rodam em outros `Player` e não entram. O headless não tem câmera do BodyCam.
 - **Ordem de inicialização:** `BindConfig` roda depois de `BodyCamHandling.BindConfig()` (`Plugin.cs:437`), porque `BodyCamHandling.UseLivePitch` lê as opções novas; antes do bind, `StrengthFor` devolve 0.
 
 ## 8. Checklist de implementação
 
-- [ ] Tornar `BodyCamMagCheck.FindByName` `internal` e criar `modded-V2/BodyCamActionLook.cs` a partir do stub da §5, guardando o ponto de `TryAim` numa variável (uma chamada por quadro).
-- [ ] `Plugin.cs`: `BodyCamActionLook.BindConfig()` após a linha 437; soma do `actionLook` após o `magLook` (linhas 2103-2107); `BodyCamActionLook.Reset()` ao lado da linha 2216.
-- [ ] `BodyCamHandling.cs`: recarga por tipo em `CurrentKind`; `UseLivePitch` em `Sample`, com reserva para `LivePitch` nulo.
-- [ ] `BodyCamRaid.cs`: passo `"action look"` e linha `ActionLook` no diagnóstico.
-- [ ] `BodyCamMenuText.cs`: 5 chaves no grupo da linha 47 e 5 textos EN/RU junto às linhas 149-150.
-- [ ] Versão 2.1.0 em `Plugin.cs` (`BepInPlugin` e linha de log) e no `BodyCamera.csproj`.
-- [ ] `PROPRIEDADES.md`: seção "Arma — recarga e checagens" com as 5 opções da §3.
-- [ ] `dotnet build` sem erro e sem aviso novo.
+- [x] Tornar `BodyCamMagCheck.FindByName` `internal` e criar `modded-V2/BodyCamActionLook.cs` a partir do stub da §5, guardando o ponto de `TryAim` numa variável (uma chamada por quadro).
+- [x] `Plugin.cs`: `BodyCamActionLook.BindConfig()` após a linha 437; soma do `actionLook` após o `magLook` (linhas 2103-2107); `BodyCamActionLook.Reset()` ao lado da linha 2216.
+- [x] `BodyCamHandling.cs`: recarga por tipo em `CurrentKind`; `UseLivePitch` em `Sample`, com reserva para `LivePitch` nulo.
+- [x] `BodyCamRaid.cs`: passo `"action look"` e linha `ActionLook` no diagnóstico.
+- [x] `BodyCamMenuText.cs`: 5 chaves no grupo da linha 47 e 5 textos EN/RU junto às linhas 149-150.
+- [x] Versão 2.1.0 em `Plugin.cs` (`BepInPlugin` e linha de log) e no `BodyCamera.csproj`.
+- [x] `PROPRIEDADES.md`: seção "Arma — recarga e checagens" com as 5 opções da §3.
+- [x] `dotnet build` sem erro e sem aviso novo.
 - [ ] Teste em jogo (usuário): cada linha da tabela da spec funcional com a opção em 1, em 0,50 e em 0; recarga com carregador antes e depois para conferir o balanço que passou a existir; fim de raid com a linha `holds=none`.
 
 ## 9. Conformidade com skills (auto-checklist)
@@ -609,3 +707,4 @@ Passo a passo:
 |---|---|
 | 2026-12-13 | Spec técnica criada via `/create-technical-spec`; stub principal (`BodyCamActionLook.cs`) compilado contra o modded-V2 sem erro nem aviso e removido em seguida |
 | 2026-12-13 | Usuário aceitou as duas consequências da §7: balanço na recarga com carregador e carga de munição sem olhar no jogo puro |
+| 2026-12-13 | PA-01-01 a 05 aplicados; §5 trocada pelo arquivo entregue; checklist marcado (falta o teste em jogo) |

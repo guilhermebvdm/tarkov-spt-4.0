@@ -19,7 +19,7 @@ namespace BodyCamera
         Weapon
     }
 
-    [BepInPlugin("BodyCamera", "BodyCamera", "2.0.1")]
+    [BepInPlugin("BodyCamera", "BodyCamera", "2.1.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -435,6 +435,7 @@ namespace BodyCamera
             BodyCamBeep.BindConfig();
             BodyCamMagCheck.BindConfig();
             BodyCamHandling.BindConfig();
+            BodyCamActionLook.BindConfig();   // item 003; after Handling, which reads these options
 
             BodyCamLens.BindConfig();
 
@@ -550,7 +551,7 @@ namespace BodyCamera
             StartCoroutine(BodyCamGunCam.Loop());
 
             Log.LogInfo(
-                "[BodyCamera] Loaded 2.0.1. Toggle key: " + ToggleKey.Value + ".");
+                "[BodyCamera] Loaded 2.1.0. Toggle key: " + ToggleKey.Value + ".");
         }
 
         private static readonly List<ModulePatch> _cameraPatches =
@@ -2106,6 +2107,13 @@ namespace BodyCamera
                 shakePitch += magLook.x;
                 shakeYaw += magLook.y;
 
+                // Item 003: look at the point of each weapon action (reload, chamber, malfunction, inspect).
+                Vector3 actionLook = BodyCamActionLook.Evaluate(bodyCameraRotation, current.CurrentPosition) *
+                                     (1f - Mathf.Clamp01(current.AdsBlend)) * (1f - third);
+
+                shakePitch += actionLook.x;
+                shakeYaw += actionLook.y;
+
                 Vector3 handling = BodyCamHandling.Evaluate(
                     (1f - Mathf.Clamp01(current.AdsBlend)) * (1f - third));
 
@@ -2214,6 +2222,7 @@ namespace BodyCamera
             state.TurnRoll = 0f;
             state.TurnRollVel = 0f;
             BodyCamHandling.Reset();
+            BodyCamActionLook.Reset();
             state.RollHoldTimer = 0f;
             ClearReactions(state);
             state.LogTimer = 0f;
