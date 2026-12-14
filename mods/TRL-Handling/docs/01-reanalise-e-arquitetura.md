@@ -35,7 +35,7 @@ Caminhos curtos: `SAM/` = `mods/TRL-StancesAndMobility/modded/`; `BC/` = `mods/B
 4. **Proposta** (§5): um único dono da postura; pose montada em camadas e aplicada **relativa** ao que o jogo deixou,
    num postfix de `ProceduralWeaponAnimation.ApplyComplexRotation` que roda **antes** do BodyCamera; transição por
    **curva por canal** com ponto de giro escolhível (coronha = `RotationCenter` da própria arma); mola só para
-   reações (tranco, kick); editor de curvas dentro do jogo; tudo ligado só na raid.
+   reações (tranco, kick); editor de curvas dentro do jogo; tudo ligado só na raid e no hideout.
 5. **Riscos que pedem decisão sua** (§7): licença do código herdado do autor original; o item 016 já testou
    transição por curvas (do Fontaine) e a sensação foi rejeitada; a convivência com o StancesAndMobility durante a
    troca por partes depende de ajustes no F12 dele.
@@ -289,10 +289,11 @@ público continua útil para o CustomClasses (perks na stamina de braço) e para
 
 ### 5.1 Princípios
 
-1. **Só na raid.** O `Awake` só registra a config e dois patches de ciclo (início e fim da raid). No início da raid
+1. **Só na raid e no hideout** (decisão do Guilherme em 14/12/2026, vale também para o TRL-Mobility). O `Awake` só
+   registra a config e os patches de ciclo (início e fim da raid; entrada e saída do hideout). No início
    ligam os patches das partes ativas no F12, no padrão do `SyncPatches` do BodyCamera (`BC/Plugin.cs:563-620`,
    cada patch liga e falha sozinho). No fim desligam e o estado da raid é descartado inteiro. Nada de `Update` no
-   menu.
+   menu. Os pontos de entrada e saída do hideout ficam para conferir no H-001.
 2. **Um dono da postura.** Uma classe guarda a postura; todo o resto pede a troca com um motivo (tecla, tiro,
    recarga, deitar, apoiar, escada, rede) e o dono decide pela prioridade do motivo. Quem precisa saber assina o
    evento de troca. O TRL-Mobility lê pelo mesmo ponto público, sem depender do Handling estar instalado.
@@ -341,9 +342,26 @@ público continua útil para o CustomClasses (perks na stamina de braço) e para
 - **Tranco:** no fim da subida da mira, a camada de reação recebe um impulso para trás e um leve giro do cano,
   com força proporcional ao peso da arma (calculado uma vez na troca de arma, como sugere a ideia 027). A camada
   de reação usa a mola analítica (fórmula fechada, estável em qualquer FPS).
-- **Editor de curvas no jogo:** janela aberta por tecla, só na raid; lista transições e canais, arrasta pontos,
-  muda duração e atraso, botão de repetir a transição no próprio personagem, grava em arquivo JSON na pasta de
-  config. Fechada, não custa nada. As curvas usam o `AnimationCurve` da Unity para avaliar.
+- **Editor no jogo** (pedido do Guilherme em 14/12/2026, D-2): janela aberta por tecla, na raid e no hideout. Ajusta
+  três coisas: (1) a **posição final** de cada postura (low ready, high ready etc.); (2) as **articulações dos
+  braços**, isto é, onde fica cada cotovelo e o encaixe de cada mão; (3) as **curvas da transição**, canal por canal,
+  com duração e atraso. Botão de repetir a transição no próprio personagem; grava em arquivo JSON na pasta de config.
+  Fluxo: o Guilherme ajusta, salva e informa os valores; com eles se fecha a posição final de cada postura, que vira
+  o padrão do mod. Fechada, não custa nada. As curvas usam o `AnimationCurve` da Unity para avaliar.
+- **Cotovelos e mãos, conferido no jogo (✅ leitura do código, sem teste):** em primeira pessoa, a cada quadro o
+  `Player` (`EFT/Player.cs:26311-26319`) primeiro posiciona a arma (`ShiftWeaponRoot`), depois aponta cada mão para
+  um marcador que faz parte do modelo da arma (`method_20`, `:27020-27047`; marcadores `weapon_L_IK_marker` e
+  `weapon_R_IK_marker`, `TransformLinks.cs:92-100`), depois põe o alvo de cada cotovelo (`method_24`,
+  `:27116-27133`; vem de `Bend_Goal_Left/Right` da arma, mais um desvio e um peso que a animação controla) e só
+  então resolve os dois braços (`method_19`, `:26772-26783`, componente `LimbIK` do FinalIK).
+  - **Cotovelo:** viável. Um postfix no passo do cotovelo soma um desvio por postura ao alvo antes de o braço ser
+    resolvido. Vale para os dois braços.
+  - **Mão:** viável só como ajuste pequeno de encaixe (girar o pulso, deslizar a mão esquerda no guarda-mão). A mão
+    vai para o marcador da arma; se o desvio for grande, a mão sai da empunhadura e fica flutuando. Para mudar onde
+    a mão está no espaço, o caminho é mover a arma (a pose), e as mãos acompanham.
+  - **Riscos:** os passos têm nome gerado (`method_20`, `method_24`) e mudam de nome entre versões do jogo; o cotovelo
+    só é resolvido a até 300 m (esquerdo) e 70 m (direito) da câmera, então de longe o ajuste some (irrelevante em
+    primeira pessoa). Confirmar em jogo no H-003.
 
 ### 5.3 Harmonia com o BodyCamera
 
@@ -404,20 +422,22 @@ Descartados sem item: MOV-11, NET-05, PL-10, MC-09, MC-10, MC-13.
 
 ## 7. Decisões pendentes
 
-As quatro primeiras bloqueiam o início do código (H-001 a H-004).
+D-1, D-2, D-3, D-12 e D-14 foram decididas em 14/12/2026 (chamada de voz, repassada pela sessão BodyCamera); o código
+pode começar pelo H-001. Seguem abertas as duas dependências entre jogadores (pacote de postura do H-007 e Manual
+Chambering no host) e as decisões que esperam o item em que aparecem.
 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|
-| D-1 | **Licença.** O StancesAndMobility é fork do `stancesAndCameraPositionSPT4.0.11`, de shengzhanzhe, licença CC BY-NC 4.0 (`mods/TRL-StancesAndMobility/mod.json`; permissão em `publish/PERMISSION.md`). O `StanceManager`, o `Plugin` e o `PlayerSpringPatch` nascem do original (`original/` tem 626 e 807 linhas deles); o patch de pose (`ApplyComplexRotationPatch`) e o Manual Chambering não existem no original | (a) código próprio nas partes herdadas, crédito no README pela ideia; (b) copiar trechos herdados mantendo CC BY-NC e o crédito | **(a)**: a reescrita já troca quase tudo; deixa o Handling livre da licença |
-| D-2 | **Curvas × item 016.** Em 17/07/2026 você testou o Fontaine-StanceOverhaul (transição por curvas) e não achou melhor. O design novo também usa curvas | (a) seguir com curvas; diferenças: tempo por canal, giro na coronha, tranco e curvas desenhadas por você no editor; (b) mola por canal (frequência por canal) | **(a)**, com portão de validação: comparar lado a lado com a régua de transição (MOV-06) antes de desligar a postura do StancesAndMobility |
-| D-3 | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)** para postura, movimento e mira; a stamina de braço não tem chave no StancesAndMobility (multiplicadores em 1,0 a congelam), então o H-025 vai precisar de (b) para ela, com sua autorização |
-| D-12 | **Orçamento de custo** | pose ≤ 0,05 ms por quadro, entrada ≤ 0,01 ms, zero alocação por quadro | Aprovar os números ou trocar |
+| D-1 ✅ | **Licença.** O StancesAndMobility é fork do `stancesAndCameraPositionSPT4.0.11`, de shengzhanzhe, licença CC BY-NC 4.0 (`mods/TRL-StancesAndMobility/mod.json`; permissão em `publish/PERMISSION.md`). O `StanceManager`, o `Plugin` e o `PlayerSpringPatch` nascem do original (`original/` tem 626 e 807 linhas deles); o patch de pose (`ApplyComplexRotationPatch`) e o Manual Chambering não existem no original | (a) código próprio nas partes herdadas, crédito no README pela ideia; (b) copiar trechos herdados mantendo CC BY-NC e o crédito | ✅ **(a), decidido** (Guilherme, 14/12/2026: "Sim, quero 100%"): tudo que veio do mod original é reescrito do zero |
+| D-2 ✅ | **Curvas × item 016.** Em 17/07/2026 você testou o Fontaine-StanceOverhaul (transição por curvas) e não achou melhor. O design novo também usa curvas | (a) seguir com curvas; diferenças: tempo por canal, giro na coronha, tranco e curvas desenhadas por você no editor; (b) mola por canal (frequência por canal) | ✅ **(a) sem comparação lado a lado, decidido** (Guilherme, 14/12/2026: "Não, eu quero trocar"). A postura passa direto para as curvas novas; o editor ajusta posição final, cotovelos e mãos e as curvas da transição (§5.2) |
+| D-3 ✅ | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)** para postura, movimento e mira; a stamina de braço não tem chave no StancesAndMobility (multiplicadores em 1,0 a congelam), então o H-025 vai precisar de (b) para ela, com sua autorização. ✅ **Decidido** (14/12/2026): (a) aprovado; a chave da stamina fica para o Guilherme autorizar quando chegar o H-025 |
+| D-12 ✅ | **Orçamento de custo** | pose ≤ 0,05 ms por quadro, entrada ≤ 0,01 ms, zero alocação por quadro | ✅ **Aprovado** (14/12/2026): 0,05 ms por quadro para a pose, sem alocar memória nova a cada quadro, guardando o resultado do que já buscou |
 | D-4 | Postura durante a conferência de parede (`WeaponOverlapping`) | manter (como hoje) ou retirar (como o BodyCamera faz com a dele) | Manter |
 | D-5 | Pose do jogador remoto | (a) a de quem envia (pacote leva a pose-alvo e a duração); (b) a de quem olha (hoje) | **(a)**: cada um vê o outro como o outro calibrou; é o que permite ver os amigos mesmo com as próprias posturas desligadas (§5.1 item 7) |
 | D-6 | Quem entra no meio da raid | (a) o host guarda o último estado de cada um e reenvia quando um jogador aparece; (b) reenvio periódico de baixa frequência | **(a)**, mais o estado pendente no receptor |
 | D-7 | Dono da stamina de braço | — | ✅ **Handling** (Guilherme, 14/12/2026, decisão D1 na sessão do Mobility) → item H-025 |
 | D-8 | `Passive Stamina Save` | — | ✅ **Handling**, junto da stamina de braço |
-| D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Princípio decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7). Mecanismo proposto: dependência fraca no BepInEx + classe de ligação com guarda, sem reflexão |
+| D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7); o CustomClasses liga ao Handling por referência direta à DLL, com guarda, sem reflexão. Nome curto TRL-Handling confirmado |
 | D-15 | Interruptores por jogador: quais mecânicas ganham interruptor próprio | posturas (inclui custo de stamina por postura), movimento por curvas, tranco, apoio passivo, Manual Chambering, checagens | Um interruptor por mecânica, todos desligáveis sem afetar o "ver os outros" |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
