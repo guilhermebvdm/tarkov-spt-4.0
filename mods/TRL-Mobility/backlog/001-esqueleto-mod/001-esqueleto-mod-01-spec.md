@@ -6,7 +6,7 @@
 
 ## Visão geral
 
-Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregamento sem efeito fora da raid, recursos que ligam ao entrar na raid e desligam ao sair, e uma tela de depuração única que mede quanto o mod custa por quadro. Todos os itens seguintes (002 a 009) se apoiam nesta base para cumprir as regras da [reanálise aprovada](../../docs/01-reanalise-corpo-stancesandmobility.md) §5.1: rodar só na raid, reagir a eventos, guardar o que já buscou e caber em 0,05 ms por quadro (D6).
+Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregamento sem efeito no menu, recursos que ligam ao entrar na raid ou no hideout e desligam ao sair, e uma tela de depuração única que mede quanto o mod custa por quadro. Todos os itens seguintes (002 a 009) se apoiam nesta base para cumprir as regras da [reanálise aprovada](../../docs/01-reanalise-corpo-stancesandmobility.md) §5.1: rodar só na raid, reagir a eventos, guardar o que já buscou e caber em 0,05 ms por quadro (D6).
 
 ## Comportamento atual
 
@@ -19,9 +19,10 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 ## Comportamento desejado
 
 - **Identidade TRL** (skill `trl-mod-publishing` §4): nome `TRL-Mobility`, identificador `com.trl.mobility`, pasta `BepInEx/plugins/TRL-Mobility/`, configuração `com.trl.mobility.cfg`, versão inicial `0.1.0`, igual em todos os lugares que a declaram.
-- **Fora da raid** (menu, tela de carregamento, hideout), o mod só escuta o início e o fim da raid. Nenhum recurso dele roda.
+- **Sessão de jogo** = raid ou hideout: o mod funciona nas duas ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D9). Daqui em diante, "raid" nesta spec vale também para o hideout.
+- **Fora da sessão de jogo** (menu, telas de carregamento), o mod só escuta o início e o fim da sessão. Nenhum recurso dele roda.
 - **No início da raid**, o mod guarda a referência ao jogador local e os valores de configuração em uso, e liga só os recursos que estão ativos no F12.
-- **No fim da raid** (sair, morrer, MIA, sair pelo menu, fim da sessão FIKA), o mod desliga todos os recursos e descarta tudo o que guardou.
+- **No fim da raid** (sair, morrer, MIA, sair pelo menu, fim da sessão FIKA, sair do hideout), o mod desliga todos os recursos e descarta tudo o que guardou.
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora; mudança fora da raid fica guardada e vale na próxima raid.
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso único no log e não impede os demais.
 - **Tela de depuração única**, desligada por padrão. Ligada, mostra para cada recurso o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligada, não existe na cena e não desenha nada.
@@ -30,12 +31,12 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 ## Critérios de aceite
 
 - [ ] Com só o TRL-Mobility instalado (sem outros mods TRL), o jogo inicia, o F12 mostra a seção do TRL-Mobility na versão 0.1.0 e o arquivo `com.trl.mobility.cfg` é criado em `BepInEx/config/`.
-- [ ] Fora da raid, o log do mod informa 0 recursos ligados; ao entrar na raid, informa quais recursos ligou; ao sair, volta a informar 0. Confirmado no menu, no hideout e depois de uma raid.
-- [ ] Com a tela de depuração ligada em raid, ela mostra custo médio e pico por recurso e o total em ms por quadro; com ela desligada, nada aparece na tela e ela não consta como objeto ativo da cena.
+- [ ] No menu, o log do mod informa 0 recursos ligados; ao entrar na raid ou no hideout, informa quais recursos ligou; ao sair, volta a informar 0. Confirmado no menu, no hideout, numa raid e no menu depois de cada um.
+- [ ] Com a tela de depuração ligada em raid e no hideout, ela mostra custo médio e pico por recurso e o total em ms por quadro; com ela desligada, nada aparece na tela e ela não consta como objeto ativo da cena.
 - [ ] Desligar um recurso no F12 no meio da raid faz o log informar o desligamento no mesmo instante; religar informa o religamento.
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um único aviso no log, e os outros recursos ligam normalmente.
 - [ ] **Fika/multiplayer:** raid FIKA com um amigo que não tem o TRL-Mobility e com o headless sem ele roda sem erro no log de nenhum dos lados; o mod não registra nem envia pacote de rede.
-- [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu. Alt-F4 encerra o processo e não deixa estado para trás.
+- [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu, e com hideout → raid e raid → hideout. Alt-F4 encerra o processo e não deixa estado para trás.
 
 ## Corner cases
 
@@ -44,12 +45,12 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - [ ] Primeiro boot sem `com.trl.mobility.cfg`, ou com o arquivo corrompido: o carregamento não aborta; os valores padrão são usados e o arquivo é recriado.
 - [ ] TRL-StancesAndMobility instalado junto: o esqueleto não muda nenhuma mecânica de jogo, então não há conflito; os dois carregam sem erro.
 - [ ] Headless do FIKA (sem tela): o mod carrega; a tela de depuração não tenta desenhar.
+- [ ] No hideout o jogador local é de outro tipo que na raid e não há bots nem FIKA: os recursos ligam para ele do mesmo jeito, e os que dependem de bots ou de rede ficam sem efeito, sem erro.
 - [ ] Ligar e desligar a tela de depuração várias vezes seguidas na mesma raid não cria telas duplicadas nem deixa medição presa.
 
 ## Fora de escopo
 
 - [ ] Qualquer mecânica de jogo (itens 002 a 009).
-- [ ] A definir: opção para testar no estande de tiro do hideout (o StancesAndMobility tem uma; aqui o hideout conta como fora da raid).
 
 ## Referências
 
@@ -64,3 +65,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 |---|---|
 | 2026-12-14 | Item criado via `/add-backlog-item` |
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
+| 2026-12-14 | Hideout passa a contar como sessão de jogo (D9) |

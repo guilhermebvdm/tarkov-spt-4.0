@@ -22,7 +22,8 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 
 ## 2. Termos criados nesta reanálise
 
-**Patch de raid**: patch Harmony ligado ao entrar na raid e desligado ao sair, como o `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:563`).
+**Sessão de jogo**: raid ou hideout; o mod funciona nas duas (D9). Menu e telas de carregamento ficam fora.
+**Patch de raid**: patch Harmony ligado ao entrar na sessão de jogo (raid ou hideout) e desligado ao sair, como o `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:563`).
 **Filtro por referência**: comparar o objeto recebido pelo patch com o `MovementContext`/`Physical` do jogador local guardado no início da raid, em vez de buscar o jogador por reflection a cada chamada.
 **Canal nativo de consumo**: `PlayerPhysicalClass.GClass773` + `AddConsumption`, o mecanismo do próprio jogo para gastar stamina, já usado pela sobretaxa do correr agachado.
 
@@ -35,7 +36,8 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 | D3 | O gancho `ExternalHandsDrainMult` que o CustomClasses usa (perks Steady Arms/Tireless Arms). | ➡️ Vai com a stamina de braço para o WeaponHandling. O Guilherme não quer reflection; o mecanismo segue a resposta da D2. |
 | D4 | Rastejar rápido entra na primeira versão? Com ou sem pacote próprio? | ✅ **Sim, na primeira versão, SEM pacote próprio** (Guilherme, 2026-12-14; a primeira resposta foi "com o pacote FIKA" e foi revista depois do limite do §5.1.1). Resposta por chamada de voz na sessão BodyCamera, relatada por ela: "Pode manter assim então". Ele aceitou o efeito em quem não tem o TRL-Mobility: o corpo de quem rasteja rápido anda na velocidade real e as pernas mexem no ritmo normal, como se deslizasse, sem erro. |
 | D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Item 002 de §8. |
-| D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | ✅ **0,05 ms por quadro** em raid, medido pelo cronômetro da tela de depuração; zero fora da raid (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Com duas regras pedidas junto: guardar o que já buscou em vez de procurar de novo a cada quadro (regra 9) e rodar só dentro da raid (regra 1). |
+| D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | ✅ **0,05 ms por quadro** em raid e no hideout, medido pelo cronômetro da tela de depuração; zero fora da raid (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Com duas regras pedidas junto: guardar o que já buscou em vez de procurar de novo a cada quadro (regra 9) e rodar só dentro da sessão de jogo (regra 1). |
+| D9 | O mod funciona no hideout? | ✅ **Sim, na raid e no hideout**, vale para o TRL-Mobility e o TRL-WeaponHandling (Guilherme, 2026-12-14 20:49, por chamada de voz na sessão BodyCamera: "tanto um mod quanto o outro que a gente vai construir, eles precisam funcionar em RAID e também no Hideout"). A meta da D6 vale também no hideout. |
 | D8 | Como fica a barra de oxigênio (C12)? | ✅ **Parte do HUD nativo do jogo**, junto das barras de stamina de corrida e de braço, como se fosse original, **abaixo da barra de stamina de corrida** (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Motivo: a barra atual é desenhada por cima da tela e sai do lugar conforme a resolução. ⚠️ Não conferido se o HUD nativo permite; verificar na spec técnica do item 007 e avisar se não der. |
 | D7 | O limite de velocidade por postura (C2) fica em qual mod? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). |
 
@@ -65,7 +67,7 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 
 ### 5.1 Regras
 
-1. **Patches de raid.** Só dois patches ficam sempre ligados: início (`GameWorld.OnGameStarted`) e fim (`GameWorld.OnDestroy`) da raid. Todos os outros ligam no início e desligam no fim, e cada recurso desligado no F12 desliga o próprio patch (modelo `SyncPatches` + `SetPatchActive` do BodyCamera).
+1. **Patches de raid.** Só dois patches ficam sempre ligados: início (`GameWorld.OnGameStarted`) e fim (`GameWorld.OnDestroy`) da sessão de jogo, que disparam tanto na raid quanto no hideout (D9). Todos os outros ligam no início e desligam no fim, e cada recurso desligado no F12 desliga o próprio patch (modelo `SyncPatches` + `SetPatchActive` do BodyCamera).
 2. **Nada por quadro sem motivo.** Sem `Plugin.Update`. O que precisa rodar por quadro (§5.4) vive em patch de raid ou num componente criado no início da raid e destruído no fim.
 3. **Reagir a eventos.** Entrada e saída do prone, `HoldBreath`, mudança de peso (`Physical.WeightRelatedValuesUpdated`), mudança da skill Strength.
 4. **Filtro por referência** em todo patch de método chamado para todos os jogadores. Nenhum `Traverse`/reflection no caminho quente.
@@ -172,6 +174,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | D9: o mod funciona na raid e no hideout; regra 1 e D6 ajustadas |
 | 2026-12-14 | Claude | D6 aprovada com as regras 1 e 9; D8 (barra de oxigênio no HUD nativo); documento aprovado pelo Guilherme por chamada de voz na sessão BodyCamera: "Pode aprovar o documento" |
 | 2026-12-14 | Claude | D4 revista: rastejar rápido sem pacote próprio, com o efeito aceito em quem não tem o mod |
 | 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
