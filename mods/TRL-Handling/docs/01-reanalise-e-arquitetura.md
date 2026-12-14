@@ -1,0 +1,387 @@
+---
+title: TRL-Handling — Reanálise da parte de arma do StancesAndMobility e proposta de arquitetura
+date: 2026-12-14
+status: 🟡 Em revisão
+authors: [Guilherme, Claude]
+---
+
+# TRL-Handling — Reanálise e arquitetura
+
+> **Data:** 2026-12-14<br>
+> **Status:** 🟡 Em revisão (aguarda o Guilherme)<br>
+> **Responsáveis:** Guilherme, Claude<br>
+> **Referências:** [procedimento de reanálise do Cortex](../../TRL-Cortex/docs/procedimento-reanalise-mods.md) · [backlog do StancesAndMobility](../../TRL-StancesAndMobility/backlog/mod-backlog.md)<br>
+
+---
+
+Níveis de prova (regra de `.agents/conventions.md`): ✅ provado (com `arquivo:linha`) · 🔶 inferido · ❓ suposição.
+Caminhos curtos: `SAM/` = `mods/TRL-StancesAndMobility/modded/`; `BC/` = `mods/BodyCamera/modded-V2/`;
+`EFT/` = `references/eft-decompiled/Assembly-CSharp/`.
+
+## 0. Resumo
+
+1. **Nome:** `TRL-Handling` (confirmado em 14/12/2026). Identidade pela skill `trl-mod-publishing`: GUID
+   `com.trl.handling`, plugin, assembly e pasta `TRL-Handling`, config `com.trl.handling.cfg`.
+2. **Por que o movimento atual parece linear** (✅, §2.3): a postura muda o alvo de uma vez e uma única mola leva os
+   seis canais (3 de posição, 3 de rotação) com a mesma rigidez. Com a mesma rigidez, todos os canais começam e
+   terminam juntos, e o caminho da arma é uma **reta** entre a pose de partida e a de chegada. O tempo tem
+   suavização, mas a trajetória não faz arco. Além disso, a rotação gira em torno da origem do `WeaponRootAnim`
+   (o ponto de onde o jogo posiciona a arma), não do ombro nem da coronha.
+3. **O BodyCamera faz melhor?** (§3) Faz melhor **na forma de aplicar**: escreve por cima da pose que encontrou em
+   vez de recalculá-la, gira cada efeito num ponto físico (mão direita, cano), usa os eixos da câmera e não usa
+   reflexão. **Não resolve** a transição de postura: ele não troca postura nenhuma; a sensação orgânica dele vem de
+   curvas gravadas tocadas em laço (parado, andando, tremor), com a mesma mola única por cima. Para a transição de
+   postura, nenhum dos dois tem o que o design novo pede.
+4. **Proposta** (§5): um único dono da postura; pose montada em camadas e aplicada **relativa** ao que o jogo deixou,
+   num postfix de `ProceduralWeaponAnimation.ApplyComplexRotation` que roda **antes** do BodyCamera; transição por
+   **curva por canal** com ponto de giro escolhível (coronha = `RotationCenter` da própria arma); mola só para
+   reações (tranco, kick); editor de curvas dentro do jogo; tudo ligado só na raid.
+5. **Riscos que pedem decisão sua** (§7): licença do código herdado do autor original; o item 016 já testou
+   transição por curvas (do Fontaine) e a sensação foi rejeitada; a convivência com o StancesAndMobility durante a
+   troca por partes depende de ajustes no F12 dele.
+
+### Termos criados nesta reanálise
+
+- **Canal:** um dos seis números que descrevem a pose da arma: três de deslocamento (lado, cima/baixo,
+  frente/trás) e três de giro (cano sobe/desce, cano aponta para o lado, arma tomba).
+- **Pose-alvo:** os seis canais da postura escolhida (o que hoje são os sliders de cada Stance no F12).
+- **Camada:** uma contribuição independente para a pose final (postura, mira, reação). As camadas se somam.
+- **Escrita relativa:** aplicar a nossa camada sobre a posição e rotação em que a arma já está, sem recalcular a
+  pose a partir dos valores internos do jogo. É o que deixa outro mod (BodyCamera) somar a dele sem ser apagado.
+- **Ponto de giro:** o ponto em volta do qual a rotação da camada gira a arma.
+- **Tranco:** o impulso curto da coronha batendo no peito no fim da subida da mira.
+- **Camada de reação:** a camada que só reage a eventos (tranco, kick de troca de postura) e volta ao zero sozinha,
+  movida por mola.
+- **Itens H-NNN:** os itens de backlog propostos para o TRL-Handling (§6).
+
+## 1. Escopo e fontes
+
+| Parte | Arquivo | Linhas | Quem leu |
+|---|---|---|---|
+| Pose da arma (1ª pessoa) | `SAM/Patches/ApplyComplexRotationPatch.cs` | 399 | Claude, inteiro |
+| Pose da arma (3ª pessoa) | `SAM/Patches/ApplySimpleRotationPatch.cs` | 211 | Claude, inteiro |
+| Dono da postura | `SAM/StanceManager.cs` | 1.429 | Claude (pose, ciclo de raid, corrida tática); subagente (tiro e postura de ação) |
+| Waypoint de mira | `SAM/AdsWaypoint.cs`, `SAM/TransitionSpeedTracker.cs` | 64 + 58 | Claude, inteiro |
+| Régua de transição | `SAM/TransitionMetrics.cs` | 243 | Claude (cabeçalho e interface) |
+| Mola analítica | `SAM/SpringMath.cs` | 70 | Claude, inteiro |
+| Velocidade de mira | `SAM/Patches/AdsSpeedCompressionPatch.cs` | 109 | Claude, inteiro |
+| Câmera | `SAM/Patches/PlayerSpringPatch.cs` | 43 | Claude, inteiro |
+| Manual Chambering, checagens | `SAM/Patches/ManualChamberingPatches.cs`, `ChamberCheckAmmoPatch.cs`, `MagCheckDelayPatch.cs`, `HandsStateGuard.cs` | 3.088 + 82 + 145 + 51 | subagente; Claude conferiu por amostra (§4.6, §4.7) |
+| Rede, postura de ação, tiro, apoio passivo, `Plugin.cs` | `SAM/Networking/`, `SAM/Patches/ActionStancePatches.cs`, `SnapFireTriggerPatch.cs`, `PassiveMount*`, `BlockActiveMountPatch.cs`, `SAM/Plugin.cs` | ~3.300 | subagente; Claude conferiu por amostra (§4.2 a §4.5) |
+| BodyCamera | `BC/BodyCamRecoil.cs`, `BC/BodyCamGunMotion.cs`, `BC/Plugin.cs` (`SyncPatches`) | 1.397 + 175 + trechos | Claude |
+| Jogo base | `EFT/EFT.Animations/ProceduralWeaponAnimation.cs`, `EFT/GClass909.cs` a `GClass912.cs`, `EFT/EFT/Player.cs` | trechos | Claude |
+| Histórico | backlog `009`, `016`, `017`, `021`, `027` e os itens lidos pelos subagentes | — | Claude e subagentes |
+
+## 2. Como o jogo monta a pose da arma, e onde o StancesAndMobility entra
+
+### 2.1 Ordem dentro de um quadro (✅)
+
+1. `Player.VisualPass` chama `ProceduralWeaponAnimation.ProcessEffectors` para o jogador em 1ª pessoa e, em 3ª
+   pessoa, só para quem está visível e perto (`EFT/EFT/Player.cs:26247-26255`). Logo depois copia
+   `WeaponRootAnim.localPosition/localRotation` para `PlayerBones.Offset/DeltaRotation` (`:26256-26257`): é por
+   isso que **braços e arma andam juntos** — os braços seguem o `WeaponRootAnim`.
+2. `ProcessEffectors` chama a estratégia ativa (`ProceduralWeaponAnimation.cs:2252-2262`). A estratégia é escolhida
+   pelo ponto de vista: 1ª pessoa usa `GClass909`, 3ª pessoa usa `GClass910` (`:1838-1850`); arma montada usa
+   `GClass912` (`EFT/EFT/MovementContext.cs:620`) e arma fixa do cenário usa `GClass911` (`:4261`).
+3. `GClass909.ApplyTransformations` faz `ApplyPosition` → `ApplyComplexRotation` → `AvoidObstacles`
+   (`EFT/GClass909.cs:73-76`). `GClass910` faz o mesmo com `ApplySimpleRotation` (`EFT/GClass910.cs:41-44`).
+4. `ApplyComplexRotation` (`ProceduralWeaponAnimation.cs:1749-1776`): junta balanço (sway), recuo e alinhamento de
+   mira em `_temporaryPosition/_temporaryRotation`, interpola `_scopeRotation` com `_aimingSpeed` e termina com
+   `WeaponRootAnim.SetPositionAndRotation(_temporaryPosition, _temporaryRotation * _scopeRotation)` (`:1775`).
+5. O giro nativo da mão usa como ponto de giro o `RotationCenter` (ou `RotationCenterWoStock` sem coronha) do
+   `HandsContainer` (`:1754-1756`), que vem **do template de cada arma** (`:1139-1141`).
+
+### 2.2 Onde o StancesAndMobility escreve (✅)
+
+- `ApplyComplexRotationPatch.Postfix` (`SAM/Patches/ApplyComplexRotationPatch.cs:195-397`) roda depois do passo 4 e
+  **reescreve a pose inteira** a partir dos campos internos:
+  `SetPositionAndRotation(_temporaryPosition + _temporaryRotation * CurrentPosition, _temporaryRotation * scope * CurrentRotation)`
+  (`:395-396`). Consequência: qualquer coisa que outro postfix tenha escrito **antes** dele é apagada.
+- O deslocamento está no espaço local da arma, com eixos trocados (Y = ao longo do cano, Z = vertical): o
+  comentário de `SAM/StanceManager.cs:743-751` registra que isso já confundiu uma revisão e inverteu dois eixos
+  para o usuário (MP-01-02).
+- A rotação é multiplicada à direita, sem deslocar a posição: gira em volta da **origem do `WeaponRootAnim`**
+  (`:396`), não do ombro nem da coronha.
+- `ApplySimpleRotationPatch` (`SAM/Patches/ApplySimpleRotationPatch.cs`) é cópia quase idêntica para a estratégia
+  de 3ª pessoa. Só age no jogador local (`:139`), e o jogador local não fica em 3ª pessoa na raid normal: na
+  prática **não tem efeito**, mas paga leitura por reflexão e um `Traverse.Create` (alocação) para cada jogador
+  visível em 3ª pessoa, a cada quadro, antes de sair (`:132-142`). 🔶 Não medido; depende de o bot ter o animador
+  procedural ligado (`Player.cs:26253`).
+
+### 2.3 Por que parece linear (✅ pelo código, 🔶 a conta)
+
+- Alvo: `StanceManager.GetTargetRotation/GetTargetPosition` devolvem os sliders da postura, em degrau
+  (`SAM/StanceManager.cs:812-863`).
+- Mola: rigidez `150 × velocidade` e amortecimento bruto do F12, **a mesma para posição e rotação**
+  (`SAM/Patches/ApplyComplexRotationPatch.cs:364-369`). Com os padrões (velocidade de postura 0,6, de mira 0,9,
+  amortecimento 15 — `SAM/Plugin.cs:610-650`) isso dá 🔶 cerca de 1,5 Hz com 1,7% de passagem do alvo na troca de
+  postura e 1,8 Hz com ~7% na mira.
+- Conta: um sistema de segunda ordem igual para os seis canais, saindo parado, leva cada canal pela mesma fração
+  do caminho no mesmo instante. A trajetória no espaço é uma reta, só o ritmo muda. 🔶 Quebra um pouco quando o
+  kick ou uma troca de alvo no meio do caminho injetam velocidade.
+- A mola analítica correta (`SAM/SpringMath.cs`, oscilador amortecido com fórmula fechada) **não é usada em lugar
+  nenhum** (busca por `SpringMath.` e `SpringDamp(` fora do próprio arquivo: zero resultados).
+
+### 2.4 Inventário de movimento (MOV)
+
+| ID | O que faz | Onde | Frequência | Custo | Veredito |
+|---|---|---|---|---|---|
+| MOV-01 | Pose de postura aplicada por mola | `ApplyComplexRotationPatch.cs:349-396` | todo quadro com arma | 6 leituras por reflexão (`FieldInfo.GetValue`, com boxing dos `Vector3/Quaternion/bool`) + `Traverse.Create` por quadro (`:198-218`) | **Reescrever.** Ideia fica (pose por postura); forma muda: escrita relativa, curva por canal, ponto de giro, acesso sem reflexão por quadro |
+| MOV-02 | Proteções contra câmera de cabeça para baixo: sub-passos de no máximo 1/60 s, batente de ±60° e de 0,5 m, checagem de NaN | `:92-176`, `:224-238`, `:378-385` | todo quadro | baixo | **Manter a ideia.** Nasceu de defeito real (flip de câmera com FPS baixo). Com curva por canal o risco cai, mas os batentes continuam |
+| MOV-03 | Kick de troca de postura e de mira ("Toward the Chest"): impulso de velocidade constante por 100 ms | `:26-30`, `:290-346` | por evento | baixo | **Reescrever** como camada de reação. O item 009 pedia intensidade pelo peso da arma; o código usa valor fixo `kick × 30` (`:243-244`): o peso nunca entrou |
+| MOV-04 | Waypoint de mira: ao mirar de uma postura, a arma passa pela Stance 0 antes de subir, e o `_aimingSpeed` nativo é segurado (×0,001) | `SAM/AdsWaypoint.cs`; `ApplyComplexRotationPatch.cs:52-86`, `:246-270` | por evento + todo quadro | escrita por reflexão no `_aimingSpeed` | **Manter a ideia, reimplementar.** Resolveu o "super loop" do item 017 (validado em 01/08/2026). Com curvas por canal, vira uma curva de mira com atraso, sem segurar campo do jogo |
+| MOV-05 | Velocidade separada para postura e mira | `SAM/TransitionSpeedTracker.cs` | todo quadro | baixo | **Absorvido** pela curva por transição (cada transição tem duração própria) |
+| MOV-06 | Régua de transição (pico além do alvo, cruzamentos, tempo de assentamento) | `SAM/TransitionMetrics.cs` | todo quadro, desligada por padrão | só com a flag | **Manter.** É a ferramenta para validar as curvas novas |
+| MOV-07 | Compressão da velocidade de mira entre armas leves e pesadas | `SAM/Patches/AdsSpeedCompressionPatch.cs:56-108` | por evento de arma | baixo | **Manter, com correção:** o patch não filtra o jogador; vale para todo `ProceduralWeaponAnimation`, inclusive bots (🔶 se o bot usa `_aimingSpeed`), e o `_lastPwa` reaplicado pelo F12 pode ser o de um bot |
+| MOV-08 | Toggle de mira em trilho lateral (preserva ou zera o tombamento nativo) | `ApplyComplexRotationPatch.cs:387-392` | todo quadro | nenhum | **Manter** (item 021) |
+| MOV-09 | Corrida tática por postura (arma alta ao correr: parâmetro do animador = 2), com limites de peso, tamanho e ergonomia | `SAM/StanceManager.cs:930-1166` | todo quadro com corrida | `weapon.TotalWeight` por quadro ao correr; nome da arma lido só na troca | **Manter**, disparado por evento de corrida |
+| MOV-10 | Posição da câmera em 1ª pessoa (`PlayerSpring.CameraOffset`) | `SAM/Patches/PlayerSpringPatch.cs` | uma vez por raid | nenhum | **Manter** (veio do mod original) |
+| MOV-11 | Caminho de 3ª pessoa | `SAM/Patches/ApplySimpleRotationPatch.cs` | todo quadro por jogador visível | reflexão + alocação por jogador | **Descartar** (§2.2) |
+| MOV-12 | Dreno de oxigênio ao prender a respiração, dentro do patch de pose | `ApplyComplexRotationPatch.cs:272-288` | todo quadro | baixo | **Vai para o TRL-Mobility** |
+
+## 3. BodyCamera × StancesAndMobility: quem faz melhor
+
+O que o BodyCamera faz com a arma (✅): `BodyCamWeaponKickPatch` é um postfix do mesmo `ApplyComplexRotation`
+(`BC/BodyCamRecoil.cs:1373-1396`) que chama `AfterWeaponPose` (`:571-614`). Ele guarda a pose que encontrou, aplica
+`ApplyOffsets` (`:1312-1332`: zona morta, inércia, movimento de arma, inclinação em canto, subida ao atirar,
+empurrão do cano) e grava a diferença (`_deltaRot/_deltaPos`). O `BodyCamOverlapPatch` desfaz essa diferença
+enquanto o jogo confere se a arma atravessa parede (`FirearmController.WeaponOverlapping`) e a refaz depois
+(`:1335-1371`). Os patches de arma só ligam com a câmera de bodycam ativa e a arma pronta (`BC/Plugin.cs:563-596`).
+
+| Aspecto | StancesAndMobility | BodyCamera | Quem é melhor |
+|---|---|---|---|
+| Como escreve a pose | Recalcula do zero a partir de `_temporaryPosition` e apaga o que veio antes (`ApplyComplexRotationPatch.cs:395-396`) | Lê a pose atual, soma a sua e guarda a diferença (`BodyCamRecoil.cs:600-613`) | **BodyCamera** |
+| Ponto de giro | Origem do `WeaponRootAnim`, fixo | Um por efeito: mão direita (`:648-650`, `:384-398`), cano (`:338-379`) | **BodyCamera** |
+| Eixos | Locais da arma, Y ao longo do cano (gerou o defeito MP-01-02) | Da câmera: direita, cima, frente (`:657-662`) | **BodyCamera** (mais legível para calibrar) |
+| Mola | Uma para os 6 canais, rigidez e amortecimento brutos | Seis canais com estado próprio, mas frequência (3,2 Hz) e amortecimento (0,3) iguais para todos (`:84-146`) | **Empate:** nenhuma dá tempo diferente por canal |
+| De onde vem o movimento orgânico | Do kick fixo e da passagem da mola | De curvas gravadas de arma real (AK e Glock; 6 canais por quadro) tocadas em laço, sincronizadas com os passos (`BC/BodyCamGunMotion.cs:93-171`, `BC/BodyCamGunCurves.cs`) | **BodyCamera**, mas é outro problema: movimento parado e andando, não troca de postura |
+| Inércia | Não tem | A arma atrasa em relação ao giro da câmera, com limite suave (`BodyCamRecoil.cs:247-273`, `:353-379`) | BodyCamera (já existe; o Handling não deve duplicar) |
+| Custo por quadro | Reflexão e alocação (§2.4 MOV-01) | Acesso direto a `PlayerBones`, cache por quadro, sem reflexão (`:278-336`) | **BodyCamera** |
+| Defesas | Batentes, NaN, log com orçamento | Limita `dt` e checa NaN | StancesAndMobility (por histórico) |
+
+**Conclusão.** O BodyCamera é mais inteligente na mecânica de aplicar (relativo, ponto de giro físico, eixos da
+câmera, sem reflexão) e o Handling deve copiar essas ideias com código próprio. Na transição de postura ele não muda
+nada, porque não faz transição: a sensação não linear dele vem do ruído gravado. O que o design novo pede (tempo
+por canal, giro na coronha, tranco pelo peso) não existe em nenhum dos dois.
+
+## 4. Reanálise das demais partes
+
+### 4.1 Dono da postura (`SAM/StanceManager.cs`)
+
+| ID | O que faz | Onde | Frequência | Veredito |
+|---|---|---|---|---|
+| ST-01 | Estado da postura (0 a 3) com efeitos na troca (rede, limite de velocidade) | `:27-46`, `:1316-1336` | por evento | **Manter a ideia** como dono único. O limite de velocidade (`ApplyStaminaStance`, `:1283-1310`) e a suspensão ao deitar (`:1386-1428`) **vão para o Mobility**, que passa a ler a postura |
+| ST-02 | Leitura de teclas, roda do mouse (linear ou ciclo), bloqueios | `:127-256`, `:258-353` | todo quadro, **inclusive no menu** (o `Plugin.Update` não tem guarda de raid — fato do enunciado) | **Manter o comportamento**, só na raid |
+| ST-03 | Força a Stance 0 ao deitar, apoiar, arma fixa ou escada | `:143-175` | todo quadro | **Manter**, por evento. A escada é detectada com `GetComponent("PlayerLadderController")` **a cada quadro** (`:160`): causa provável dos 0,50 ms do item 024 |
+| ST-04 | Reenvio da postura na rede ao mirar sem trocar de postura | `:1344-1372` | todo quadro (compara com o último envio) | **Manter**, por evento de mira |
+| ST-05 | Reset de estado ao fim da raid (zera ~25 campos estáticos espalhados por 6 classes) | `:865-913` | por raid | **Reescrever:** estado da raid num objeto só, descartado inteiro |
+
+### 4.2 Ciclo de vida e `Plugin.cs` (PL)
+
+| ID | O que faz | Onde | Veredito |
+|---|---|---|---|
+| PL-01 | Registra a config antes dos patches; se falhar, o mod fica inerte | `SAM/Plugin.cs:286-306` | **Manter** (lição do incidente de 12/07/2026) |
+| PL-02 | Liga cada patch com proteção própria (`SafeEnable`) | `:1753-1757` | **Manter** |
+| PL-03 | 78 patches ligados no `Awake`, sem condição de raid (exceções: tiro de postura e FIKA) | `:1551-1675` | **Reescrever**: ligar na raid (§5.1) |
+| PL-04 | `Plugin.Update` com 11 rotinas a cada quadro, inclusive no menu | `:1793-1829` | **Reescrever** por evento |
+| PL-07 | Velocidade de agachar e inclinar gravada em `EFTHardSettings` (global), nunca restaurada | `:1762-1770` | **Mobility**; restaurar no fim da raid |
+| PL-08 | Início e fim de raid por postfix em `GameWorld.OnGameStarted` e `GameWorld.OnDestroy` | `SAM/Patches/RaidLifecyclePatches.cs:14-58` | **Manter** como base do "só na raid". No fim, zerar a postura dispara um envio de rede (🔶 durante a destruição) |
+| PL-09 | Começa a raid em Low Ready | `RaidLifecyclePatches.cs:36-37` | **Manter**; o envio sai antes de os outros jogadores existirem e é descartado (§4.3) |
+| PL-10 | Tradução do F12 numa tarefa fora da thread principal; só 2 de 26 chaves ainda existem | `SAM/Patches/LocaleClassReloadPatch.cs:22-40` | **Descartar** (descrições já são bilíngues) |
+| PL-11 | Log de erro com limite de repetição | `SAM/ThrottledLog.cs` | **Manter** |
+| PL-13 | 5 componentes `OnGUI` (oxigênio e 4 depurações) sempre presentes, inclusive no menu | `:1592`, `:1689-1698` | **Reescrever**: componente só existe com a opção ligada |
+| PL-14 | Tecla Insert que força pane em todo tiro, lida a cada quadro no menu | `SAM/Patches/ForcedMalfunctionDebug.cs:16-58` | **Manter só em build de desenvolvimento** |
+
+### 4.3 Rede FIKA (NET)
+
+| ID | O que faz | Onde | Veredito |
+|---|---|---|---|
+| NET-01 | Registra os pacotes conferindo o gerenciador de rede a cada quadro, no menu também | `SAM/Networking/FikaSyncManager.cs:65-95`; `SAM/Plugin.cs:1795-1798` | **Reescrever**: registrar no evento `FikaNetworkManagerCreatedEvent`, que já entrega o gerenciador |
+| NET-02 | Envia postura e mira em toda troca (inclusive as automáticas); entrega confiável sem ordem e sem número de sequência; o host repassa | `FikaSyncManager.cs:99-126` | **Reescrever com sequência** |
+| NET-03 | Reenvia ao mirar sem trocar de postura, conferindo a mira a cada quadro | `SAM/StanceManager.cs:1344-1361` | **Reescrever** por evento de mira |
+| NET-04 | Recebe e procura o observado; **se ele ainda não existe, descarta em silêncio** | `FikaSyncManager.cs:241-269` (descarte em `:254`) | **Reescrever**: guardar o estado pendente por ProfileId. É a raiz do item 024 antigo (quem entra no meio vê postura neutra) |
+| NET-05 | Recebe o formato antigo de pacote | `SAM/Networking/StanceSyncPacket.cs:24-50` | **Descartar** (o ID do pacote nasce do nome do tipo; tipos novos quebram a compatibilidade de qualquer jeito) |
+| NET-06 | Envelope com tamanho e leitura que não lança | `StanceSyncPacket.cs:63-111` | **Manter** (um pacote ruim não derruba o lote de rede) |
+| NET-07 | Aplica a postura remota com mola no observado; procura a escada por nome a cada quadro | `SAM/Networking/ObservedStanceAnimator.cs:48-83` (escada em `:53`) | **Reescrever**. Hoje a pose remota usa os sliders **de quem olha** (`StanceManager.cs:812-850`); o pacote leva só o número da postura. Decisão D-5 |
+| NET-08 | Encaixa o deslocamento remoto antes do cálculo dos braços (`PlayerBones.ShiftWeaponRoot`, postfix) | `SAM/Patches/ObservedStanceShiftPatch.cs:27-48` | **Manter o gancho** (validado em 2 clientes depois de 3 tentativas, item 014); trocar o `GetComponent` por quadro por registro |
+| NET-09 | Convidado pede ao host para colocar a bala na câmara | `FikaSyncManager.cs:133-163`, `:276-327` | **Redesenhar** com o Manual Chambering (§4.6) |
+| NET-10 | Velocidade do rastejo rápido | `SAM/Networking/ProneRunSpeedSyncPacket.cs` | **Mobility** |
+
+### 4.4 Postura de ação e tiro a partir de postura (ACT, SNAP)
+
+| ID | O que faz | Onde | Veredito |
+|---|---|---|---|
+| ACT-01 a 05, 07, 08 | Sobe a arma para a Stance 0 ao checar carregador, câmara, modo de fogo, examinar, recarregar, tirar carregador e esvaziar a câmara | `SAM/Patches/ActionStancePatches.cs:11-222` | **Manter a ideia, reescrever.** Hoje é prefix: sobe **antes** de saber se o jogo aceitou a ação e só desce no idle ou no tempo limite de 6 s (`StanceManager.cs:194-198`). Alvos com nome ofuscado (`GClass2015`, `GClass2046`, `GClass2050`). O ACT-08 cai no `MainPlayer` quando não acha o dono (`:206-210`) e pode reagir à ação de outro jogador |
+| ACT-06 | Devolve a postura anterior no fim da ação | `:125-143` (postfix de `FirearmController.method_45`) | **Manter a ideia**; resolver o alvo pela assinatura |
+| SNAP-02 | Primeiro tiro numa postura diferente de 0: segura o tiro e volta à Stance 0 | `SAM/Patches/SnapFireTriggerPatch.cs:68-109` (prefix de `FirearmController.SetTriggerPressed`) | **Manter** (o alvo atual foi escolhido depois que 13 de 14 sobrescritas não chamavam o original, item 002 fix-01) |
+| SNAP-03 | Reenvia o gatilho em dois quadros (aperta, solta) depois do snap | `:59-66` | **Manter a ideia**; chamar o original sem `MethodBase.Invoke` |
+| HS-01 | Guarda que decide se a postura pode mudar; o ramo de remédio e comida nunca é verdadeiro | `SAM/HandsStateGuard.cs:13-48` | **Reescrever** dentro do dono da postura |
+
+Divergência a decidir (D-9): a spec do item 008 pede High Ready na ação; o código e o F12 sobem para a Stance 0 (`SAM/Plugin.cs:1248`).
+
+### 4.5 Apoio passivo da arma (PM)
+
+| ID | O que faz | Onde | Veredito |
+|---|---|---|---|
+| PM-01 | Detecta a arma encostada com 3 linhas de teste (topo, esquerda, direita), a 10 Hz no jogador local | `SAM/Patches/PassiveMountDetectPatch.cs:25-98` (postfix de `FirearmController.method_11`) | **Manter a ideia.** Hoje lê um campo por reflexão **antes** de saber se é o jogador local, para todo jogador armado a cada quadro (`:41`) |
+| PM-02 | Reduz o recuo enquanto apoiado | `SAM/Patches/PassiveMountBuffPatches.cs:18-35` (prefix de `NewRecoilShotEffect.AddRecoilForce`) | **Manter com filtro de dono.** ✅ Não filtra o jogador: com o local apoiado, qualquer chamada de recuo é reduzida. 🔶 Se bots e observados passam por esse método, o recuo deles cai junto |
+| PM-03 | Reduz o balanço de respiração apoiado | `:38-58` | **Manter** |
+| PM-05 | Ícone direcional, com tempo de soltura conferido a cada quadro, inclusive no menu, em posição fixa de tela | `SAM/PassiveMountUI.cs:45-76` | **Reescrever**: mostrar e esconder na mudança, ancorado |
+| PM-07 | Bloqueia o apoio ativo (tecla) nas Stances 1 a 3 sem mira | `SAM/Patches/BlockActiveMountPatch.cs:17-41` | **Manter** (item 015) |
+
+### 4.6 Manual Chambering (MC)
+
+**Fonte validada:** a v2.29.0 do fork de ferrolho aberto (commit `ac82e897`, tag `stances-v2.29.0-holdopen`; validação
+em `mods/TRL-StancesAndMobility/memory/sessions.md:1188-1191`). O `modded/` atual é a v2.29.1: muda 17 linhas, só para
+o interruptor geral valer sobre as sub-opções. A v2.29.1 não tem teste em raid registrado.
+
+Resumo dos 36 comportamentos; a tabela completa está no
+[anexo 01a](./01a-anexo-manual-chambering.md), com os mesmos IDs:
+
+| Grupo | IDs | O que faz | Veredito |
+|---|---|---|---|
+| Câmara vazia continua vazia | MC-01 a MC-10 | Ao sacar, no início da raid, na recarga e ao encaixar pelo inventário, o jogo não coloca a bala; truque no animador para escolher o clipe sem puxar ferrolho | **Manter a ideia, reescrever.** Hoje três patches **substituem métodos inteiros do jogo** (`ManualChamberingPatches.cs:823-904`, `:996-1073`, `:1356-1392`) e precisam de remendos que encerram operações à força para o inventário não travar (`:1477-1556`); um deles já travou a mão (`:1243-1246`) |
+| Ciclo manual | MC-11, 12, 16, 17, 20, 28 | Ferrolho, bomba e cão do revólver ficam retidos depois do tiro até Shift+T | **Manter (validado), reescrever.** O postfix de `GenericFireOperationClass.Update` cria um `Traverse` a cada quadro para toda operação de tiro de ferrolho ou bomba, de qualquer jogador, antes de saber se é o local (`:1833`) |
+| Shift+T | MC-21, 22, 25, 34 | Colocar bala, Dry Rack (puxar no seco), descarregar | **Reescrever** com limpeza garantida ao trocar de mãos: corrige o **item 026** (a marca do Dry Rack só é desligada se a arma ainda está nas mãos, `:416`, `:456-459`) |
+| Ferrolho aberto | MC-23, 24 | Recarregar com o ferrolho travado não o fecha; a trava persiste | **Manter (validado), reescrever** por evento em vez de conferir 4 vezes por segundo |
+| Adiamentos | MC-18, 19 | A bala só sai do carregador no ciclo; a pane aparece no ciclo | Pane: **manter**. Alimentação: move bala com `StackSlot.PopTo` direto, fora da operação de inventário da rede (`:221`); a auditoria AUD-01-01 ligou esse tipo de movimento a um travamento no FIKA. Decisão D-10 |
+| Escopetas de bomba | MC-14, 15 | Faz `Weapon.BoltAction` responder "sim" para uma lista de escopetas | **Descartar o patch global** (vale para toda arma de todo jogador e muda a operação de tiro de bots e observados pela config local); manter a lista como dado |
+| Correções do jogo | MC-26, 27, 29 | Corrigem defeitos do jogo base ao esvaziar e checar a câmara | **Manter só no jogador local e dentro do interruptor**, depois de confirmar que o defeito ainda existe |
+| Rede | MC-13, MC-30 | Bloqueio de pacote que o FIKA não usa; pacote da bala com envio a todos | **Descartar e redesenhar** |
+
+Fora do interruptor geral hoje (o F12 promete o contrário, `SAM/Plugin.cs:322`): MC-05, 06, 09, 10, 26, 27, 29.
+
+### 4.7 Checagens (CC, MD)
+
+| ID | O que faz | Onde | Veredito |
+|---|---|---|---|
+| CC-01 | Ao checar a câmara, mostra "Full" e o nome da bala, ou "Empty", no mesmo painel do carregador | `SAM/Patches/ChamberCheckAmmoPatch.cs:25-81` | **Manter** (validado em 01/08/2026); trocar o `Traverse` |
+| MD-01 | Atrasa o painel de munição em N segundos (padrão 1,0) | `SAM/Patches/MagCheckDelayPatch.cs:22-145` (prefix de `EftBattleUIScreen.ShowAmmoDetails`) | **Manter a ideia.** Tempo fixo, sem ligação com a animação; atrasa também chamadas de outros mods; 4 de 5 testes pendentes (item 023). Decisão D-11 |
+
+### 4.8 O que vai para o TRL-Mobility (registro para a outra sessão)
+
+Oxigênio ao prender a respiração (MOV-12), limite de velocidade por postura e suspensão ao deitar (ST-01), velocidade
+de agachar e inclinar (PL-07), rastejo rápido (NET-10), stamina de braço (decisão D-7: o Mobility calcula, lendo
+postura, mira e apoio do Handling). O Handling precisa do Mobility só para saber se o jogador corre (o correr
+agachado liga a mesma marca de corrida, o que já travou as teclas de postura uma vez: `SAM/StanceManager.cs:177-190`).
+
+## 5. Proposta de arquitetura
+
+### 5.1 Princípios
+
+1. **Só na raid.** O `Awake` só registra a config e dois patches de ciclo (início e fim da raid). No início da raid
+   ligam os patches das partes ativas no F12, no padrão do `SyncPatches` do BodyCamera (`BC/Plugin.cs:563-620`,
+   cada patch liga e falha sozinho). No fim desligam e o estado da raid é descartado inteiro. Nada de `Update` no
+   menu.
+2. **Um dono da postura.** Uma classe guarda a postura; todo o resto pede a troca com um motivo (tecla, tiro,
+   recarga, deitar, apoiar, escada, rede) e o dono decide pela prioridade do motivo. Quem precisa saber assina o
+   evento de troca. O TRL-Mobility lê pelo mesmo ponto público, sem depender do Handling estar instalado.
+3. **Reagir a eventos.** Teclas continuam sendo lidas por quadro (a Unity não avisa tecla), mas só a tecla: mira,
+   troca de mãos, deitar, escada e corrida viram eventos ou patches nos métodos do jogo que mudam esses estados.
+   Os ganchos exatos ficam para a spec técnica de cada item.
+4. **Pose em camadas, escrita relativa.** Camadas: postura, mira, reação. O resultado é aplicado como diferença
+   sobre a pose que o jogo deixou, no postfix de `ApplyComplexRotation`, sem reflexão por quadro (referências
+   resolvidas uma vez por arma). Guarda a própria diferença, como o BodyCamera faz.
+5. **Orçamento medido.** Proposta: pose ≤ 0,05 ms por quadro e entrada ≤ 0,01 ms, zero alocação por quadro, medido
+   com cronômetro embutido (ligável no F12). Referência: o item 024 mediu 0,50 ms só no `StanceManager.Update`.
+6. **FIKA.** O observado avalia as mesmas curvas a partir do estado recebido (postura, mira, instante da troca), e
+   quem entra na raid no meio recebe o estado atual (corrige o item 024 do backlog antigo).
+
+### 5.2 Motor de movimento
+
+- **Pose-alvo por postura:** seis canais com nomes por extenso (lado, cima/baixo, frente/trás, cano sobe/desce,
+  cano aponta, tomba), nos eixos da câmera, para não repetir o MP-01-02.
+- **Transição por curva por canal:** cada canal tem curva, duração e atraso próprios por tipo de transição
+  (Stance 0→1, 1→mira, mira→1…). Ao trocar de alvo no meio do caminho, a partida é a pose visível naquele
+  instante, sem velocidade acumulada (a causa do passar da mira no item 017).
+- **Ponto de giro:** escolhível por transição: coronha (`RotationCenter` da arma, o mesmo que o jogo usa no giro
+  da mão, `ProceduralWeaponAnimation.cs:1754`), mão direita (`PlayerBones.RightPalm`) ou cano
+  (`PlayerBones.Fireport`). 🔶 Que o `RotationCenter` fica na coronha é inferência pelo nome e pelo uso; conferir
+  no jogo desenhando o ponto.
+- **Tranco:** no fim da subida da mira, a camada de reação recebe um impulso para trás e um leve giro do cano,
+  com força proporcional ao peso da arma (calculado uma vez na troca de arma, como sugere a ideia 027). A camada
+  de reação usa a mola analítica (fórmula fechada, estável em qualquer FPS).
+- **Editor de curvas no jogo:** janela aberta por tecla, só na raid; lista transições e canais, arrasta pontos,
+  muda duração e atraso, botão de repetir a transição no próprio personagem, grava em arquivo JSON na pasta de
+  config. Fechada, não custa nada. As curvas usam o `AnimationCurve` da Unity para avaliar.
+
+### 5.3 Harmonia com o BodyCamera
+
+1. **Ordem:** o postfix do Handling precisa rodar antes do `BodyCamWeaponKickPatch`. O BodyCamera liga o dele no
+   meio da raid e pode religar ao mudar config (`BC/Plugin.cs:471-493`), então a ordem por registro não é garantida.
+   Proposta: prioridade explícita no postfix. ❓ Conferir na spec técnica se o `ModulePatch` do SPT respeita
+   `HarmonyPriority`/`HarmonyBefore`.
+2. **Escrita relativa:** mesmo se a ordem inverter, o Handling não apaga o BodyCamera (só os pontos de giro dele
+   passariam a ver a pose antes da postura).
+3. **Parede:** o BodyCamera retira a parte dele durante `WeaponOverlapping`. Proposta: o Handling **mantém** a
+   postura durante essa conferência (a arma está mesmo naquela posição), que é o comportamento de hoje. Decisão D-4.
+4. **Sem duplicar:** inércia de giro de câmera e balanço ao andar ficam com o BodyCamera.
+
+### 5.4 Convivência com o StancesAndMobility durante a troca
+
+O StancesAndMobility liga todos os patches no `Awake`, sem condição (`SAM/Plugin.cs:1551-1655`), e o postfix de pose
+dele reescreve a pose a cada quadro mesmo na Stance 0. Como ele é registrado antes, roda antes do Handling e não o
+apaga (🔶 ordem de registro do Harmony). Mas o kick dele age ao mirar em qualquer postura (`:295-310`). Para
+desligar a parte de arma dele **sem mexer no código**: Stances 1 a 3 desligadas no ciclo, teclas de postura vazias,
+kick 0, waypoint desligado, compressão de mira 0%. A lista exata entra no item H-001. Se não bastar, a alternativa é
+um interruptor no StancesAndMobility (exige sua autorização, porque a sessão do Mobility também depende dele).
+
+## 6. Itens de backlog propostos
+
+Ordem: base → postura e movimento → resto → Manual Chambering por último (decisão de 14/12/2026). Cada item passa
+pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, review, código, code review).
+
+| Item | Título | Cobre | Depende de |
+|---|---|---|---|
+| H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
+| H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público para o Mobility | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
+| H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002 |
+| H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003 |
+| H-005 | Editor de curvas no jogo, com pré-visualização e gravação em arquivo | §5.2 | H-004 |
+| H-006 | Camada de reação: tranco da coronha pelo peso e kick de troca de postura | MOV-03; ideia 027 (só o cálculo do peso) | H-003 |
+| H-007 | Sincronização FIKA da postura: registro por evento, sequência, estado pendente por jogador, reenvio para quem entra no meio, observado avalia as curvas | NET-01 a 08 | H-004 |
+| H-008 | Tiro a partir de postura e postura de ação (depois de a ação ser aceita) | SNAP-01 a 04, ACT-01 a 08 | H-002 |
+| H-009 | Corrida tática por postura | MOV-09 | H-002 |
+| H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
+| H-011 | Checar câmara (painel) e atraso do painel de munição | CC-01, MD-01 | H-001 |
+| H-012 | Manual Chambering, estudo FIKA: como a bala colocada à mão é replicada; regra para peers com config diferente; o que observadores e headless veem | MC-18, 30, 31, 35; NET-09 | H-001 |
+| H-013 | Camada de animador (estados resolvidos uma vez por arma, sem reflexão nem alocação por quadro) | MC-16, 20, 23 (infra) | H-001 |
+| H-014 | Câmara vazia continua vazia ao sacar e no início da raid | MC-01, 02, 33 | H-012, H-013 |
+| H-015 | Câmara vazia continua vazia na recarga e no encaixe pelo inventário, sem remendos | MC-03 a 10 | H-014 |
+| H-016 | Shift+T: colocar bala e Dry Rack, com limpeza ao trocar de mãos (corrige o 026) | MC-21, 22, 25, 34 | H-013, H-015 |
+| H-017 | Ciclo manual do ferrolho | MC-11, 12, 16, 17, 28 | H-012, H-013 |
+| H-018 | Ciclo manual da bomba sem o patch global de `BoltAction` | MC-14, 15 | H-017 |
+| H-019 | Engatilhar manual do revólver | MC-20 | H-017 |
+| H-020 | Ferrolho aberto persistente e mantido na recarga, por evento | MC-23, 24 | H-015, H-016 |
+| H-021 | Pane adiada | MC-19 | H-017 |
+| H-022 | Alimentação adiada, só se o H-012 provar o FIKA | MC-18 | H-012, H-017 |
+| H-023 | Correções de defeitos do jogo, só jogador local e dentro do interruptor | MC-26, 27, 29 | H-001 |
+| H-024 | Pane forçada só em build de desenvolvimento | DB-01, PL-14 | H-001 |
+
+Descartados sem item: MOV-11, NET-05, PL-10, MC-09, MC-10, MC-13.
+
+## 7. Decisões pendentes
+
+As quatro primeiras bloqueiam o início do código (H-001 a H-004).
+
+| # | Decisão | Opções | Recomendação |
+|---|---|---|---|
+| D-1 | **Licença.** O StancesAndMobility é fork do `stancesAndCameraPositionSPT4.0.11`, de shengzhanzhe, licença CC BY-NC 4.0 (`mods/TRL-StancesAndMobility/mod.json`; permissão em `publish/PERMISSION.md`). O `StanceManager`, o `Plugin` e o `PlayerSpringPatch` nascem do original (`original/` tem 626 e 807 linhas deles); o patch de pose (`ApplyComplexRotationPatch`) e o Manual Chambering não existem no original | (a) código próprio nas partes herdadas, crédito no README pela ideia; (b) copiar trechos herdados mantendo CC BY-NC e o crédito | **(a)**: a reescrita já troca quase tudo; deixa o Handling livre da licença |
+| D-2 | **Curvas × item 016.** Em 17/07/2026 você testou o Fontaine-StanceOverhaul (transição por curvas) e não achou melhor. O design novo também usa curvas | (a) seguir com curvas; diferenças: tempo por canal, giro na coronha, tranco e curvas desenhadas por você no editor; (b) mola por canal (frequência por canal) | **(a)**, com portão de validação: comparar lado a lado com a régua de transição (MOV-06) antes de desligar a postura do StancesAndMobility |
+| D-3 | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)**; (b) só se (a) não bastar, com sua autorização |
+| D-12 | **Orçamento de custo** | pose ≤ 0,05 ms por quadro, entrada ≤ 0,01 ms, zero alocação por quadro | Aprovar os números ou trocar |
+| D-4 | Postura durante a conferência de parede (`WeaponOverlapping`) | manter (como hoje) ou retirar (como o BodyCamera faz com a dele) | Manter |
+| D-5 | Pose do jogador remoto | (a) a de quem envia (pacote leva a pose-alvo e a duração); (b) a de quem olha (hoje) | **(a)**: cada um vê o outro como o outro calibrou |
+| D-6 | Quem entra no meio da raid | (a) o host guarda o último estado de cada um e reenvia quando um jogador aparece; (b) reenvio periódico de baixa frequência | **(a)**, mais o estado pendente no receptor |
+| D-7 | Dono da stamina de braço | Mobility calcula, lendo postura, mira e apoio do Handling; ou Handling calcula | Mobility (combinar com a outra sessão) |
+| D-8 | `Passive Stamina Save` | Mobility ou Handling | Mobility, lendo o apoio do Handling |
+| D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
+| D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
+| D-11 | Atraso do painel de munição | tempo fixo (hoje) ou evento da animação de checagem | Evento, se existir um confiável; investigar no H-011 |
+| D-13 | Fonte do Manual Chambering | v2.29.0 validada (tag `stances-v2.29.0-holdopen`) ou `modded/` 2.29.1 (difere só no interruptor) | Ler a 2.29.1, tratar a 2.29.0 como a referência de comportamento |
+
+## Histórico de Alterações
+
+| Data | Autor | Alteração |
+|---|---|---|
+| 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
