@@ -323,6 +323,9 @@ público continua útil para o CustomClasses (perks na stamina de braço) e para
      e o host tenta ler todo pacote, inclusive os que só repassa (`Fika.Core/Networking/FikaServer.cs:929-941`).
      Então o pacote só pode ir para quem tem o mod: o H-007 precisa de um jeito de saber quem tem (como descobrir sem
      mandar um pacote que o outro não lê é ❓ a pesquisar no FIKA).
+     Alternativa considerada (ideia da sessão do Mobility para o rastejo rápido): dispensar o pacote e deduzir do
+     estado que o jogo já sincroniza. Não serve para a postura: a pose da arma não faz parte do estado sincronizado
+     pelo FIKA, então não há de onde deduzir. 🔶 Vale reavaliar no H-007 para a mira (que o jogo sincroniza).
 
 ### 5.2 Motor de movimento
 
