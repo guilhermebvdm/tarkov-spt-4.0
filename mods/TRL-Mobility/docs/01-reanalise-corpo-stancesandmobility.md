@@ -22,8 +22,6 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 
 ## 2. Termos criados nesta reanálise
 
-**Fonte de postura**: de onde o Mobility lê a postura ativa (TRL-WeaponHandling, StancesAndMobility ou nenhuma).
-**Contrato de postura**: a interface pública que o WeaponHandling expõe e o Mobility lê (§6).
 **Patch de raid**: patch Harmony ligado ao entrar na raid e desligado ao sair, como o `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:563`).
 **Filtro por referência**: comparar o objeto recebido pelo patch com o `MovementContext`/`Physical` do jogador local guardado no início da raid, em vez de buscar o jogador por reflection a cada chamada.
 **Canal nativo de consumo**: `PlayerPhysicalClass.GClass773` + `AddConsumption`, o mecanismo do próprio jogo para gastar stamina, já usado pela sobretaxa do correr agachado.
@@ -33,12 +31,12 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 | ID | Pergunta | Situação |
 |---|---|---|
 | D1 | A stamina de braço (15 cenários: postura, mira, apoio, prender a respiração) fica no Mobility ou no WeaponHandling? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). Sai do Mobility o C1 inteiro, inclusive os cenários de prender a respiração. |
-| D2 | Como o Mobility lê a postura do WeaponHandling (§6): reflection uma vez por raid, ou referência direta de compilação com guarda? | 🟡 Pendente. |
+| D2 | Como o Mobility lê a postura do WeaponHandling (§6)? | ➖ **Não se aplica mais ao Mobility**: com D1 e D7, o Mobility não lê nada do WeaponHandling. Continua valendo para o CustomClasses ler o gancho de stamina de braço do WeaponHandling; decisão daquela sessão. |
 | D3 | O gancho `ExternalHandsDrainMult` que o CustomClasses usa (perks Steady Arms/Tireless Arms). | ➡️ Vai com a stamina de braço para o WeaponHandling. O Guilherme não quer reflection; o mecanismo segue a resposta da D2. |
 | D4 | Rastejar rápido entra na primeira versão? | ✅ **Sim, com o pacote FIKA** (Guilherme, 2026-12-14). |
 | D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Item 002 de §8. |
-| D6 | Orçamento de custo por quadro do Mobility inteiro. | 🟡 Pendente. Proposta: **0,05 ms/quadro** em raid, medido; zero fora da raid. O item 024 do StancesAndMobility mediu 0,50 ms só no `StanceManager.Update`. |
-| D7 | O limite de velocidade por postura (C2) fica no Mobility? | 🟡 Pendente. Proposta: **sim**, é velocidade do corpo; o Mobility só lê a postura. |
+| D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | 🟡 Pendente. Proposta: **0,05 ms por quadro** em raid, medido pelo cronômetro da tela de depuração; zero fora da raid. O item 024 do StancesAndMobility mediu 0,50 ms só no `StanceManager.Update`. |
+| D7 | O limite de velocidade por postura (C2) fica em qual mod? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). |
 
 ## 4. Inventário das partes de corpo
 
@@ -47,7 +45,7 @@ Veredito: ✅ manter como está · 🔧 manter com correção · ♻️ refazer 
 | # | Parte | Onde está hoje | O que faz | Problemas encontrados | Veredito |
 |---|---|---|---|---|---|
 | C1 | Stamina de braço por cenário | `StaminaController.cs` (187 linhas), `Patches/StanceStaminaRecoveryPatch.cs`, `Plugin.BindStaminaManagement` (`Plugin.cs:1906`) | A cada quadro escolhe 1 de 15 cenários e escreve `HandsStamina.Current` com `AimDrainRate × (multiplicador − 1)`; bloqueia `GClass774.Process`/`Consume` só para a stamina de braço do jogador local; reenvia os eventos da barra e do tremor por reflection (`action_1`, `action_3`) | Roda todo quadro inclusive parado; reflection em campos ofuscados; ignora buffs e skills de braço (aceito no item 012, PA-01-03); sem chave de desligar; contrato externo com o CustomClasses | ➡️ **WeaponHandling** (D1). Sugestão repassada: testar o canal nativo de consumo antes de portar a escrita direta |
-| C2 | Limite de velocidade por postura | `StanceManager.ApplyStaminaStance` e `EvaluateProneSuspensionTick` (`StanceManager.cs:1283-1426`), causa própria 9001 (`Plugin.cs:39`) | `AddStateSpeedLimit(% × MaxSpeed)` por postura; suspende em prone; reconfere a cada quadro porque `MaxSpeed` muda com a skill Strength | Conferência a cada quadro; depende da postura do mod de arma | ♻️ Por evento: troca de postura (contrato), entrada/saída do prone e mudança da skill Strength (`SkillManager.Strength.SkillLevelChanged`, que o próprio `MovementContext` assina, `MovementContext.cs:1927`) |
+| C2 | Limite de velocidade por postura | `StanceManager.ApplyStaminaStance` e `EvaluateProneSuspensionTick` (`StanceManager.cs:1283-1426`), causa própria 9001 (`Plugin.cs:39`) | `AddStateSpeedLimit(% × MaxSpeed)` por postura; suspende em prone; reconfere a cada quadro porque `MaxSpeed` muda com a skill Strength | Conferência a cada quadro; depende da postura do mod de arma | ➡️ **WeaponHandling** (D7). Sugestão repassada: por evento (troca de postura, entrada/saída do prone, `SkillManager.Strength.SkillLevelChanged`, que o próprio `MovementContext` assina, `MovementContext.cs:1927`) |
 | C3 | Multiplicadores globais de andar e correr | `Patches/MovementContextSpeedPatch.cs` | Postfix nos getters `MaxSpeed` (×0,9) e `SprintSpeed` (×0,8) | Filtro nenhum (D5 mantém para todos); o getter `MaxSpeed` tem **três** postfixes (este, correr agachado, rastejar rápido); o de `SprintSpeed` provavelmente não age (achado 5) | 🔧 Um único postfix em `MaxSpeed`; correr refeito num ponto que o jogo realmente usa (a definir na spec técnica, depois da medição do item 002) |
 | C4 | Bloqueio de troca de velocidade com Ctrl+roda | `PlayerChangeSpeedPatch` (mesmo arquivo) | Impede a roda do mouse de mudar a velocidade quando o modificador de troca de postura está pressionado | É regra da tecla de postura | ❌ no Mobility → vai para o **WeaponHandling** (dono das teclas) |
 | C5 | Inércia | `Patches/PhysicalInertiaPatch.cs` | Multiplica `Inertia` e `WalkSpeedLimit` | Não roda no jogador local (achado 1); saturaria (achado 2); também muda `WeaponFlipSpeed` (`MovementContext.cs:1937`) | ♻️ ⚠️ Ver §5.3 |
@@ -68,7 +66,7 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 
 1. **Patches de raid.** Só dois patches ficam sempre ligados: início (`GameWorld.OnGameStarted`) e fim (`GameWorld.OnDestroy`) da raid. Todos os outros ligam no início e desligam no fim, e cada recurso desligado no F12 desliga o próprio patch (modelo `SyncPatches` + `SetPatchActive` do BodyCamera).
 2. **Nada por quadro sem motivo.** Sem `Plugin.Update`. O que precisa rodar por quadro (C1 se o canal nativo falhar) vive num componente criado no início da raid e destruído no fim.
-3. **Reagir a eventos.** Troca de postura (contrato), entrada e saída do prone, `HoldBreath`, mudança de peso (`Physical.WeightRelatedValuesUpdated`), mudança da skill Strength.
+3. **Reagir a eventos.** Entrada e saída do prone, `HoldBreath`, mudança de peso (`Physical.WeightRelatedValuesUpdated`), mudança da skill Strength.
 4. **Filtro por referência** em todo patch de método chamado para todos os jogadores. Nenhum `Traverse`/reflection no caminho quente.
 5. **Orçamento medido** (D6): cronômetro de depuração em cada patch quente, ligado por chave, com média e pico na tela de depuração.
 6. **Independente do WeaponHandling e em harmonia com o BodyCamera**: o Mobility não muda nada que o BodyCamera muda (câmera, movimento da arma, `WeaponFlipSpeed`).
@@ -108,54 +106,21 @@ Ajuste sem saturar: `ajustada = Lerp(nativa, 1, força)`, com força de 0 a 1 no
 
 ⚠️ Riscos a provar numa prova de conceito antes da spec técnica: (a) o getter `MovementContext.Inertia` é uma linha só e o compilador do Mono pode embuti-lo em quem chama, caso em que o patch não pega; (b) a curva `MovementAccelerationRange` é **global** e o jogo a regrava a cada `OnWeightUpdated` de qualquer jogador; (c) no FIKA com "Use Inertia" desligado, o jogador usa `NoInertiaMovementContext` (`references/fika-plugin/Fika.Core/Main/Players/FikaPlayer.cs:739-746`) e a inércia do Mobility deve se desligar.
 
-## 6. Contrato de postura com o TRL-WeaponHandling (proposta)
+## 6. Relação com o TRL-WeaponHandling
 
-O Mobility funciona sem o WeaponHandling. Quando ele existe, o Mobility lê a postura ativa, só para o limite de velocidade por postura (C2, se a D7 confirmar). Com a stamina de braço no WeaponHandling (D1), o Mobility não precisa mais do apoio passivo; o campo fica no contrato só se outro consumidor pedir.
+Com D1 e D7, **o Mobility não lê nada do WeaponHandling**: postura, stamina de braço e limite de velocidade por postura ficam todos lá. O Mobility funciona igual com ou sem ele, e não há contrato entre os dois.
 
-**Mecanismo (D2, pendente):**
-- **Referência direta com guarda** (sem reflection): o Mobility compila referenciando a DLL do WeaponHandling; todo acesso fica numa classe separada que só é tocada depois de conferir que o plugin está carregado. Erro de nome aparece na compilação, não em jogo. Custo: o build do Mobility precisa da DLL do WeaponHandling.
-- **Reflection uma vez por raid**: o custo de reflection acontece só na ligação (microssegundos, uma vez); depois disso é assinatura de evento comum, sem reflection por quadro. Erro de nome só aparece em jogo.
-
-**Lado do WeaponHandling** — classe estática pública, nome estável, sem dependência do Mobility:
-
-| Membro | Tipo | Significado |
-|---|---|---|
-| `ApiVersion` | `const int` | Versão do contrato; o Mobility recusa versão maior que a que conhece |
-| `Posture` | `int` | 0 = neutra (Stance 0), 1 a 3 = posturas do mod |
-| `IsPassiveBracing` | `bool` | Arma apoiada passivamente |
-| `PostureChanged` | `event Action<int>` | Disparado na thread principal a cada troca e uma vez no início da raid |
-| `PassiveBracingChanged` | `event Action<bool>` | Idem para o apoio passivo |
-
-**Lado do Mobility:** no início da raid confere se o plugin do WeaponHandling está carregado (`Chainloader.PluginInfos`), liga-se à classe (pelo mecanismo da D2), assina os eventos e lê os valores iniciais; no fim da raid cancela as assinaturas. Nada por quadro.
-
-**Ordem das fontes de postura** (permite a troca por partes):
-1. TRL-WeaponHandling, se carregado;
-2. senão, TRL-StancesAndMobility, lendo `CameraRotationMod.StanceManager.CurrentStance` e `PassiveMountState.IsBracing` (sem evento: leitura no ponto de uso, que é barata);
-3. senão, postura 0 e sem apoio.
-
-**Divisão de dono:** o limite de velocidade por postura e a configuração dele no F12 ficam no Mobility (D7); o WeaponHandling não aplica limite de velocidade. A stamina de braço por postura fica no WeaponHandling (D1).
-
-```mermaid
-sequenceDiagram
-    participant Jogo as EFT (GameWorld)
-    participant Mob as TRL-Mobility
-    participant WH as TRL-WeaponHandling
-    Jogo->>Mob: OnGameStarted
-    Mob->>WH: lê ApiVersion e Posture
-    Mob->>WH: assina PostureChanged
-    Note over WH: jogador troca de postura
-    WH-->>Mob: PostureChanged(2)
-    Mob->>Jogo: troca o limite de velocidade (causa própria)
-    Jogo->>Mob: OnDestroy
-    Mob->>WH: cancela as assinaturas
-```
+Pontos de convivência a respeitar:
+- **Limites de velocidade se combinam sozinhos.** O jogo guarda os limites num dicionário por causa e aplica o menor (`MovementContext.SpeedLimits`). O limite por postura do WeaponHandling é calculado sobre `MaxSpeed`, que já inclui o multiplicador de andar do Mobility; os dois efeitos se somam sem um saber do outro.
+- **Prender a respiração tem dois donos.** O dreno de braço é do WeaponHandling; oxigênio, áudio e barra são do Mobility. Os dois reagem ao mesmo `PlayerPhysicalClass.HoldBreath` do jogo, sem conversar.
+- **Bloqueio da roda do mouse com o modificador de postura** (`PlayerChangeSpeedPatch`) é do WeaponHandling.
 
 ## 7. Troca por partes (StancesAndMobility instalado junto)
 
 | Parte | Como desligar no StancesAndMobility | Precisa alterar o StancesAndMobility? |
 |---|---|---|
 | C1 stamina de braço (WeaponHandling) | não existe chave; multiplicadores em 1,0 congelam a stamina | **sim**: chave nova que desliga o `StaminaController` e os dois patches de bloqueio |
-| C2 limite por postura | `Stance N Modifies Movement Speed` = false nas 4 posturas | não |
+| C2 limite por postura (WeaponHandling) | `Stance N Modifies Movement Speed` = false nas 4 posturas | não |
 | C3 andar/correr | multiplicadores em 1,0 | não |
 | C5 inércia | já não age no jogador local; deixar 1,0 | não |
 | C6/C7 correr agachado, rastejar rápido | `Enable Crouch Run` / `Enable Prone Run` = false | não (os postfixes continuam rodando, com custo) |
@@ -169,14 +134,13 @@ sequenceDiagram
 |---|---|---|---|
 | 001 | Esqueleto | Identidade TRL (skill `trl-mod-publishing`), ciclo de raid, patches de raid, filtro por referência, tela de depuração única com cronômetro | — |
 | 002 | Medir velocidade de bots e jogador | Tela de depuração mostra velocidade real (m/s) e `MaxSpeed`/`SprintSpeed` do jogador e do bot mais próximo; medir solo e FIKA, com e sem o StancesAndMobility, e conferir a lista de mods do headless. Responde à D5 antes de portar o C3 | 001 |
-| 003 | Fonte de postura | Contrato §6 do lado do Mobility, com as três fontes | 001; D2 e contrato acertados com o WeaponHandling |
-| 004 | Velocidade | C2 por evento + C3 refeito pelo resultado do 002 | 002, 003 |
-| 005 | Correr agachado | C6 | 004 |
-| 006 | Rastejar rápido | C7 + pacote FIKA próprio | 004, 005 |
-| 007 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
-| 008 | Prender a respiração | C10, C11, C12 (conferir com o `BodyCamBreath`) | 001 |
-| 009 | Mão ocupada em prone | C8 | 001 |
-| 010 | Agachar e inclinar | C9 | 001 |
+| 003 | Velocidade | C3 (multiplicadores de andar e correr) refeito pelo resultado do 002 | 002 |
+| 004 | Correr agachado | C6 | 003 |
+| 005 | Rastejar rápido | C7 + pacote FIKA próprio | 003, 004 |
+| 006 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
+| 007 | Prender a respiração | C10, C11, C12 (conferir com o `BodyCamBreath`) | 001 |
+| 008 | Mão ocupada em prone | C8 | 001 |
+| 009 | Agachar e inclinar | C9 | 001 |
 
 Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog e só com sua autorização.
 
@@ -185,4 +149,5 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
