@@ -37,8 +37,8 @@ namespace TRLImmersiveCombatMedicine.Trauma
             _enabled = c.Bind(Section, "Effort Enabled", true, "Liga o esforço, o agravante e a sub-concussão. Desligado = só a concussão do 033.");
             _sens = F(c, "Effort Sensitivity", 1f, 0f, 2f, "Quão rápido o esforço enche a barra. 0 = a barra nunca sobe.");
             _burstWin = F(c, "Turn Burst Window Seconds", 0.15f, 0.05f, 0.5f, "Janela curta em que os graus girados são somados para detectar um giro MUITO rápido.");
-            _burstThr = F(c, "Turn Burst Threshold Degrees", 30f, 10f, 120f, "Graus girados dentro da janela a partir dos quais o giro conta como esforço (abaixo disso, tranquilo).");
-            _perDeg = F(c, "Effort Per Degree", 0.0022f, 0f, 0.01f, "Quanto cada grau girado em rajada soma na barra (90° rápido ≈ 0,13; 180° ≈ 0,33).");
+            _burstThr = F(c, "Turn Burst Threshold Degrees", 60f, 10f, 120f, "Graus girados dentro da janela a partir dos quais o giro conta como esforço (abaixo disso, tranquilo).");
+            _perDeg = F(c, "Effort Per Degree", 0.003f, 0f, 0.01f, "Quanto cada grau girado em rajada soma na barra (estalo de 90° ≈ 0,09; de 180° ≈ 0,36).");
             _sprint = c.Bind(Section, "Sprint Counts As Effort", true, "Correr conta como esforço.");
             _jump = c.Bind(Section, "Jump Counts As Effort", true, "O pouso de pulo ou queda conta como esforço (proporcional à altura da queda).");
             _holdFull = c.Bind(Section, "Hold Concussion While Bar Full", true,

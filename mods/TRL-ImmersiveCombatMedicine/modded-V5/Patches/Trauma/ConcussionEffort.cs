@@ -49,6 +49,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
             SyncGroundedHook(me);
             ConcussionAccumulation.Tick(now); // timer de recuperação próprio (independe de a sub-concussão existir)
             PollTestKeys(now);
+            ConcussionMeds.TickAdrenaline(now);
 
             // desmaiado OU caído (FIKA): o desmaio avisa direto (TraumaFaint.Start → Meter.OnFaintStarted → OnFaintStarted); aqui só a borda do caído e o despertar
             bool down = !PlayerGate.IsActive(me);
@@ -57,7 +58,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
             _wasDown = down;
 
             // episódio = há fontes vivas; o pico vem das fontes ANTES de máscara/atenuação
-            bool live = ConcussionShockMeter.LiveSourceCount > 0;
+            bool live = ConcussionShockMeter.EpisodeSourceCount > 0;
             if (live && !_episode)
             {
                 _episode = true;
@@ -92,33 +93,42 @@ namespace TRLImmersiveCombatMedicine.Trauma
             if (_hasRot) _rotAccum += Mathf.Abs(Mathf.DeltaAngle(_prevRot.x, rotNow.x)) + Mathf.Abs(rotNow.y - _prevRot.y);
             _prevRot = rotNow; _hasRot = true;
 
-            bool protectedByMed = ConcussionTriggerCfg.Enabled && ConcussionEffortCfg.MedsProtect && ConcussionMeds.IsProtected(now) && !_episode;
-            UpdateBar(now, dt, me, protectedByMed);
-            BarFull = ConcussionEffortCfg.HoldWhileFull && _episode && _bar >= 0.95f; // mesmo limiar de "cheia" do desmaio por esforço
+            bool adrenaline = ConcussionMeds.AdrenalineActive(now); // v1.25.0: o esforço vira dívida; nada de aviso, desmaio, recaída ou pulso
+            if (adrenaline) ConcussionMeds.NoteConcussion();
+            UpdateBar(now, dt, me, adrenaline);
+            BarFull = !adrenaline && ConcussionEffortCfg.HoldWhileFull && _episode && _bar >= 0.95f; // mesmo limiar de "cheia" do desmaio por esforço
             UpdateAggravation(dt);
-            UpdateVertigo(now, dt, protectedByMed);
+            if (adrenaline) { Extra = WarnLevel = 0f; _extraSmooth = 0f; }
+            UpdateVertigo(now, dt, adrenaline);
             ConcussionShockMeter.Extra = Extra;
             TryFaint(now, me, ConcussionShockMeter.BaseLevel);
-            if (_phase == Phase.Sub) TickSub(now, me, protectedByMed);
+            if (_phase == Phase.Sub) TickSub(now, me, adrenaline);
             else { PulseLevel = 0f; NextPulseAt = PulseEndAt = -1f; }
-            LogSecond(now, me, protectedByMed);
+            LogSecond(now, me, adrenaline);
         }
 
-        private static void UpdateBar(float now, float dt, Player me, bool protectedByMed)
+        private static void UpdateBar(float now, float dt, Player me, bool adrenaline)
         {
+            float barBefore = _bar;
             // 1.24.7 — giro em RAJADA: soma os graus girados numa janela curta; só passa do limiar um giro MUITO rápido (>= ~200°/s sustentado, ou um giro brusco)
             AddTurn(now, _burstFrameDeg);
             float winSum = WindowSum(now, ConcussionEffortCfg.BurstWindow);
             bool burst = winSum >= ConcussionEffortCfg.BurstThreshold;
-            if (burst && !protectedByMed)
+            if (burst)
             {
-                _bar += _burstFrameDeg * ConcussionEffortCfg.EffortPerDegree * ConcussionEffortCfg.Sensitivity * ConcussionAccumulation.EffortMultiplier();
+                float add = _burstFrameDeg * ConcussionEffortCfg.EffortPerDegree * ConcussionEffortCfg.Sensitivity * ConcussionAccumulation.EffortMultiplier();
+                _bar += add;
                 if (_burstFrameDeg > 0f) _kick = true;
+                _burstPeak = Mathf.Max(_burstPeak, winSum); _burstCounted += _burstFrameDeg; _burstAdded += add;
+            }
+            else if (!burst && _burstCounted > 0f) // fim de um giro rápido: UMA linha de calibração
+            {
+                TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo($"[Esforco] giro rapido pico-janela={_burstPeak:0}° contado={_burstCounted:0}° esforco=+{_burstAdded:0.00} barra={Mathf.Clamp01(_bar):0.00}");
+                _burstPeak = _burstCounted = _burstAdded = 0f;
             }
             _burstFrameDeg = 0f;
 
             float rise = 0f;
-            if (!protectedByMed)
             {
                 float wMul = 1f + (ConcussionEffortCfg.WeightEffortMax - 1f) * Mathf.Clamp01(me.Physical != null ? me.Physical.Overweight : 0f); // ref: BasePhysicalClass.cs:324
                 if (ConcussionEffortCfg.SprintCounts && me.IsSprintEnabled) rise += 1f / Mathf.Max(0.1f, ConcussionEffortCfg.SecondsFillSprinting); // ref: Player.cs:24651
@@ -135,18 +145,26 @@ namespace TRLImmersiveCombatMedicine.Trauma
                            (me.Velocity.sqrMagnitude < 0.09f || me.Pose == EPlayerPose.Duck || me.IsInPronePose); // ref: Player.cs:24613,24575,24609
             _lastRise = rise;
             if (rise > 0f) _bar += rise * dt;
-            else if (resting || protectedByMed) _bar -= dt / Mathf.Max(0.1f, ConcussionEffortCfg.RestSeconds);
+            else if (resting) _bar -= dt / Mathf.Max(0.1f, ConcussionEffortCfg.RestSeconds);
+            float gained = (_bar - barBefore) * (_bar > barBefore ? ConcussionMeds.EffortBoost(now) : 1f);
+            if (adrenaline)
+            {
+                ConcussionMeds.AddDebt(gained);
+                _bar = barBefore - dt / Mathf.Max(0.1f, ConcussionEffortCfg.RestSeconds);
+                _kick = false; _lastRise = 0f;
+            }
+            else if (gained > 0f) _bar = barBefore + gained;
             _bar = Mathf.Clamp01(_bar);
             // ref: CR-01-06 — com flashbang viva a barra não conta "cheia": quando ela acaba o cronômetro recomeça do zero (sem desmaio logo depois)
             bool flashLive = ConcussionShockMeter.HasKind(EShockKind.Flash);
-            _fullSince = (_bar >= 0.95f && !protectedByMed && !flashLive) ? (_fullSince < 0f ? now : _fullSince) : -1f;
+            _fullSince = (_bar >= 0.95f && !adrenaline && !flashLive) ? (_fullSince < 0f ? now : _fullSince) : -1f;
         }
 
         // janela deslizante de graus girados (buffer fixo, sem alocação)
         private const int WinCap = 64;
         private static readonly float[] _winT = new float[WinCap], _winD = new float[WinCap];
         private static int _winHead, _winCount;
-        private static float _burstFrameDeg;
+        private static float _burstFrameDeg, _burstPeak, _burstCounted, _burstAdded;
         private static void AddTurn(float now, float deg)
         {
             if (deg <= 0f) return;
@@ -299,7 +317,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
         /// <summary>Chamado por ConcussionShockMeter.OnFaintStarted ANTES de limpar as fontes (ele precisa ver LiveSourceCount > 0).</summary>
         internal static void OnFaintStarted()
         {
-            _clearedByFaint = _episode || ConcussionShockMeter.LiveSourceCount > 0;
+            _clearedByFaint = _episode || ConcussionShockMeter.EpisodeSourceCount > 0;
             _bar = 0f; _fullSince = -1f; PulseLevel = 0f; NextPulseAt = PulseEndAt = -1f;
             _faintProtUntil = Time.time + 3600f; // vira now+60 s no acordar; teto de segurança (nunca "infinito")
         }
@@ -328,7 +346,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
         {
             BarFull = false;
             _phase = Phase.Idle; _bar = _turnSpeed = _frameTurn = _lastRise = 0f; _fullSince = -1f;
-            _episode = _clearedByFaint = _wasDown = _warned = false; DropGroundedHook(); _winCount = 0; _burstFrameDeg = 0f; _kick = false; _subPausedLeft = -1f; _hasRot = false; _rotAccum = 0f;
+            _episode = _clearedByFaint = _wasDown = _warned = false; DropGroundedHook(); _winCount = 0; _burstFrameDeg = _burstPeak = _burstCounted = _burstAdded = 0f; _kick = false; _subPausedLeft = -1f; _hasRot = false; _rotAccum = 0f;
             PendingBlackout = false; _faintProtUntil = 0f; _extraSmooth = 0f;
             Extra = WarnLevel = PulseLevel = VertigoLevel = 0f; _vertigo = 0f; NextPulseAt = PulseEndAt = -1f;
             ConcussionShockMeter.Extra = 0f;

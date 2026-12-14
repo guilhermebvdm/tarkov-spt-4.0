@@ -65,12 +65,10 @@ namespace TRLImmersiveCombatMedicine.Trauma
                 return;
             }
 
-            if (!_on && ConcussionShockMeter.VisualLevel <= 0.0005f) return; // custo ~0 sem choque
-
             TrackFps(Time.unscaledDeltaTime);
 
             float target = ConcussionShockMeter.VisualLevel;
-            float pulseK = Mathf.Max(ConcussionEffort.PulseLevel, ConcussionEffort.VertigoLevel); // item 034: pulso da sub-concussão (só visão dupla)
+            float pulseK = Mathf.Max(ConcussionEffort.PulseLevel, ConcussionEffort.VertigoLevel, ConcussionMeds.ReboundVertigo(now)); // item 034: pulso da sub-concussão (só visão dupla)
             float warn = ConcussionEffort.WarnLevel;    // item 034: aviso de esforço (só vinheta)
             bool nearPulse = (ConcussionEffort.NextPulseAt > 0f && now >= ConcussionEffort.NextPulseAt - 0.6f)
                              || (ConcussionEffort.PulseEndAt > 0f && now <= ConcussionEffort.PulseEndAt + 1f); // pré-anexa 0,6 s antes e solta 1 s depois

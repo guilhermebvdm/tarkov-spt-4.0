@@ -12,12 +12,23 @@ namespace TRLImmersiveCombatMedicine.Trauma
     [HarmonyPatch(typeof(Player), nameof(Player.Rotate))] // ref: Player.cs:25861
     internal static class EffortRotatePatch
     {
-        [HarmonyPostfix]
-        static void Postfix(Player __instance, ref Vector2 deltaRotation, bool ignoreClamp)
+        // 1.24.11 — mede o giro REAL (Player.Rotation antes/depois), em graus, igual para qualquer sensibilidade/DPI. O giro que a reação ao tiro (035)
+        // escreve direto em Player.Rotation não passa por Rotate e fica de fora.
+        [HarmonyPrefix]
+        static void Prefix(Player __instance, bool ignoreClamp, out Vector2? __state)
         {
+            __state = null;
             if (!ConcussionEffort.Measuring || ignoreClamp) return;
             if (__instance == null || !__instance.IsYourPlayer || __instance.IsInventoryOpened) return; // AP-02; inventário aberto não conta
-            ConcussionEffort.NoteRotate(Mathf.Abs(deltaRotation.x) + Mathf.Abs(deltaRotation.y)); // graus (unidade a confirmar em jogo pelo log de calibração)
+            __state = __instance.Rotation; // ref: Player.cs:24595
+        }
+
+        [HarmonyPostfix]
+        static void Postfix(Player __instance, Vector2? __state)
+        {
+            if (!__state.HasValue) return;
+            Vector2 before = __state.Value, after = __instance.Rotation;
+            ConcussionEffort.NoteRotate(Mathf.Abs(Mathf.DeltaAngle(before.x, after.x)) + Mathf.Abs(after.y - before.y));
         }
     }
 }

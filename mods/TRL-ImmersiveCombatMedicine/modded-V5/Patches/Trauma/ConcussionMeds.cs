@@ -9,45 +9,31 @@ using UnityEngine;
 namespace TRLImmersiveCombatMedicine.Trauma
 {
     /// <summary>
-    /// Item 033 — remédios realistas. No vanilla TODOS os remédios da lista REMOVEM a concussão na hora (a Duration do item só vale para Pain).
-    /// Aqui eles passam a ATENUAR (analgésicos e morfina: imagem e som das fontes vivas), MASCARAR (estimulantes, por uma duração que é nossa,
-    /// com rebote ao fim) ou NÃO FAZER NADA (kit Grizzly). O uso do remédio também alimenta a PROTEÇÃO da sub-concussão (item 034), que vale mesmo
-    /// sem concussão ativa (por isso o gancho é o MedEffect.Residue e não o Contusion.ForceResidue).
+    /// Item 033 — remédios realistas. No vanilla os remédios da lista REMOVEM a concussão na hora; aqui nenhum remove. v1.25.0: só a ADRENALINA
+    /// injetável age sobre a concussão — ela ADIA (mascara imagem e som, o esforço vira "dívida" que não se sente) e, quando passa, vem o REBOTE
+    /// proporcional à dívida. Ibuprofeno, morfina, bálsamo, outros estimulantes e o Grizzly não afetam a concussão (continuam na tabela para o
+    /// jogo não a remover).
     /// </summary>
     internal static class ConcussionMeds
     {
-        private enum EClass { None, Analgesic, Morphine, Stimulant }
+        private enum EClass { None, Adrenaline }
 
-        private struct Rule
+        // ids do servidor (items.json); fora da tabela o jogo remove a concussão como no vanilla
+        private static readonly Dictionary<string, EClass> Rules = new Dictionary<string, EClass>
         {
-            public EClass Class;
-            public float Protect; // >= 0: segundos fixos de proteção (0 = não protege); < 0: max(Contusion.Duration, Pain.Duration) do item, com Fallback
-            public float Fallback;
-        }
-
-        // ids do servidor (items.json) — a tabela do spec técnico do 033 prevalece sobre o que o item declara
-        private static readonly Dictionary<string, Rule> Rules = new Dictionary<string, Rule>
-        {
-            { "5af0548586f7743a532b7e99", new Rule { Class = EClass.Analgesic, Protect = -1f, Fallback = 280f } }, // ibuprofeno
-            { "544fb3f34bdc2d03748b456a", new Rule { Class = EClass.Morphine,  Protect = -1f, Fallback = 300f } }, // morfina
-            { "5751a89d24597722aa0e8db0", new Rule { Class = EClass.Analgesic, Protect = 0f,  Fallback = 0f   } }, // bálsamo Estrela Dourada: atenua, NÃO protege
-            { "590c657e86f77412b013051d", new Rule { Class = EClass.None,      Protect = 0f,  Fallback = 0f   } }, // kit Grizzly: não altera a concussão
-            { "5c0e530286f7747fa1419862", new Rule { Class = EClass.Stimulant, Protect = -1f, Fallback = 240f } }, // Propital
-            { "5c0e534186f7747fa1419867", new Rule { Class = EClass.Stimulant, Protect = 120f, Fallback = 120f } }, // eTG-change (o jogo não lhe dá duração)
-            { "5c10c8fd86f7743d7d706df3", new Rule { Class = EClass.Stimulant, Protect = -1f, Fallback = 60f  } }, // adrenalina
-            { "637b6179104668754b72f8f5", new Rule { Class = EClass.Stimulant, Protect = -1f, Fallback = 40f  } }, // PNB / Product 16
-            { "637b620db7afa97bfc3d7009", new Rule { Class = EClass.Stimulant, Protect = -1f, Fallback = 180f } }, // Trimadol
+            { "5af0548586f7743a532b7e99", EClass.None }, // ibuprofeno
+            { "544fb3f34bdc2d03748b456a", EClass.None }, // morfina
+            { "5751a89d24597722aa0e8db0", EClass.None }, // bálsamo Estrela Dourada
+            { "590c657e86f77412b013051d", EClass.None }, // kit Grizzly
+            { "5c0e530286f7747fa1419862", EClass.None }, // Propital
+            { "5c0e534186f7747fa1419867", EClass.None }, // eTG-change
+            { "5c10c8fd86f7743d7d706df3", EClass.Adrenaline }, // adrenalina
+            { "637b6179104668754b72f8f5", EClass.None }, // PNB / Product 16
+            { "637b620db7afa97bfc3d7009", EClass.None }, // Trimadol
         };
-
-        private struct Mask { public float Factor, Until, MaskedPeak; }
-        private static readonly List<Mask> _masks = new List<Mask>(2);
 
         /// <summary>true só durante o Contusion.ForceResidue que o jogo executa com "Realistic Meds" desligado (a fonte deve acabar junto).</summary>
         internal static bool VanillaRemoval;
-
-        /// <summary>Fim da proteção da sub-concussão por remédio (item 034 lê). O tempo da contagem de 5 minutos NÃO para.</summary>
-        internal static float ProtectedUntil;
-        internal static bool IsProtected(float now) => now < ProtectedUntil;
 
         private static FieldInfo _interruptedField; private static bool _interruptedResolved;
         private static PropertyInfo _medItemProp;
@@ -99,65 +85,76 @@ namespace TRLImmersiveCombatMedicine.Trauma
         /// <summary>1x por uso do remédio (MedEffect.Residue), mesmo sem concussão ativa.</summary>
         internal static void OnMedUsed(string templateId, float contusionSec, float painSec)
         {
-            if (!Rules.TryGetValue(templateId, out Rule rule)) return;
-            float now = Time.time;
-            float protect = rule.Protect >= 0f ? rule.Protect : Mathf.Max(rule.Fallback, Mathf.Max(contusionSec, painSec));
-            switch (rule.Class)
-            {
-                case EClass.Analgesic:
-                    ConcussionShockMeter.AttenuateAll(1f - ConcussionTriggerCfg.AnalgesicPct);
-                    break;
-                case EClass.Morphine:
-                    ConcussionShockMeter.AttenuateAll(1f - ConcussionTriggerCfg.MorphinePct);
-                    break;
-                case EClass.Stimulant:
-                    if (ConcussionTriggerCfg.StimMaskPct > 0f && protect > 0f)
-                        _masks.Add(new Mask { Factor = ConcussionTriggerCfg.StimMaskPct, Until = now + protect, MaskedPeak = 0f });
-                    break;
-            }
-            if (protect > 0f) ProtectedUntil = Mathf.Max(ProtectedUntil, now + protect);
-            TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo(
-                $"[Remedio] uso id={templateId} classe={rule.Class} atenuacao/mascara aplicadas; protecao={(protect > 0f ? protect.ToString("0") + "s" : "nenhuma")} (ate {ProtectedUntil:0.#})");
+            if (!Rules.TryGetValue(templateId, out EClass cls)) return;
+            if (cls == EClass.Adrenaline) StartAdrenaline(Time.time);
+            else TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo($"[Remedio] uso id={templateId}: não afeta a concussão");
         }
 
-        // ------------------------------------------------------------------ máscara do estimulante
-        internal static float MaskFactorNow(float now)
+        // ------------------------------------------------------------------ adrenalina: adia a concussão e cobra no rebote
+        private const float AdrenalineSeconds = 90f, AdrenalineMask = 0.8f;
+        private const float DebtMid = 0.3f, DebtHigh = 1.0f;                 // dívida: pouca < 0,3 <= média <= 1,0 < muita
+        private const float BoostSeconds = 60f, BoostMultiplier = 1.5f;      // só no rebote forte
+
+        private static float _until = -1f, _debt, _maskedPeak, _reboundStart = -1f, _reboundUntil = -1f, _boostUntil = -1f, _reboundVertigo;
+        private static bool _sawConcussion;
+
+        internal static bool AdrenalineActive(float now) => _until > 0f && now < _until;
+        internal static float MaskFactorNow(float now) => AdrenalineActive(now) ? 1f - AdrenalineMask : 1f;
+        internal static float EffortBoost(float now) => now < _boostUntil ? BoostMultiplier : 1f;
+        internal static void AddDebt(float effort) { if (effort > 0f) _debt += effort; }
+        internal static void NoteConcussion() { _sawConcussion = true; }
+
+        private static void StartAdrenaline(float now)
         {
-            float f = 1f;
-            for (int i = 0; i < _masks.Count; i++) if (now < _masks[i].Until) f *= 1f - _masks[i].Factor;
-            return f;
+            // segunda dose durante o rebote: segura os sintomas, mas a dívida anterior continua valendo
+            if (!AdrenalineActive(now) && now >= _reboundUntil) { _debt = 0f; _maskedPeak = 0f; _sawConcussion = false; }
+            _until = now + AdrenalineSeconds;
+            _reboundVertigo = 0f; _reboundUntil = -1f; _boostUntil = -1f;
+            TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo($"[Adrenalina] injetada: {AdrenalineSeconds:0}s mascarando, dívida inicial={_debt:0.00}");
         }
 
-        /// <summary>Chamado pelo medidor (com fontes vivas): acompanha o pico MASCARADO e, ao vencer a máscara, devolve parte dele (rebote).</summary>
+        /// <summary>Chamado pelo medidor (com fontes vivas): guarda o pico que a adrenalina está escondendo.</summary>
         internal static void NoteUnmasked(float now, float unmaskedLevel)
         {
-            for (int i = _masks.Count - 1; i >= 0; i--)
-            {
-                Mask m = _masks[i];
-                if (now < m.Until)
-                {
-                    m.MaskedPeak = Mathf.Max(m.MaskedPeak, unmaskedLevel);
-                    _masks[i] = m;
-                    continue;
-                }
-                _masks.RemoveAt(i);
-                float rebound = ConcussionTriggerCfg.StimReboundPct * m.MaskedPeak;
-                if (rebound > 0.02f) ConcussionShockMeter.AddSyntheticSource(EShockKind.Other, rebound, 8f); // rebote suave (~8 s; dissipação final do medidor)
-            }
+            if (!AdrenalineActive(now)) return;
+            _maskedPeak = Mathf.Max(_maskedPeak, unmaskedLevel);
+            if (unmaskedLevel > 0.05f) _sawConcussion = true;
         }
 
-        /// <summary>Sem fontes vivas: máscaras vencidas somem sem rebote (não há choque para voltar).</summary>
-        internal static void ExpireMasks(float now)
+        /// <summary>Todo quadro (esforço): quando a adrenalina passa, aplica o rebote.</summary>
+        internal static void TickAdrenaline(float now)
         {
-            for (int i = _masks.Count - 1; i >= 0; i--) if (now >= _masks[i].Until) _masks.RemoveAt(i);
+            if (_until < 0f || now < _until) return;
+            _until = -1f;
+            if (!_sawConcussion) { TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo("[Adrenalina] passou sem concussão: sem rebote"); return; }
+            int tier = _debt > DebtHigh ? 2 : (_debt >= DebtMid ? 1 : 0);
+            float peak = tier == 2 ? Mathf.Max(0.7f, _maskedPeak) : tier == 1 ? Mathf.Max(0.45f, _maskedPeak) : Mathf.Max(0.25f, 0.6f * _maskedPeak);
+            float seconds = tier == 2 ? 30f : tier == 1 ? 20f : 10f;
+            _reboundStart = now; _reboundUntil = now + seconds;
+            _reboundVertigo = tier == 2 ? 0.35f : tier == 1 ? 0.2f : 0f;
+            if (tier == 2) _boostUntil = now + BoostSeconds;
+            ConcussionShockMeter.AddRebound(peak, seconds); // não conta como concussão nova, não reinicia a recuperação, não desmaia
+            TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo($"[Adrenalina] rebote nivel={tier} dívida={_debt:0.00} pico={peak:0.00} dur={seconds:0}s");
         }
 
-        internal static void ClearMasks() { _masks.Clear(); }
+        /// <summary>Ondas de vertigem do rebote médio/forte (somadas ao canal de visão dupla).</summary>
+        internal static float ReboundVertigo(float now)
+        {
+            if (_reboundVertigo <= 0f || now >= _reboundUntil) return 0f;
+            float env = Mathf.Clamp01(Mathf.Min(now - _reboundStart, (_reboundUntil - now) / 3f));
+            return _reboundVertigo * env * (0.6f + 0.4f * Mathf.Sin(now * 2.5f));
+        }
+
+        internal static void ClearAdrenaline()
+        {
+            _until = _reboundUntil = _boostUntil = _reboundStart = -1f;
+            _debt = _maskedPeak = _reboundVertigo = 0f;
+            _sawConcussion = false;
+        }
 
         internal static void ResetAll()
         {
-            _masks.Clear();
-            ProtectedUntil = 0f;
+            ClearAdrenaline();
             VanillaRemoval = false;
         }
     }

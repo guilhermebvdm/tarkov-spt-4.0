@@ -8,7 +8,7 @@ using UnityEngine;
 namespace TRLImmersiveCombatMedicine.Trauma
 {
     /// <summary>Tipo da fonte de choque. Define a proteção (headset só em Acoustic/Relapse) e, no 034, a contagem do acúmulo.</summary>
-    internal enum EShockKind { Other, Acoustic, Impact, Fall, Wake, Test, Aggravation, Pulse, Relapse, Flash }
+    internal enum EShockKind { Other, Acoustic, Impact, Fall, Wake, Test, Aggravation, Pulse, Relapse, Flash, Rebound }
 
     /// <summary>
     /// Item 033 — medidor de choque ÚNICO do jogador local. Cada concussão nativa vira uma fonte (Adopt); os gatilhos do ICM passam pelo
@@ -53,6 +53,8 @@ namespace TRLImmersiveCombatMedicine.Trauma
         internal static float Extra;
 
         internal static int LiveSourceCount => _sources.Count;
+        /// <summary>Fontes que formam um EPISÓDIO de concussão (o rebote da adrenalina fica de fora).</summary>
+        internal static int EpisodeSourceCount { get { int n = 0; for (int i = 0; i < _sources.Count; i++) if (_sources[i].Kind != EShockKind.Rebound) n++; return n; } }
         /// <summary>Item 027: há concussão visual de desmaio em curso (o protótipo a mostra mesmo com o jogador já "desmaiado", enquanto vivo).</summary>
         internal static bool FaintLeadActive => _leadStart >= 0f;
 
@@ -150,6 +152,13 @@ namespace TRLImmersiveCombatMedicine.Trauma
             TRLImmersiveCombatMedicinePlugin.ModLogger.LogInfo($"[Choque] fonte sintética tipo={kind} pico={peak:0.00} dur={duration:0.#}s");
         }
 
+        /// <summary>Rebote da adrenalina: fonte sintética com zunido; não passa pelo acúmulo nem pelo pico do episódio.</summary>
+        internal static void AddRebound(float peak, float duration)
+        {
+            AddSyntheticSource(EShockKind.Rebound, peak, duration);
+            AddRing(peak, duration, acoustic: false, test: false);
+        }
+
         /// <summary>Tecla de teste de novo durante o efeito = sair com fade de ~1 s (nada termina de uma vez).</summary>
         internal static void SoftEndTests(float now)
         {
@@ -190,7 +199,6 @@ namespace TRLImmersiveCombatMedicine.Trauma
             {
                 VisualLevel = HearingLevel = RingLevel = MoveLevel = BaseLevel = 0f;
                 _leadLevel = 0f;
-                ConcussionMeds.ExpireMasks(now);
                 return;
             }
 
@@ -291,7 +299,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
             MoveLevel = Mathf.Min(cap, (1f - m) + x);
             RingLevel = Mathf.Min(cap, 1f - r);                       // o zunido NÃO recebe o acréscimo do esforço
 
-            ConcussionMeds.NoteUnmasked(now, 1f - u);                 // máscara viva: acompanha o pico mascarado; ao vencer, rebote
+            ConcussionMeds.NoteUnmasked(now, 1f - u);                 // adrenalina viva: acompanha o pico escondido (o rebote sai em TickAdrenaline)
 
             if (doLog)
             {
@@ -317,7 +325,7 @@ namespace TRLImmersiveCombatMedicine.Trauma
             _sources.Clear();
             _tickets.Clear();
             _ring.Clear(); // o desmaio encerra também o zunido da concussão
-            ConcussionMeds.ClearMasks();
+            ConcussionMeds.ClearAdrenaline();
             VisualLevel = _leadLevel; // 027: a concussão visual do desmaio segue por baixo do escurecimento
             HearingLevel = RingLevel = MoveLevel = BaseLevel = 0f;
             _episodePeak = 0f;
