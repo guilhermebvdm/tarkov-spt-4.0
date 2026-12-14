@@ -70,6 +70,14 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 4. **Filtro por referência** em todo patch de método chamado para todos os jogadores. Nenhum `Traverse`/reflection no caminho quente.
 5. **Orçamento medido** (D6): cronômetro de depuração em cada patch quente, ligado por chave, com média e pico na tela de depuração.
 6. **Independente do WeaponHandling e em harmonia com o BodyCamera**: o Mobility não muda nada que o BodyCamera muda (câmera, movimento da arma, `WeaponFlipSpeed`).
+7. **Dependência passiva** (princípio do Guilherme para todos os mods TRL, 2026-12-14): cada mod funciona sozinho e só muda de comportamento se o outro estiver instalado. Quando houver ligação, é dependência fraca no BepInEx e uma classe de ligação tocada só depois de conferir que o outro plugin carregou, sem reflection.
+8. **Tudo opcional por jogador** (mesmo princípio): cada chave do F12 vale só para o próprio personagem; quem desliga continua vendo os amigos usarem a mecânica, e a config de um jogador nunca decide o personagem de outro.
+
+### 5.1.1 Limite do FIKA para pacotes próprios
+
+Um pacote de tipo que o receptor não registrou lança `ParseException` (`references/fika-plugin/Fika.Core/Networking/LiteNetLib/Utils/NetPacketProcessor.cs:84-89`), e o host lê todo pacote, inclusive os que só repassa aos outros (`references/fika-plugin/Fika.Core/Networking/FikaServer.cs:929-941`). Conferi as duas linhas no código; não conferi o que acontece com a sessão depois da exceção. Consequência: o pacote do rastejar rápido (C7) quebra a regra 7 se algum jogador ou o headless não tiver o Mobility.
+
+Proposta para o item 005 (a decidir na spec): **rastejar rápido sem pacote**. A posição do jogador já chega acelerada aos outros pela rede do próprio jogo (registrado no as-built do item 018 do StancesAndMobility). Quem tem o Mobility vê um jogador deitado andando mais rápido que o rastejo normal e acelera as pernas dele localmente; quem não tem vê a posição certa com as pernas no ritmo normal. ⚠️ Hipótese: precisa provar que dá para medir a velocidade do jogador observado com precisão suficiente. Se não der, a alternativa é exigir o Mobility em todos pela lista de mods obrigatórios do FIKA, o que contraria a regra 7.
 
 ### 5.2 Patches previstos
 
@@ -136,7 +144,7 @@ Pontos de convivência a respeitar:
 | 002 | Medir velocidade de bots e jogador | Tela de depuração mostra velocidade real (m/s) e `MaxSpeed`/`SprintSpeed` do jogador e do bot mais próximo; medir solo e FIKA, com e sem o StancesAndMobility, e conferir a lista de mods do headless. Responde à D5 antes de portar o C3 | 001 |
 | 003 | Velocidade | C3 (multiplicadores de andar e correr) refeito pelo resultado do 002 | 002 |
 | 004 | Correr agachado | C6 | 003 |
-| 005 | Rastejar rápido | C7 + pacote FIKA próprio | 003, 004 |
+| 005 | Rastejar rápido | C7, de preferência sem pacote próprio (§5.1.1) | 003, 004 |
 | 006 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
 | 007 | Prender a respiração | C10, C11, C12 (conferir com o `BodyCamBreath`) | 001 |
 | 008 | Mão ocupada em prone | C8 | 001 |
@@ -149,5 +157,6 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
