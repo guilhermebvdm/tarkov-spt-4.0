@@ -33,7 +33,7 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 | D1 | A stamina de braço (15 cenários: postura, mira, apoio, prender a respiração) fica no Mobility ou no WeaponHandling? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). Sai do Mobility o C1 inteiro, inclusive os cenários de prender a respiração. |
 | D2 | Como o Mobility lê a postura do WeaponHandling (§6)? | ➖ **Não se aplica mais ao Mobility**: com D1 e D7, o Mobility não lê nada do WeaponHandling. Continua valendo para o CustomClasses ler o gancho de stamina de braço do WeaponHandling; decisão daquela sessão. |
 | D3 | O gancho `ExternalHandsDrainMult` que o CustomClasses usa (perks Steady Arms/Tireless Arms). | ➡️ Vai com a stamina de braço para o WeaponHandling. O Guilherme não quer reflection; o mecanismo segue a resposta da D2. |
-| D4 | Rastejar rápido entra na primeira versão? | ✅ **Sim, com o pacote FIKA** (Guilherme, 2026-12-14). |
+| D4 | Rastejar rápido entra na primeira versão? Com ou sem pacote próprio? | ✅ **Sim, na primeira versão, SEM pacote próprio** (Guilherme, 2026-12-14; a primeira resposta foi "com o pacote FIKA" e foi revista depois do limite do §5.1.1). Resposta por chamada de voz na sessão BodyCamera, relatada por ela: "Pode manter assim então". Ele aceitou o efeito em quem não tem o TRL-Mobility: o corpo de quem rasteja rápido anda na velocidade real e as pernas mexem no ritmo normal, como se deslizasse, sem erro. |
 | D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Item 002 de §8. |
 | D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | 🟡 Pendente. Proposta: **0,05 ms por quadro** em raid, medido pelo cronômetro da tela de depuração; zero fora da raid. O item 024 do StancesAndMobility mediu 0,50 ms só no `StanceManager.Update`. |
 | D7 | O limite de velocidade por postura (C2) fica em qual mod? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). |
@@ -50,7 +50,7 @@ Veredito: ✅ manter como está · 🔧 manter com correção · ♻️ refazer 
 | C4 | Bloqueio de troca de velocidade com Ctrl+roda | `PlayerChangeSpeedPatch` (mesmo arquivo) | Impede a roda do mouse de mudar a velocidade quando o modificador de troca de postura está pressionado | É regra da tecla de postura | ❌ no Mobility → vai para o **WeaponHandling** (dono das teclas) |
 | C5 | Inércia | `Patches/PhysicalInertiaPatch.cs` | Multiplica `Inertia` e `WalkSpeedLimit` | Não roda no jogador local (achado 1); saturaria (achado 2); também muda `WeaponFlipSpeed` (`MovementContext.cs:1937`) | ♻️ ⚠️ Ver §5.3 |
 | C6 | Correr agachado | `Patches/CrouchRunPatch.cs` (199 linhas) | Segurar correr agachado mantém a postura e acelera; sobretaxa de stamina opcional | `Traverse.Create` a cada leitura de `MaxSpeed` (aloca memória, vários por quadro, por jogador); braços abaixados não resolvidos (limitação do Animator) | 🔧 Mesma lógica, com filtro por referência e dentro do postfix único de C3 |
-| C7 | Rastejar rápido | `Patches/ProneRunPatch.cs` (450 linhas), `Networking/ProneRunSpeedSyncPacket.cs` | Acelera o rastejo mudando `Animator.speed` (alavanca global do Animator) e sincroniza no FIKA | Piso e reset obrigatórios; status 🟡; pendências P-17.1, P-17.2, P-17.4; `Traverse` a cada leitura de `MaxSpeed` | 🔧 Primeira versão, com pacote FIKA próprio do Mobility (D4) |
+| C7 | Rastejar rápido | `Patches/ProneRunPatch.cs` (450 linhas), `Networking/ProneRunSpeedSyncPacket.cs` | Acelera o rastejo mudando `Animator.speed` (alavanca global do Animator) e sincroniza no FIKA | Piso e reset obrigatórios; status 🟡; pendências P-17.1, P-17.2, P-17.4; `Traverse` a cada leitura de `MaxSpeed` | 🔧 Primeira versão, sem pacote próprio (D4, §5.1.1) |
 | C8 | Bloquear movimento em prone com a mão ocupada | `Patches/ProneHandsBusyMovementBlockPatch.cs` | Zera o movimento em prone enquanto a animação de mão roda (checar carregador, câmara) | Prefix em `MovementState.ApplyMotion`, chamado para todo jogador a cada quadro; `Traverse` para bots deitados; sem chave de desligar | 🔧 Filtro por referência antes de qualquer outra leitura; chave no F12 |
 | C9 | Velocidade de agachar e inclinar | `Plugin.ApplyMovementSpeeds` (`Plugin.cs:1762`) | Grava `EFTHardSettings.POSE_CHANGING_SPEED` e `TILT_CHANGING_SPEED` | Configuração global do jogo: vale para bots; se o StancesAndMobility e o Mobility gravarem valores diferentes, vence o último | ✅ Mudança só no momento da raid; registrar que é global |
 | C10 | Dreno extra de oxigênio ao prender a respiração | Dentro do patch de rotação da **arma** (`Patches/ApplyComplexRotationPatch.cs:272-287`) | Tira `Oxygen Drain / sec × dt` a cada quadro com a respiração presa | Lógica de corpo escondida num patch de arma | ♻️ ⚠️ Canal nativo de consumo no `Oxygen`, ligado e desligado pelo `HoldBreath`; sem código por quadro. O dreno de **braço** ao prender a respiração vai com o C1 para o WeaponHandling |
@@ -77,7 +77,7 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 
 Um pacote de tipo que o receptor não registrou lança `ParseException` (`references/fika-plugin/Fika.Core/Networking/LiteNetLib/Utils/NetPacketProcessor.cs:84-89`), e o host lê todo pacote, inclusive os que só repassa aos outros (`references/fika-plugin/Fika.Core/Networking/FikaServer.cs:929-941`). Conferi as duas linhas no código; não conferi o que acontece com a sessão depois da exceção. Consequência: o pacote do rastejar rápido (C7) quebra a regra 7 se algum jogador ou o headless não tiver o Mobility.
 
-Proposta para o item 005 (a decidir na spec): **rastejar rápido sem pacote**. A posição do jogador já chega acelerada aos outros pela rede do próprio jogo (registrado no as-built do item 018 do StancesAndMobility). Quem tem o Mobility vê um jogador deitado andando mais rápido que o rastejo normal e acelera as pernas dele localmente; quem não tem vê a posição certa com as pernas no ritmo normal. ⚠️ Hipótese: precisa provar que dá para medir a velocidade do jogador observado com precisão suficiente. Se não der, a alternativa é exigir o Mobility em todos pela lista de mods obrigatórios do FIKA, o que contraria a regra 7.
+Decisão para o item 005 (D4): **rastejar rápido sem pacote**. A posição do jogador já chega acelerada aos outros pela rede do próprio jogo (registrado no as-built do item 018 do StancesAndMobility). Quem tem o Mobility vê um jogador deitado andando mais rápido que o rastejo normal e acelera as pernas dele localmente; quem não tem vê a posição certa com as pernas no ritmo normal. ⚠️ Hipótese: precisa provar que dá para medir a velocidade do jogador observado com precisão suficiente. Se não der, a alternativa é exigir o Mobility em todos pela lista de mods obrigatórios do FIKA, o que contraria a regra 7.
 
 ### 5.2 Patches previstos
 
@@ -157,7 +157,7 @@ Pontos de convivência a respeitar:
 | 002 | Medir velocidade de bots e jogador | Tela de depuração mostra velocidade real (m/s) e `MaxSpeed`/`SprintSpeed` do jogador e do bot mais próximo; medir solo e FIKA, com e sem o StancesAndMobility, e conferir a lista de mods do headless. Responde à D5 antes de portar o C3 | 001 |
 | 003 | Velocidade | C3 (multiplicadores de andar e correr) refeito pelo resultado do 002 | 002 |
 | 004 | Correr agachado | C6 | 003 |
-| 005 | Rastejar rápido | C7, de preferência sem pacote próprio (§5.1.1) | 003, 004 |
+| 005 | Rastejar rápido | C7 sem pacote próprio (D4, §5.1.1) | 003, 004 |
 | 006 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
 | 007 | Prender a respiração | C10, C11, C12 (conferir com o `BodyCamBreath`) | 001 |
 | 008 | Mão ocupada em prone | C8 | 001 |
@@ -170,6 +170,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | D4 revista: rastejar rápido sem pacote próprio, com o efeito aceito em quem não tem o mod |
 | 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
