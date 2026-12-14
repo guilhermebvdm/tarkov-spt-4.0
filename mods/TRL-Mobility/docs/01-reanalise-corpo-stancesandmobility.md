@@ -172,7 +172,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
-| 2026-12-14 | Claude | D6 aprovada com as regras 1 e 9; D8 (barra de oxigênio no HUD nativo); documento aprovado |
+| 2026-12-14 | Claude | D6 aprovada com as regras 1 e 9; D8 (barra de oxigênio no HUD nativo); documento aprovado pelo Guilherme por chamada de voz na sessão BodyCamera: "Pode aprovar o documento" |
 | 2026-12-14 | Claude | D4 revista: rastejar rápido sem pacote próprio, com o efeito aceito em quem não tem o mod |
 | 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
