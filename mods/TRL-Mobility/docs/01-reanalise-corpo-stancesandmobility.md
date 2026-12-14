@@ -114,6 +114,19 @@ Ajuste sem saturar: `ajustada = Lerp(nativa, 1, força)`, com força de 0 a 1 no
 
 ⚠️ Riscos a provar numa prova de conceito antes da spec técnica: (a) o getter `MovementContext.Inertia` é uma linha só e o compilador do Mono pode embuti-lo em quem chama, caso em que o patch não pega; (b) a curva `MovementAccelerationRange` é **global** e o jogo a regrava a cada `OnWeightUpdated` de qualquer jogador; (c) no FIKA com "Use Inertia" desligado, o jogador usa `NoInertiaMovementContext` (`references/fika-plugin/Fika.Core/Main/Players/FikaPlayer.cs:739-746`) e a inércia do Mobility deve se desligar.
 
+### 5.4 O que roda a cada quadro
+
+O Mobility não tem rotina própria por quadro (nem `Update`). Sobram três casos em que código dele roda a cada quadro, todos porque o próprio jogo chama o método naquele ritmo ou porque há algo visível na tela:
+
+| Caso | Quando roda | Por que não dá para ser por evento | Custo esperado |
+|---|---|---|---|
+| Postfix no getter `MovementContext.MaxSpeed` (C3, C6) | sempre que o jogo lê a velocidade máxima, várias vezes por quadro por jogador | o valor é calculado na hora pelo jogo; não existe campo guardado para alterar uma vez | uma multiplicação e um teste de flag |
+| Prefix em `MovementState.ApplyMotion` (C8) | todo quadro, por jogador | o jogo não avisa quando uma ação de mão começa e termina | um teste "está deitado?" antes de qualquer outra coisa |
+| Rastejar rápido (C7) | só enquanto o jogador local rasteja com o boost | a velocidade da animação é aplicada no método que o jogo chama a cada quadro de rastejo; sem rampa, dá para gravar só na borda | perto de zero fora do rastejo |
+| Barra de oxigênio (C12) | só enquanto a respiração está presa | desenhar na tela é por quadro enquanto ela aparece | uma barra desenhada |
+
+Todo o resto reage a evento: tecla de correr, entrada e saída do prone, `HoldBreath`, mudança de peso, início e fim da raid. O orçamento da D6 serve para medir esses quatro casos.
+
 ## 6. Relação com o TRL-WeaponHandling
 
 Com D1 e D7, **o Mobility não lê nada do WeaponHandling**: postura, stamina de braço e limite de velocidade por postura ficam todos lá. O Mobility funciona igual com ou sem ele, e não há contrato entre os dois.
