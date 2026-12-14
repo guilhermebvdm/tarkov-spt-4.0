@@ -260,10 +260,31 @@ Fora do interruptor geral hoje (o F12 promete o contrário, `SAM/Plugin.cs:322`)
 
 ### 4.8 O que vai para o TRL-Mobility (registro para a outra sessão)
 
-Oxigênio ao prender a respiração (MOV-12), limite de velocidade por postura e suspensão ao deitar (ST-01), velocidade
-de agachar e inclinar (PL-07), rastejo rápido (NET-10), stamina de braço (decisão D-7: o Mobility calcula, lendo
-postura, mira e apoio do Handling). O Handling precisa do Mobility só para saber se o jogador corre (o correr
-agachado liga a mesma marca de corrida, o que já travou as teclas de postura uma vez: `SAM/StanceManager.cs:177-190`).
+Oxigênio ao prender a respiração (MOV-12), limite de velocidade por postura e suspensão ao deitar (ST-01; D7 do
+Mobility, pendente), velocidade de agachar e inclinar (PL-07), rastejo rápido (NET-10). O Handling precisa do Mobility
+só para saber se o jogador corre (o correr agachado liga a mesma marca de corrida, o que já travou as teclas de
+postura uma vez: `SAM/StanceManager.cs:177-190`).
+
+**Vem para o Handling** (decisões D1 e D3 do Guilherme, registradas na sessão do Mobility em 14/12/2026,
+`mods/TRL-Mobility/docs/01-reanalise-corpo-stancesandmobility.md` §3):
+- a **stamina de braço inteira**: `SAM/StaminaController.cs` (15 cenários: postura, mira, apoio, prender a
+  respiração), `SAM/Patches/StanceStaminaRecoveryPatch.cs` (bloqueia `GClass774.Process`/`Consume` só no braço do
+  jogador local), o grupo F12 "Stamina Management" (`SAM/Plugin.cs:1906`) e `SAM/StaminaDebugUI.cs`;
+- o **gancho do CustomClasses** (perks Steady Arms e Tireless Arms): hoje o CustomClasses acha
+  `StaminaController.ExternalHandsDrainMult` por reflexão uma vez e grava um `Func<float>`
+  (`mods/CustomClasses/modded/Client/StancesArmStaminaBridge.cs:40-46`). O Guilherme não quer reflexão: o mecanismo
+  segue a decisão D2 do Mobility (referência de compilação com guarda × reflexão uma vez por raid);
+- `PlayerChangeSpeedPatch` (bloqueia a mudança de velocidade pela roda do mouse quando o modificador de postura está
+  apertado): regra de tecla, entra no H-002.
+
+Sugestão da sessão do Mobility, a avaliar no item: antes de portar a escrita direta em `HandsStamina.Current` com
+reenvio de eventos por reflexão, testar o canal nativo de consumo (`PlayerPhysicalClass.GClass773` +
+`AddConsumption`), já usado pela sobretaxa do correr agachado.
+
+**Contrato público do Handling** (proposta da sessão do Mobility, §6 do documento dela; aceito aqui como base): classe
+estática pública com `ApiVersion` (const), `Posture` (0 a 3), `IsPassiveBracing`, eventos `PostureChanged` e
+`PassiveBracingChanged`, disparados na thread principal a cada troca e uma vez no início da raid. O Handling não
+aplica limite de velocidade.
 
 ## 5. Proposta de arquitetura
 
@@ -344,6 +365,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-009 | Corrida tática por postura | MOV-09 | H-002 |
 | H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
 | H-011 | Checar câmara (painel) e atraso do painel de munição | CC-01, MD-01 | H-001 |
+| H-025 | Stamina de braço: 15 cenários, bloqueio do consumo nativo só no jogador local, F12 "Stamina Management", ponto de ligação do CustomClasses sem reflexão | §4.8 | H-002, H-010 |
 | H-012 | Manual Chambering, estudo FIKA: como a bala colocada à mão é replicada; regra para peers com config diferente; o que observadores e headless veem | MC-18, 30, 31, 35; NET-09 | H-001 |
 | H-013 | Camada de animador (estados resolvidos uma vez por arma, sem reflexão nem alocação por quadro) | MC-16, 20, 23 (infra) | H-001 |
 | H-014 | Câmara vazia continua vazia ao sacar e no início da raid | MC-01, 02, 33 | H-012, H-013 |
@@ -368,13 +390,14 @@ As quatro primeiras bloqueiam o início do código (H-001 a H-004).
 |---|---|---|---|
 | D-1 | **Licença.** O StancesAndMobility é fork do `stancesAndCameraPositionSPT4.0.11`, de shengzhanzhe, licença CC BY-NC 4.0 (`mods/TRL-StancesAndMobility/mod.json`; permissão em `publish/PERMISSION.md`). O `StanceManager`, o `Plugin` e o `PlayerSpringPatch` nascem do original (`original/` tem 626 e 807 linhas deles); o patch de pose (`ApplyComplexRotationPatch`) e o Manual Chambering não existem no original | (a) código próprio nas partes herdadas, crédito no README pela ideia; (b) copiar trechos herdados mantendo CC BY-NC e o crédito | **(a)**: a reescrita já troca quase tudo; deixa o Handling livre da licença |
 | D-2 | **Curvas × item 016.** Em 17/07/2026 você testou o Fontaine-StanceOverhaul (transição por curvas) e não achou melhor. O design novo também usa curvas | (a) seguir com curvas; diferenças: tempo por canal, giro na coronha, tranco e curvas desenhadas por você no editor; (b) mola por canal (frequência por canal) | **(a)**, com portão de validação: comparar lado a lado com a régua de transição (MOV-06) antes de desligar a postura do StancesAndMobility |
-| D-3 | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)**; (b) só se (a) não bastar, com sua autorização |
+| D-3 | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)** para postura, movimento e mira; a stamina de braço não tem chave no StancesAndMobility (multiplicadores em 1,0 a congelam), então o H-025 vai precisar de (b) para ela, com sua autorização |
 | D-12 | **Orçamento de custo** | pose ≤ 0,05 ms por quadro, entrada ≤ 0,01 ms, zero alocação por quadro | Aprovar os números ou trocar |
 | D-4 | Postura durante a conferência de parede (`WeaponOverlapping`) | manter (como hoje) ou retirar (como o BodyCamera faz com a dele) | Manter |
 | D-5 | Pose do jogador remoto | (a) a de quem envia (pacote leva a pose-alvo e a duração); (b) a de quem olha (hoje) | **(a)**: cada um vê o outro como o outro calibrou |
 | D-6 | Quem entra no meio da raid | (a) o host guarda o último estado de cada um e reenvia quando um jogador aparece; (b) reenvio periódico de baixa frequência | **(a)**, mais o estado pendente no receptor |
-| D-7 | Dono da stamina de braço | Mobility calcula, lendo postura, mira e apoio do Handling; ou Handling calcula | Mobility (combinar com a outra sessão) |
-| D-8 | `Passive Stamina Save` | Mobility ou Handling | Mobility, lendo o apoio do Handling |
+| D-7 | Dono da stamina de braço | — | ✅ **Handling** (Guilherme, 14/12/2026, decisão D1 na sessão do Mobility) → item H-025 |
+| D-8 | `Passive Stamina Save` | — | ✅ **Handling**, junto da stamina de braço |
+| D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | referência de compilação com guarda (sem reflexão; o build deles passa a precisar da DLL do Handling) ou reflexão uma vez por raid | Referência com guarda, já que você não quer reflexão; é a D2 do Mobility, decidir uma vez para os dois |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
 | D-11 | Atraso do painel de munição | tempo fixo (hoje) ou evento da animação de checagem | Evento, se existir um confiável; investigar no H-011 |
@@ -385,3 +408,4 @@ As quatro primeiras bloqueiam o início do código (H-001 a H-004).
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
+| 2026-12-14 | Claude | Stamina de braço e gancho do CustomClasses passam ao Handling (D1/D3 do Mobility); item H-025; D-7 e D-8 fechadas; D-14 nova |
