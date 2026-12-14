@@ -170,7 +170,7 @@ por canal, giro na coronha, tranco pelo peso) não existe em nenhum dos dois.
 
 | ID | O que faz | Onde | Frequência | Veredito |
 |---|---|---|---|---|
-| ST-01 | Estado da postura (0 a 3) com efeitos na troca (rede, limite de velocidade) | `:27-46`, `:1316-1336` | por evento | **Manter a ideia** como dono único. O limite de velocidade (`ApplyStaminaStance`, `:1283-1310`) e a suspensão ao deitar (`:1386-1428`) **vão para o Mobility**, que passa a ler a postura |
+| ST-01 | Estado da postura (0 a 3) com efeitos na troca (rede, limite de velocidade) | `:27-46`, `:1316-1336` | por evento | **Manter a ideia** como dono único. O limite de velocidade por postura (`ApplyStaminaStance`, `:1283-1310`) e a suspensão ao deitar (`:1386-1428`) **ficam no Handling** (D7 do Mobility, decidida pelo Guilherme em 14/12/2026) → item H-026 |
 | ST-02 | Leitura de teclas, roda do mouse (linear ou ciclo), bloqueios | `:127-256`, `:258-353` | todo quadro, **inclusive no menu** (o `Plugin.Update` não tem guarda de raid — fato do enunciado) | **Manter o comportamento**, só na raid |
 | ST-03 | Força a Stance 0 ao deitar, apoiar, arma fixa ou escada | `:143-175` | todo quadro | **Manter**, por evento. A escada é detectada com `GetComponent("PlayerLadderController")` **a cada quadro** (`:160`): causa provável dos 0,50 ms do item 024 |
 | ST-04 | Reenvio da postura na rede ao mirar sem trocar de postura | `:1344-1372` | todo quadro (compara com o último envio) | **Manter**, por evento de mira |
@@ -260,8 +260,7 @@ Fora do interruptor geral hoje (o F12 promete o contrário, `SAM/Plugin.cs:322`)
 
 ### 4.8 O que vai para o TRL-Mobility (registro para a outra sessão)
 
-Oxigênio ao prender a respiração (MOV-12), limite de velocidade por postura e suspensão ao deitar (ST-01; D7 do
-Mobility, pendente), velocidade de agachar e inclinar (PL-07), rastejo rápido (NET-10). O Handling precisa do Mobility
+Oxigênio ao prender a respiração (MOV-12), velocidade de agachar e inclinar (PL-07), rastejo rápido (NET-10). O Handling precisa do Mobility
 só para saber se o jogador corre (o correr agachado liga a mesma marca de corrida, o que já travou as teclas de
 postura uma vez: `SAM/StanceManager.cs:177-190`).
 
@@ -274,6 +273,7 @@ postura uma vez: `SAM/StanceManager.cs:177-190`).
   `StaminaController.ExternalHandsDrainMult` por reflexão uma vez e grava um `Func<float>`
   (`mods/CustomClasses/modded/Client/StancesArmStaminaBridge.cs:40-46`). O Guilherme não quer reflexão: o mecanismo
   segue a decisão D2 do Mobility (referência de compilação com guarda × reflexão uma vez por raid);
+- o **limite de velocidade por postura** (causa 9001 em `MovementContext.AddStateSpeedLimit`, `SAM/StanceManager.cs:1283-1310`) e a suspensão ao deitar (`:1386-1428`), com a config `Stance N Modifies Movement Speed`/`Speed Multiplier`/`Apply When Prone` (D7 do Mobility) → item H-026. Pelo princípio do §5.1 item 7, vale só para o personagem de quem ligou;
 - `PlayerChangeSpeedPatch` (bloqueia a mudança de velocidade pela roda do mouse quando o modificador de postura está
   apertado): regra de tecla, entra no H-002.
 
@@ -281,10 +281,9 @@ Sugestão da sessão do Mobility, a avaliar no item: antes de portar a escrita d
 reenvio de eventos por reflexão, testar o canal nativo de consumo (`PlayerPhysicalClass.GClass773` +
 `AddConsumption`), já usado pela sobretaxa do correr agachado.
 
-**Contrato público do Handling** (proposta da sessão do Mobility, §6 do documento dela; aceito aqui como base): classe
-estática pública com `ApiVersion` (const), `Posture` (0 a 3), `IsPassiveBracing`, eventos `PostureChanged` e
-`PassiveBracingChanged`, disparados na thread principal a cada troca e uma vez no início da raid. O Handling não
-aplica limite de velocidade.
+**Ponto público do Handling.** Com a D7, o Mobility não lê nada do Handling e não há contrato entre os dois. O ponto
+público continua útil para o CustomClasses (perks na stamina de braço) e para mods futuros: classe estática com
+`ApiVersion`, `Posture` (0 a 3), `IsPassiveBracing` e os eventos de troca, ligada por dependência passiva (§5.1 item 7).
 
 ## 5. Proposta de arquitetura
 
@@ -372,7 +371,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | Item | Título | Cobre | Depende de |
 |---|---|---|---|
 | H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
-| H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público para o Mobility | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
+| H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
 | H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002 |
 | H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003 |
 | H-005 | Editor de curvas no jogo, com pré-visualização e gravação em arquivo | §5.2 | H-004 |
@@ -383,6 +382,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
 | H-011 | Checar câmara (painel) e atraso do painel de munição | CC-01, MD-01 | H-001 |
 | H-025 | Stamina de braço: 15 cenários, bloqueio do consumo nativo só no jogador local, F12 "Stamina Management", ponto de ligação do CustomClasses sem reflexão | §4.8 | H-002, H-010 |
+| H-026 | Limite de velocidade por postura e suspensão ao deitar (só no próprio personagem), na troca de postura em vez de conferir a cada quadro | ST-01 | H-002 |
 | H-012 | Manual Chambering, estudo FIKA: como a bala colocada à mão é replicada; regra para peers com config diferente; o que observadores e headless veem | MC-18, 30, 31, 35; NET-09 | H-001 |
 | H-013 | Camada de animador (estados resolvidos uma vez por arma, sem reflexão nem alocação por quadro) | MC-16, 20, 23 (infra) | H-001 |
 | H-014 | Câmara vazia continua vazia ao sacar e no início da raid | MC-01, 02, 33 | H-012, H-013 |
@@ -427,4 +427,5 @@ As quatro primeiras bloqueiam o início do código (H-001 a H-004).
 |---|---|---|
 | 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
 | 2026-12-14 | Claude | Stamina de braço e gancho do CustomClasses passam ao Handling (D1/D3 do Mobility); item H-025; D-7 e D-8 fechadas; D-14 nova |
+| 2026-12-14 | Claude | Limite de velocidade por postura fica no Handling (D7 do Mobility); item H-026; Mobility não depende mais do Handling |
 | 2026-12-14 | Claude | Princípio do Guilherme: tudo opcional por jogador e dependência passiva (§5.1 item 7); D-14 fechada; D-15 nova; limite do FIKA com jogador sem o mod |
