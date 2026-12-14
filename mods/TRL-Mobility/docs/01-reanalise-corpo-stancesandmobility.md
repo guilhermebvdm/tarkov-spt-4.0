@@ -1,7 +1,7 @@
 ---
 title: TRL-Mobility — Reanálise das partes de corpo do TRL-StancesAndMobility
 date: 2026-12-14
-status: 🔵 Em andamento (aguarda revisão do Guilherme)
+status: ✅ Aprovado (Guilherme, 2026-12-14)
 authors: [Guilherme, Claude]
 ---
 
@@ -35,7 +35,8 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 | D3 | O gancho `ExternalHandsDrainMult` que o CustomClasses usa (perks Steady Arms/Tireless Arms). | ➡️ Vai com a stamina de braço para o WeaponHandling. O Guilherme não quer reflection; o mecanismo segue a resposta da D2. |
 | D4 | Rastejar rápido entra na primeira versão? Com ou sem pacote próprio? | ✅ **Sim, na primeira versão, SEM pacote próprio** (Guilherme, 2026-12-14; a primeira resposta foi "com o pacote FIKA" e foi revista depois do limite do §5.1.1). Resposta por chamada de voz na sessão BodyCamera, relatada por ela: "Pode manter assim então". Ele aceitou o efeito em quem não tem o TRL-Mobility: o corpo de quem rasteja rápido anda na velocidade real e as pernas mexem no ritmo normal, como se deslizasse, sem erro. |
 | D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Item 002 de §8. |
-| D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | 🟡 Pendente. Proposta: **0,05 ms por quadro** em raid, medido pelo cronômetro da tela de depuração; zero fora da raid. O item 024 do StancesAndMobility mediu 0,50 ms só no `StanceManager.Update`. |
+| D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | ✅ **0,05 ms por quadro** em raid, medido pelo cronômetro da tela de depuração; zero fora da raid (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Com duas regras pedidas junto: guardar o que já buscou em vez de procurar de novo a cada quadro (regra 9) e rodar só dentro da raid (regra 1). |
+| D8 | Como fica a barra de oxigênio (C12)? | ✅ **Parte do HUD nativo do jogo**, junto das barras de stamina de corrida e de braço, como se fosse original, **abaixo da barra de stamina de corrida** (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Motivo: a barra atual é desenhada por cima da tela e sai do lugar conforme a resolução. ⚠️ Não conferido se o HUD nativo permite; verificar na spec técnica do item 007 e avisar se não der. |
 | D7 | O limite de velocidade por postura (C2) fica em qual mod? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). |
 
 ## 4. Inventário das partes de corpo
@@ -55,7 +56,7 @@ Veredito: ✅ manter como está · 🔧 manter com correção · ♻️ refazer 
 | C9 | Velocidade de agachar e inclinar | `Plugin.ApplyMovementSpeeds` (`Plugin.cs:1762`) | Grava `EFTHardSettings.POSE_CHANGING_SPEED` e `TILT_CHANGING_SPEED` | Configuração global do jogo: vale para bots; se o StancesAndMobility e o Mobility gravarem valores diferentes, vence o último | ✅ Mudança só no momento da raid; registrar que é global |
 | C10 | Dreno extra de oxigênio ao prender a respiração | Dentro do patch de rotação da **arma** (`Patches/ApplyComplexRotationPatch.cs:272-287`) | Tira `Oxygen Drain / sec × dt` a cada quadro com a respiração presa | Lógica de corpo escondida num patch de arma | ♻️ ⚠️ Canal nativo de consumo no `Oxygen`, ligado e desligado pelo `HoldBreath`; sem código por quadro. O dreno de **braço** ao prender a respiração vai com o C1 para o WeaponHandling |
 | C11 | Áudio de inspirar, expirar e batimento | `Patches/HoldBreathPatch.cs` (227 linhas) | Postfix em `PlayerPhysicalClass.HoldBreath`; OGG carregado no início da raid | `GameObject` com `DontDestroyOnLoad` nunca destruído; log a cada troca; o BodyCamera também tem respiração própria (`BodyCamBreath`), possível som duplicado | 🔧 Conferir com o BodyCamera antes de portar |
-| C12 | Barra de oxigênio | `UI/OxygenUI.cs` | Barra branca ao prender a respiração | `OnGUI` ativo também no menu; `SetPixel`+`Apply` (envio de textura à GPU) duas vezes por chamada, e o `OnGUI` roda várias vezes por quadro | ♻️ Componente criado só na raid; textura fixa e cor por `GUI.color` |
+| C12 | Barra de oxigênio | `UI/OxygenUI.cs` | Barra branca ao prender a respiração | `OnGUI` ativo também no menu; `SetPixel`+`Apply` (envio de textura à GPU) duas vezes por chamada, e o `OnGUI` roda várias vezes por quadro; posição fixa em pixels, sai do lugar conforme a resolução | ♻️ Barra dentro do HUD nativo, abaixo da stamina de corrida (D8) |
 | C13 | Telas de depuração | `SpeedLimitDebugUI.cs`, `StaminaDebugUI.cs`, `ProneRunDebugUI.cs` | Mostram causa de limite de velocidade, cenário de stamina e estado do rastejo rápido | Os três `OnGUI` ficam vivos o tempo todo, mesmo desligados | ♻️ Uma tela só, criada quando a chave de depuração liga. `ProneRunDebugUI` volta só com o C7 |
 
 Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mira, Manual Chambering, apoio passivo) é do WeaponHandling.
@@ -65,13 +66,14 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 ### 5.1 Regras
 
 1. **Patches de raid.** Só dois patches ficam sempre ligados: início (`GameWorld.OnGameStarted`) e fim (`GameWorld.OnDestroy`) da raid. Todos os outros ligam no início e desligam no fim, e cada recurso desligado no F12 desliga o próprio patch (modelo `SyncPatches` + `SetPatchActive` do BodyCamera).
-2. **Nada por quadro sem motivo.** Sem `Plugin.Update`. O que precisa rodar por quadro (C1 se o canal nativo falhar) vive num componente criado no início da raid e destruído no fim.
+2. **Nada por quadro sem motivo.** Sem `Plugin.Update`. O que precisa rodar por quadro (§5.4) vive em patch de raid ou num componente criado no início da raid e destruído no fim.
 3. **Reagir a eventos.** Entrada e saída do prone, `HoldBreath`, mudança de peso (`Physical.WeightRelatedValuesUpdated`), mudança da skill Strength.
 4. **Filtro por referência** em todo patch de método chamado para todos os jogadores. Nenhum `Traverse`/reflection no caminho quente.
 5. **Orçamento medido** (D6): cronômetro de depuração em cada patch quente, ligado por chave, com média e pico na tela de depuração.
 6. **Independente do WeaponHandling e em harmonia com o BodyCamera**: o Mobility não muda nada que o BodyCamera muda (câmera, movimento da arma, `WeaponFlipSpeed`).
 7. **Dependência passiva** (princípio do Guilherme para todos os mods TRL, 2026-12-14): cada mod funciona sozinho e só muda de comportamento se o outro estiver instalado. Quando houver ligação, é dependência fraca no BepInEx e uma classe de ligação tocada só depois de conferir que o outro plugin carregou, sem reflection.
 8. **Tudo opcional por jogador** (mesmo princípio): cada chave do F12 vale só para o próprio personagem; quem desliga continua vendo os amigos usarem a mecânica, e a config de um jogador nunca decide o personagem de outro.
+9. **Guardar o que já buscou** (D6): referência ao jogador, componentes e valores de config ficam guardados no início da raid ou quando mudam; nenhuma busca repetida a cada quadro.
 
 ### 5.1.1 Limite do FIKA para pacotes próprios
 
@@ -159,7 +161,7 @@ Pontos de convivência a respeitar:
 | 004 | Correr agachado | C6 | 003 |
 | 005 | Rastejar rápido | C7 sem pacote próprio (D4, §5.1.1) | 003, 004 |
 | 006 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
-| 007 | Prender a respiração | C10, C11, C12 (conferir com o `BodyCamBreath`) | 001 |
+| 007 | Prender a respiração | C10, C11, C12 com a barra no HUD nativo (D8; conferir com o `BodyCamBreath`) | 001 |
 | 008 | Mão ocupada em prone | C8 | 001 |
 | 009 | Agachar e inclinar | C9 | 001 |
 
@@ -170,6 +172,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | D6 aprovada com as regras 1 e 9; D8 (barra de oxigênio no HUD nativo); documento aprovado |
 | 2026-12-14 | Claude | D4 revista: rastejar rápido sem pacote próprio, com o efeito aceito em quem não tem o mod |
 | 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
