@@ -308,6 +308,23 @@ aplica limite de velocidade.
 6. **FIKA.** O observado avalia as mesmas curvas a partir do estado recebido (postura, mira, instante da troca), e
    quem entra na raid no meio recebe o estado atual (corrige o item 024 do backlog antigo).
 
+7. **Tudo opcional, por jogador, e dependência passiva** (decisão do Guilherme em 14/12/2026, vale para todos os
+   mods TRL):
+   - **Entre mods:** cada mod funciona sozinho e muda de comportamento se o outro estiver instalado (Mobility,
+     CustomClasses e Handling entre si). Mecanismo proposto: dependência fraca declarada no BepInEx (só ordem de
+     carga) + uma classe de ligação que só é tocada depois de conferir que o outro plugin carregou. Sem reflexão.
+   - **Entre jogadores:** cada mecânica tem interruptor próprio que vale **só para o personagem de quem o ligou**.
+     Quem desliga as posturas fica com a arma do jogo base e sem custo de stamina por postura, mas continua vendo os
+     amigos trocarem de postura. "Minhas mecânicas" e "ver os outros" são partes separadas.
+   - **A escolha de um jogador nunca decide a arma do outro.** O host não aplica a config dele à arma de um
+     convidado; vale a do dono. Isso fecha a classe de problema do MC-03, MC-07 e MC-14 (§4.6) e pede a pose remota
+     calibrada por quem envia (D-5 a).
+   - **Limite provado:** um jogador **sem o mod instalado** não sabe ler o nosso pacote. O FIKA lança erro ao receber
+     tipo não registrado (`references/fika-plugin/Fika.Core/Networking/LiteNetLib/Utils/NetPacketProcessor.cs:84-89`),
+     e o host tenta ler todo pacote, inclusive os que só repassa (`Fika.Core/Networking/FikaServer.cs:929-941`).
+     Então o pacote só pode ir para quem tem o mod: o H-007 precisa de um jeito de saber quem tem (como descobrir sem
+     mandar um pacote que o outro não lê é ❓ a pesquisar no FIKA).
+
 ### 5.2 Motor de movimento
 
 - **Pose-alvo por postura:** seis canais com nomes por extenso (lado, cima/baixo, frente/trás, cano sobe/desce,
@@ -393,11 +410,12 @@ As quatro primeiras bloqueiam o início do código (H-001 a H-004).
 | D-3 | **Convivência.** Desligar a parte de arma do StancesAndMobility durante a troca | (a) só ajustes no F12 dele (§5.4); (b) interruptor novo no código dele | **(a)** para postura, movimento e mira; a stamina de braço não tem chave no StancesAndMobility (multiplicadores em 1,0 a congelam), então o H-025 vai precisar de (b) para ela, com sua autorização |
 | D-12 | **Orçamento de custo** | pose ≤ 0,05 ms por quadro, entrada ≤ 0,01 ms, zero alocação por quadro | Aprovar os números ou trocar |
 | D-4 | Postura durante a conferência de parede (`WeaponOverlapping`) | manter (como hoje) ou retirar (como o BodyCamera faz com a dele) | Manter |
-| D-5 | Pose do jogador remoto | (a) a de quem envia (pacote leva a pose-alvo e a duração); (b) a de quem olha (hoje) | **(a)**: cada um vê o outro como o outro calibrou |
+| D-5 | Pose do jogador remoto | (a) a de quem envia (pacote leva a pose-alvo e a duração); (b) a de quem olha (hoje) | **(a)**: cada um vê o outro como o outro calibrou; é o que permite ver os amigos mesmo com as próprias posturas desligadas (§5.1 item 7) |
 | D-6 | Quem entra no meio da raid | (a) o host guarda o último estado de cada um e reenvia quando um jogador aparece; (b) reenvio periódico de baixa frequência | **(a)**, mais o estado pendente no receptor |
 | D-7 | Dono da stamina de braço | — | ✅ **Handling** (Guilherme, 14/12/2026, decisão D1 na sessão do Mobility) → item H-025 |
 | D-8 | `Passive Stamina Save` | — | ✅ **Handling**, junto da stamina de braço |
-| D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | referência de compilação com guarda (sem reflexão; o build deles passa a precisar da DLL do Handling) ou reflexão uma vez por raid | Referência com guarda, já que você não quer reflexão; é a D2 do Mobility, decidir uma vez para os dois |
+| D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Princípio decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7). Mecanismo proposto: dependência fraca no BepInEx + classe de ligação com guarda, sem reflexão |
+| D-15 | Interruptores por jogador: quais mecânicas ganham interruptor próprio | posturas (inclui custo de stamina por postura), movimento por curvas, tranco, apoio passivo, Manual Chambering, checagens | Um interruptor por mecânica, todos desligáveis sem afetar o "ver os outros" |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
 | D-11 | Atraso do painel de munição | tempo fixo (hoje) ou evento da animação de checagem | Evento, se existir um confiável; investigar no H-011 |
@@ -409,3 +427,4 @@ As quatro primeiras bloqueiam o início do código (H-001 a H-004).
 |---|---|---|
 | 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
 | 2026-12-14 | Claude | Stamina de braço e gancho do CustomClasses passam ao Handling (D1/D3 do Mobility); item H-025; D-7 e D-8 fechadas; D-14 nova |
+| 2026-12-14 | Claude | Princípio do Guilherme: tudo opcional por jogador e dependência passiva (§5.1 item 7); D-14 fechada; D-15 nova; limite do FIKA com jogador sem o mod |
