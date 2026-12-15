@@ -1,5 +1,10 @@
 # Changelog — TRL-Handling
 
+## 0.3.0 — 2026-12-14
+
+- Dono da postura (item H-002): postura da arma do jogador local (Stance 0 a 3) num lugar só, com teclas dedicadas, tecla de ciclo e Alt + roda (Linear ou Cycle); travas por evento ao deitar, apoiar, abrir o bipé, usar arma fixa e (com o Climbable Ladders) subir escada; Low Ready no início da raid; bloqueio do apoio ativo nas Stances 1 a 3; ponto público `HandlingApi` (postura e evento de troca). A arma ainda não se move: a pose entra no H-003.
+- Parte de servidor sobe junto para 0.3.0, sem mudança de código.
+
 ## 0.2.0 — 2026-12-14
 
 - Parte de servidor própria (item H-034): `TRL-Handling.Server` guarda o documento de valores (`config/values.json`) e o envia na rota `/trl/handling/values`. O cliente pede uma vez por execução, em segundo plano, e as mecânicas só ligam com os valores recebidos; sem resposta, ficam desligadas e o jogo segue normal.

@@ -60,6 +60,25 @@ Instalação: o cliente em `BepInEx/plugins/TRL-Handling/`; a parte de servidor 
 | T-034-08 | Release + servidor | FIKA com headless e amigo remoto | Todos recebem os valores do servidor do host; ninguém recusado nem desconectado | [ ] |
 | T-034-09 | Release + servidor | Junto da parte de servidor do TRL-Mobility | As duas carregam no servidor sem erro | [ ] |
 
+## H-002 — Dono da postura e teclas (0.3.0)
+
+A arma ainda **não se move** neste item: a postura aparece só no log. Ligar `Debug Log H-002 (Stance Owner)` no F12 (seção `9. Debug`, avançada) e filtrar com `Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[H-002\]"`. No StancesAndMobility, desligar a roda, as teclas e as posturas (guia de convivência). Critérios na [spec funcional](../backlog/002-dono-postura-teclas/002-dono-postura-teclas-01-spec.md).
+
+| Código | Build | O que fazer | O que confere | Resultado |
+|---|---|---|---|---|
+| T-002-01 | Release + servidor | Entrar na raid | Log: `Postura 0 → 2 (início)`; no hideout, sem essa linha | [ ] |
+| T-002-02 | Release + servidor | Alt + roda para cima e para baixo, várias vezes | Linhas `Postura` com motivo tecla, no eixo 1 ↔ 0 ↔ 2; a velocidade de andar não muda enquanto segura Alt | [ ] |
+| T-002-03 | Release + servidor | Configurar `Stance 3 - Custom Hotkey`; apertar duas vezes | 0 → 3 e depois 3 → 0 | [ ] |
+| T-002-04 | Release + servidor | Na Stance 2, deitar; girar a roda deitado; levantar | `Postura 2 → 0 (trava)`; deitado, `Tecla de postura ignorada: deitado` ou trava; ao levantar, continua 0 | [ ] |
+| T-002-05 | Release + servidor | Repetir o T-002-04 com apoio ativo, bipé aberto, arma fixa do cenário e escada (Climbable Ladders) | Mesma trava, com o nome dela na linha `Trava … ligou` | [ ] |
+| T-002-06 | Release + servidor | Mirando, girar a roda e apertar a tecla da Stance 3 | A postura não muda | [ ] |
+| T-002-07 | Release + servidor | Na Stance 1, sem mirar, apoiar numa parede; depois na Stance 0 | Na 1 não apoia (`Apoio ativo bloqueado`); na 0 apoia; com `Block Active Mount In Stance` desligada, apoia na 1 | [ ] |
+| T-002-08 | Release + servidor | Desligar `Enable Stances` no meio da raid; Alt + roda; religar | `Postura … → 0 (desligar)`; Alt + roda muda a velocidade como no jogo base; religar não repete o Low Ready | [ ] |
+| T-002-09 | Release, sem servidor | Entrar na raid; Alt + roda | Nada de postura; Alt + roda muda a velocidade como no jogo base | [ ] |
+| T-002-10 | Release + servidor | `Cost Overlay` ligado, andar e trocar de postura | Linha "Posturas" até 0,01 ms | [ ] |
+| T-002-11 | Release + servidor | FIKA com amigo e headless | Postura de um não aparece no log do outro; bots andam normal; nenhum erro `[H-002]` no headless | [ ] |
+| T-002-12 | Release + servidor | Raid 1 apoiado → morrer → raid 2 | Raid 2 começa sem trava (Alt + roda funciona) e em Low Ready | [ ] |
+
 ## Histórico de Alterações
 
 | Data | Autor | Alteração |
@@ -67,3 +86,4 @@ Instalação: o cliente em `BepInEx/plugins/TRL-Handling/`; a parte de servidor 
 | 2026-12-14 | Claude | Criado com os testes do H-001 |
 | 2026-12-14 | Claude | Testes do H-034; T-001-04 e T-001-05 passam a pedir a parte de servidor |
 | 2026-12-14 | Claude | Como ler o log de cada item |
+| 2026-12-14 | Claude | Testes do H-002 |
