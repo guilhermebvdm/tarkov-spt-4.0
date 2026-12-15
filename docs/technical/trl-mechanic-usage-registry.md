@@ -75,6 +75,7 @@ Decisões já tomadas, que servem de referência para o critério:
 | TRL-Mobility | 003 | `walk-speed` (andar mais devagar) e `sprint-speed` (correr mais devagar) | ✅ entram | base do mod; deixam o jogo mais difícil (decisão do agente pelo critério; Guilherme confirmou às 22:46) |
 | TRL-Mobility | 004 e 005 | correr agachado e rastejar rápido | fora | dão um movimento a mais; deixam o jogo igual ou mais fácil (decisão do agente pelo critério) |
 | TRL-Mobility | 006 | `body-inertia` (inércia do corpo) | ✅ entra | deixa o jogo mais difícil; conta com a chave ligada e o valor acima do normal do jogo (decisão do agente pelo critério) |
+| TRL-Mobility | 007 | `hold-breath-oxygen` (gasto extra de oxigênio ao prender a respiração) | ✅ entra | deixa o jogo mais difícil; conta só com o gasto extra acima de 0 (decisão do agente pelo critério) |
 
 ## 5. Em aberto
 
@@ -103,3 +104,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | docs(handling): item 002 properties, changelog and in-game tests |
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): isolate max speed, acceleration and bot speed in the final tests |
 | 2026-12-14 | Umbigo Preto | fix(TRL-Mobility): independent review of items 006-007 applied (0.11.1) |
+| 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 003 technical review 01 applied (0.4.1) |
