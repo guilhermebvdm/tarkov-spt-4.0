@@ -6,6 +6,7 @@
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
 | 001 | Base do mod | Identidade TRL, patches ligados só na raid e no hideout, estado da raid num objeto só, cronômetro de custo e convivência com o F12 do StancesAndMobility. | [001-base-mod/](./001-base-mod/) | 🟡 |
+| 034 | Parte de servidor | Servidor SPT próprio guarda e envia ao cliente os valores essenciais (curvas, posições-base, limites); sem resposta, as mecânicas ficam desligadas. | [034-parte-servidor/](./034-parte-servidor/) | ⚪ |
 
 ## Legenda
 
