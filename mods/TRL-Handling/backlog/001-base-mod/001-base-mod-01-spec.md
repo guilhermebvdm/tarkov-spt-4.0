@@ -38,7 +38,7 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso no log e não impede os demais. Erros repetidos são registrados com limite de repetição, para não inundar o log.
 - **Cronômetro de custo**, desligado por padrão. Ligado, mostra numa tela, para cada recurso, o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligado, a tela não existe na cena e não desenha nada.
 - **Convivência com o TRL-StancesAndMobility** (D-3, decidida): o item entrega um guia com a lista exata de ajustes no F12 do StancesAndMobility que desligam a parte de arma dele, sem mexer no código dele. A lista é separada pela parte que o Handling vai assumir (postura, movimento, mira), porque a troca é gradual. A stamina de braço fica fora: não tem chave no F12 dele e vai precisar de uma chave nova no código, com autorização, no H-025.
-- **Interruptor geral** (decidido pelo Guilherme em 14/12/2026, 21:35: "O geral também"): o F12 tem a chave "TRL-Handling ligado", além da chave de cada mecânica. Desligada, nenhuma mecânica age no próprio personagem; o jogador continua vendo os outros usarem as mecânicas (a parte de "ver os outros" não depende dela). Ligada, vale a chave de cada mecânica. Mudar a chave no meio da raid liga ou desliga na hora, como qualquer recurso.
+- **Interruptor geral** (decidido pelo Guilherme em 14/12/2026, 21:35: "O geral também"): o F12 tem a chave `Enable Mod (Global)` (nome pedido às 21:37 de 14/12/2026; mesmo nome no TRL-Mobility), além da chave de cada mecânica. Desligada, nenhuma mecânica age no próprio personagem; o jogador continua vendo os outros usarem as mecânicas (a parte de "ver os outros" não depende dela). Ligada, vale a chave de cada mecânica. Mudar a chave no meio da raid liga ou desliga na hora, como qualquer recurso.
 - **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-Mobility, CustomClasses e BodyCamera, e no solo sem FIKA. No FIKA o mod é obrigatório para todos na raid (reanálise §5.1 item 7). Cada mecânica é opcional por jogador; esta base ainda não tem mecânica.
 
 ## Critérios de aceite
@@ -91,3 +91,4 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
 | 2026-12-14 | Revisão `/review-spec` — 4 gaps + 3 corner cases corrigidos; 1 decisão marcada (interruptor geral) |
 | 2026-12-14 | Interruptor geral decidido: chave geral + chave por mecânica |
+| 2026-12-14 | Chave geral renomeada para `Enable Mod (Global)` |

@@ -47,12 +47,12 @@ Jogador local: `GameWorld.MainPlayer` ([GameWorld.cs:572](../../../../references
 
 | Seção | Nome (EN) | Tipo | Padrão | Faixa | Avançado | Tooltip (pt-BR) |
 |---|---|---|---|---|---|---|
-| `1. General` | `TRL-Handling Enabled` | bool | `true` | — | — | Chave geral. Desligada, nenhuma mecânica do TRL-Handling age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid. |
+| `1. General` | `Enable Mod (Global)` | bool | `true` | — | — | Chave geral. Desligada, nenhuma mecânica do TRL-Handling age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid. |
 | `9. Debug` | `Cost Overlay` | bool | `false` | — | sim | Mostra na tela o custo de cada recurso do mod em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, não existe na cena. |
 | `9. Debug` | `Dev Test Resource` | bool | `true` | — | sim | Só na build de desenvolvimento: recurso de teste que liga e desliga sem efeito no jogo, para conferir o ciclo. |
 | `9. Debug` | `Dev Test Resource Fails` | bool | `false` | — | sim | Só na build de desenvolvimento: faz o recurso de teste falhar ao ligar, para conferir que a falha não derruba os outros. |
 
-Nomes sem `=`, `\n`, `\t`, `\`, `"`, `'`, `[` ou `]` (restrição do BepInEx que causou o incidente de 12/07/2026). As duas chaves de desenvolvimento só são registradas com o símbolo `DEBUG`, então não aparecem no `.cfg` da build publicada. Tudo entra no `PROPRIEDADES.md` do mod (criado neste item).
+Nomes sem `=`, `\n`, `\t`, `\`, `"`, `'`, `[` ou `]` (restrição do BepInEx que causou o incidente de 12/07/2026). Parênteses passam: o StancesAndMobility usa a chave `Stance Kick Intensity (Toward the Chest)` em produção (`mods/TRL-StancesAndMobility/modded/Plugin.cs:629`). As duas chaves de desenvolvimento só são registradas com o símbolo `DEBUG`, então não aparecem no `.cfg` da build publicada. Tudo entra no `PROPRIEDADES.md` do mod (criado neste item).
 
 ## 4. Arquivos do mod
 
@@ -145,7 +145,7 @@ internal sealed class HandlingConfig
 
     internal HandlingConfig(ConfigFile cfg)
     {
-        MasterEnabled = cfg.Bind("1. General", "TRL-Handling Enabled", true,
+        MasterEnabled = cfg.Bind("1. General", "Enable Mod (Global)", true,
             "Chave geral. Desligada, nenhuma mecânica do TRL-Handling age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid.");
         CostOverlay = cfg.Bind("9. Debug", "Cost Overlay", false,
             new ConfigDescription("Mostra na tela o custo de cada recurso do mod em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout.",
@@ -676,3 +676,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec` |
+| 2026-12-14 | Chave geral renomeada para `Enable Mod (Global)` (Guilherme, 21:37) |
