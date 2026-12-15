@@ -72,7 +72,7 @@ Decisões já tomadas, que servem de referência para o critério:
 | TRL-Handling | H-002 | `Block Active Mount In Stance` | fora | as posturas 1 a 3 já não apoiam na parede; a trava não acrescenta dificuldade (Guilherme, 22:43) |
 | TRL-Mobility | 008 | `Block Movement While Hands Busy` | fora | fica ligada por padrão para todos; não conta como dificuldade (Guilherme, 22:36) |
 | TRL-Mobility | 009 | agachar, deitar e inclinar mais rápido | fora | deixa o jogo igual ao normal ou mais fácil (Guilherme, 22:39) |
-| TRL-Mobility | 003 | `walk-speed` (andar mais devagar) e `sprint-speed` (correr mais devagar) | ✅ entram | base do mod; deixam o jogo mais difícil (decisão do agente pelo critério, 22:45) |
+| TRL-Mobility | 003 | `walk-speed` (andar mais devagar) e `sprint-speed` (correr mais devagar) | ✅ entram | base do mod; deixam o jogo mais difícil (decisão do agente pelo critério; Guilherme confirmou às 22:46) |
 
 ## 5. Em aberto
 
@@ -97,3 +97,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 009 stays out of the bonus |
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 002 stance owner, technical spec and code before review (0.3.0) |
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 003 joins the bonus by the criterion |
+| 2026-12-14 | Umbigo Preto | docs(handling): item 002 properties, changelog and in-game tests |
