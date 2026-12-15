@@ -1,5 +1,13 @@
 # Changelog — TRL-Handling
 
+## 0.5.0 — 2026-12-15
+
+- Transição por curvas (item H-004): cada canal da arma tem a própria curva para entrar e sair de cada postura. Trocar de ideia no meio do movimento parte da velocidade visível, sem parada seca.
+- Entrar na mira a partir de uma postura acompanha a velocidade de mira da arma (0,12 a 0,45 s), e a câmera vai direto à mira, sem mergulhar.
+- `ADS Speed Compression (%)` (seção `4. Aiming`, padrão 0): aproxima a velocidade de mira de armas leves e pesadas, só no próprio personagem.
+- Régua de transição no log com `Debug Log H-004 (Transition Curves)`.
+- Parte de servidor: 42 curvas e 5 valores novos no `config/values.json`; saem os 5 valores `pose.*.seconds`. Cliente e servidor precisam ser da mesma versão.
+
 ## 0.4.1 — 2026-12-14
 
 - Revisão técnica do H-003 aplicada: a postura de arma compacta com coronha dobrada ou ausente fica sempre no mesmo lugar; dobrar a coronha em postura ajusta a pose; a postura sai durante o tiro às cegas.

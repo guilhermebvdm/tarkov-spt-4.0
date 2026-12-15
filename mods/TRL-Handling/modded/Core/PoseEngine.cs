@@ -6,21 +6,13 @@ namespace TarkovRedLine.Handling.Core;
 
 /// <summary>
 /// Motor de pose do jogador local (H-003). Soma à pose que o jogo montou no quadro a diferença da postura (camada de
-/// postura e mira; a reação é o H-006). Escrita relativa: nunca parte dos campos internos do jogo. Uma instância por
-/// ligação do recurso; descartada no fim da sessão. Só a thread principal, uma vez por quadro. Não aloca.
+/// postura e mira; a reação é o H-006), com uma curva por canal em cada transição (H-004). Escrita relativa: nunca
+/// parte dos campos internos do jogo. Uma instância por ligação do recurso; descartada no fim da sessão. Só a thread
+/// principal, uma vez por quadro. Não aloca.
 /// </summary>
 internal sealed class PoseEngine
 {
     private const float MaxStep = 0.1f;   // travada longa (alt-tab): a transição não dá um pulo de segundos
-
-    private struct Channels
-    {
-        internal Vector3 Move;
-        internal Vector3 Angles;
-        internal Vector3 Pivot;     // do osso da arma ao ponto de giro, no espaço do osso; congelado por transição
-        internal Vector3 ElbowL;
-        internal Vector3 ElbowR;
-    }
 
     /// <summary>
     /// Desvio somado a um campo do jogo que ele só zera em quadro com passo de física
@@ -49,29 +41,38 @@ internal sealed class PoseEngine
     private readonly Player _player;
     private readonly PostureOwner _owner;
     private readonly PoseTable _table;
+    private readonly CurveTable _curves;
     private readonly Transform _camera;
+    private readonly TransitionRuler _ruler = new TransitionRuler();
 
-    private Channels _cur;      // diferença visível agora
-    private Channels _from;
-    private Channels _to;
-    private float _elapsed;
-    private float _seconds;
-    private bool _moving;
+    private readonly PoseMotion _motion = new PoseMotion();
+
     private int _stance;        // postura que a diferença mostra ou para a qual está indo (0 = jogo base)
     private bool _wasAiming;
     private bool _stockPivot;   // a postura atual gira na coronha
     private bool _closer;       // valor do jogo usado no ponto de giro da coronha (arma compacta sem coronha aberta)
     private bool _invalidWarned;
+    private float _clockRatio = 1f;   // tempo que o jogo passa às mãos ÷ tempo real (Player.cs:26255), suavizado
     private ElbowSlot _elbowL;
     private ElbowSlot _elbowR;
 
+    // Câmera ao mirar (PA-01-02 do H-003): como desfazer a postura no osso da arma, no espaço do pai dele.
+    private bool _canUndo;
+    private bool _undone;
+    private Vector3 _gamePos;        // posição local do osso sem a postura
+    private Vector3 _posePos;        // posição local do osso com a postura
+    private Quaternion _undoTurn;
+    private Vector3 _savedPos;
+    private Quaternion _savedRot;
+
     private static ItemLog Log => ItemLog.Pose;
 
-    internal PoseEngine(Player player, PostureOwner owner, PoseTable table)
+    internal PoseEngine(Player player, PostureOwner owner, PoseTable table, CurveTable curves)
     {
         _player = player;
         _owner = owner;
         _table = table;
+        _curves = curves;
         Pwa = player.ProceduralWeaponAnimation;
         // Mesma rotação da raiz das mãos, sem olhar livre, inclinação nem recuo (ref: Assembly-CSharp/EFT/MovementContext.cs:554-562).
         _camera = Pwa.CameraContainer.transform;
@@ -80,47 +81,73 @@ internal sealed class PoseEngine
     /// <summary>Arma nova nas mãos: parte da diferença zero, sem herdar a da anterior.</summary>
     internal void ResetForWeapon()
     {
-        _cur = default;
-        _moving = false;
+        _motion.Reset();
         _stance = 0;
+        _canUndo = false;
+        _ruler.Cancel();
     }
 
     /// <summary>O recurso desligou: devolve os campos de cotovelo. A pose o próprio jogo refaz no quadro seguinte.</summary>
     internal void Dispose()
     {
+        EndCamera();
         ResetForWeapon();
         ApplyElbows();
     }
 
     /// <summary>Chamado depois que o jogo montou a pose da arma (ProceduralWeaponAnimation.ApplyComplexRotation).</summary>
-    internal void Apply(Quaternion scopeRotation)
+    /// <param name="gameDt">Tempo que o jogo passou ao método: não é o do quadro (Player.cs:26255).</param>
+    internal void Apply(Quaternion scopeRotation, float gameDt, float overweightAim)
     {
+        float real = Time.deltaTime;
+        if (real > 1e-4f) _clockRatio += (Mathf.Clamp(gameDt / real, 0.25f, 4f) - _clockRatio) * 0.05f;
+        _canUndo = false;
         bool aiming = Pwa.IsAiming;
-        UpdateTarget(aiming);
-        if (_moving) Advance();
+        UpdateTarget(aiming, overweightAim);
+        if (_motion.Moving)
+        {
+            // O tempo que o jogo passa ao método não é o do quadro (Player.cs:26255): usar o da Unity.
+            float dt = Mathf.Min(real, MaxStep);
+            bool done = _motion.Advance(dt);
+            if (_ruler.Active)
+            {
+                _ruler.Sample(dt, _motion, CameraLocal());
+                if (done) _ruler.End(true);
+            }
+        }
         ApplyElbows();
 
         // MOV-08: o tombamento da mira lateral é aplicado pelo jogo à direita da rotação (ProceduralWeaponAnimation.cs:1775).
         // Desfeito só na escrita; o campo do jogo fica como está, porque ele interpola a partir dele.
         bool straighten = Plugin.Cfg.StraightenCantedSights.Value && Mathf.Abs(scopeRotation.y) > 1e-4f;
-        bool hasPose = _moving || _stance != 0;
+        bool hasPose = _motion.Moving || _stance != 0;
         if (!hasPose && !straighten) return;
 
         Transform root = Pwa.HandsContainer.WeaponRootAnim;
         Vector3 pos = root.position;
         Quaternion rot = root.rotation;
-        if (straighten) rot *= Quaternion.Inverse(scopeRotation);
+        Quaternion fix = straighten ? Quaternion.Inverse(scopeRotation) : Quaternion.identity;
+        if (straighten) rot *= fix;
+        bool undo = hasPose && aiming;
+        Quaternion gameRot = Quaternion.identity;
+        if (undo)
+        {
+            _gamePos = root.localPosition;
+            gameRot = root.localRotation * fix;   // a mira endireitada faz parte da mira final: não é desfeita
+        }
 
         if (hasPose)
         {
             Quaternion cam = _camera.rotation;
             // Ordem: aponta, depois sobe, depois tomba, em eixos da câmera (Unity: +X abaixa o cano, +Z tomba anti-horário).
-            Quaternion local = Quaternion.AngleAxis(-_cur.Angles.z, Vector3.forward)
-                             * Quaternion.AngleAxis(-_cur.Angles.x, Vector3.right)
-                             * Quaternion.AngleAxis(_cur.Angles.y, Vector3.up);
+            float[] cur = _motion.Cur;
+            Quaternion local = Quaternion.AngleAxis(-cur[PoseChannel.RollCw], Vector3.forward)
+                             * Quaternion.AngleAxis(-cur[PoseChannel.MuzzleUp], Vector3.right)
+                             * Quaternion.AngleAxis(cur[PoseChannel.MuzzleRight], Vector3.up);
             Quaternion turn = cam * local * Quaternion.Inverse(cam);
-            Vector3 toPivot = rot * _cur.Pivot;
-            pos += cam * _cur.Move + toPivot - turn * toPivot;   // girar em volta do ponto: ele só se desloca por Move
+            Vector3 toPivot = rot * _motion.Get(PoseChannel.Pivot);
+            // Girar em volta do ponto: ele só se desloca pelos três primeiros canais.
+            pos += cam * _motion.Get(PoseChannel.Side) + toPivot - turn * toPivot;
             rot = turn * rot;
         }
 
@@ -135,9 +162,43 @@ internal sealed class PoseEngine
             return;
         }
         root.SetPositionAndRotation(pos, rot);
+        if (undo)
+        {
+            _posePos = root.localPosition;
+            _undoTurn = gameRot * Quaternion.Inverse(root.localRotation);
+            _canUndo = true;
+        }
     }
 
-    private void UpdateTarget(bool aiming)
+    /// <summary>
+    /// Antes de o jogo calcular a câmera da mira: põe o osso da arma onde ele estaria sem a postura. A câmera vai direto
+    /// ao ponto final da mira, em vez de seguir a mira ainda deslocada (ref: ProceduralWeaponAnimation.cs:2002-2046).
+    /// Mantém o que outros códigos somaram ao osso depois do motor.
+    /// </summary>
+    internal void BeginCamera()
+    {
+        if (!_canUndo || _undone) return;
+        Transform root = Pwa.HandsContainer.WeaponRootAnim;
+        if (root == null) return;
+        _savedPos = root.localPosition;
+        _savedRot = root.localRotation;
+        _undone = true;
+        root.localPosition = _gamePos + _undoTurn * (_savedPos - _posePos);
+        root.localRotation = _undoTurn * _savedRot;
+    }
+
+    /// <summary>Devolve o osso da arma. Roda sempre, mesmo se o cálculo da câmera lançar.</summary>
+    internal void EndCamera()
+    {
+        if (!_undone) return;
+        _undone = false;
+        Transform root = Pwa.HandsContainer.WeaponRootAnim;
+        if (root == null) return;
+        root.localPosition = _savedPos;
+        root.localRotation = _savedRot;
+    }
+
+    private void UpdateTarget(bool aiming, float overweightAim)
     {
         int wanted = 0;
         if (!aiming && Pwa.BlindfireBlender.Target == 0f   // tiro às cegas: vale a pose do jogo (PA-01-06)
@@ -145,21 +206,26 @@ internal sealed class PoseEngine
             && _player.HealthController != null && _player.HealthController.IsAlive)
             wanted = _owner.Current;
 
-        bool aimChanged = aiming != _wasAiming;
+        bool aimStarted = aiming && !_wasAiming;
         _wasAiming = aiming;
         // Coronha dobrada ou aberta em postura: o ponto de giro do jogo mudou, refaz a transição para a mesma postura (PA-01-01).
         bool stockChanged = wanted != 0 && _stockPivot && Pwa._shouldMoveWeaponCloser != _closer;
-        if (wanted == _stance && !stockChanged) return;
+        // Mirou no meio da volta à frente: a pose passa a sair no tempo da mira.
+        bool aimTakesOver = aimStarted && _motion.Moving && wanted == 0;
+        if (wanted == _stance && !stockChanged && !aimTakesOver) return;
+
+        bool toAim = wanted == 0 && aiming;
+        CurveSet set = toAim ? _curves.Aim : wanted != 0 ? _curves.In[wanted] : _curves.Out[_stance];
+        // Taxa da câmera do jogo ao mirar (ref: ProceduralWeaponAnimation.cs:2070), convertida para tempo real.
+        float scale = toAim ? _curves.AimSeconds(Pwa.AimingSpeed * Pwa.CameraSmoothSteady * overweightAim * _clockRatio) : 1f;
 
         PoseTarget t = _table.Stances[wanted];
-        bool fromZero = !_moving && _stance == 0;
-        _from = _cur;
-        _to = new Channels { Move = t.Move, Angles = t.Angles, ElbowL = t.ElbowL, ElbowR = t.ElbowR };
         // Ponto de giro congelado por transição: o do jogo muda ao mirar (ProceduralWeaponAnimation.cs:1221-1250).
         // Indo para a Stance 0, mantém o atual; saindo de diferença zero, já começa no novo (sem giro, tanto faz).
+        Vector3 pivot;
         if (wanted == 0)
         {
-            _to.Pivot = _cur.Pivot;
+            pivot = _motion.Get(PoseChannel.Pivot);
             _stockPivot = false;
         }
         else
@@ -169,33 +235,16 @@ internal sealed class PoseEngine
             // Player.cs:13732) e o ponto ficaria o da arma com coronha (PA-01-01). Uma vez por transição.
             if (_stockPivot) Pwa.CheckShouldMoveWeaponCloser();
             _closer = Pwa._shouldMoveWeaponCloser;
-            _to.Pivot = PivotOf(t.Pivot);
+            pivot = PivotOf(t.Pivot);
+            if (!_motion.Moving && _stance == 0) _motion.SetPivot(pivot);
         }
-        if (fromZero) _from.Pivot = _to.Pivot;
-        _elapsed = 0f;
-        _seconds = aimChanged ? _table.AimSeconds : t.Seconds;
-        _moving = true;
-        if (Log.On) Log.Debug($"Pose: Stance {_stance} → {wanted}{(aiming ? " (mira)" : "")} em {_seconds:0.00} s, giro em {t.Pivot} {_to.Pivot:F3}.");
-        _stance = wanted;
-    }
 
-    private void Advance()
-    {
-        // O tempo que o jogo passa ao método não é o do quadro (Player.cs:26255): usar o da Unity.
-        _elapsed += Mathf.Min(Time.deltaTime, MaxStep);
-        float u = _elapsed / _seconds;
-        if (u >= 1f)
-        {
-            _cur = _to;        // exato: na mira e na Stance 0, diferença zero de verdade
-            _moving = false;
-            return;
-        }
-        float s = u * u * (3f - 2f * u);   // provisório até as curvas por canal do H-004
-        _cur.Move = Vector3.LerpUnclamped(_from.Move, _to.Move, s);
-        _cur.Angles = Vector3.LerpUnclamped(_from.Angles, _to.Angles, s);
-        _cur.Pivot = Vector3.LerpUnclamped(_from.Pivot, _to.Pivot, s);
-        _cur.ElbowL = Vector3.LerpUnclamped(_from.ElbowL, _to.ElbowL, s);
-        _cur.ElbowR = Vector3.LerpUnclamped(_from.ElbowR, _to.ElbowR, s);
+        _motion.Start(set, scale, t.Move, t.Angles, t.ElbowL, t.ElbowR, pivot);
+
+        if (ItemLog.Curves.On)
+            _ruler.Begin($"Stance {_stance} → {(toAim ? "mira" : "Stance " + wanted)}", _motion.Seconds, CameraLocal());
+        if (Log.On) Log.Debug($"Pose: Stance {_stance} → {wanted}{(aiming ? " (mira)" : "")} em {_motion.Seconds:0.00} s, giro em {t.Pivot} {pivot:F3}.");
+        _stance = wanted;
     }
 
     /// <summary>
@@ -206,8 +255,8 @@ internal sealed class PoseEngine
     {
         TurnAwayEffector ta = Pwa.TurnAway;
         if (ta == null) return;
-        _elbowL.Apply(ref ta.LElbowShift_1, _cur.ElbowL);
-        _elbowR.Apply(ref ta.RElbowShift_1, _cur.ElbowR);
+        _elbowL.Apply(ref ta.LElbowShift_1, _motion.Get(PoseChannel.ElbowL));
+        _elbowR.Apply(ref ta.RElbowShift_1, _motion.Get(PoseChannel.ElbowR));
     }
 
     private Vector3 PivotOf(PivotKind kind)
@@ -224,6 +273,12 @@ internal sealed class PoseEngine
         if (point == null) return Pwa._shouldMoveWeaponCloser ? hands.RotationCenterWoStock : hands.RotationCenter;
         Transform root = hands.WeaponRootAnim;
         return Quaternion.Inverse(root.rotation) * (point.position - root.position);
+    }
+
+    private Vector3 CameraLocal()
+    {
+        Transform cam = Pwa.HandsContainer.CameraTransform;
+        return cam != null ? cam.localPosition : Vector3.zero;
     }
 
     private static bool IsFinite(Vector3 p, Quaternion r)

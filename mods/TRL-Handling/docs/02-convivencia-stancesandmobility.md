@@ -50,7 +50,7 @@ O waypoint de mira (`Stance N ADS Waypoint`, nas seções de cada postura) só a
 
 | Seção | Chave | Padrão | Valor que desliga | Linha | Substituída por |
 |---|---|---|---|---|---|
-| Stance Transition & Kick | `ADS Speed Compression (%)` | 0 | 0 | 748 | H-004 |
+| Stance Transition & Kick | `ADS Speed Compression (%)` | 0 | 0 (ligada nos dois mods, comprime duas vezes) | 748 | H-004 |
 | ADS Default Values (Advanced) | `Reset Positions When Aiming` | true | manter | 855 | — |
 | ADS Default Values (Advanced) | `ADS Pitch`, `ADS Yaw`, `ADS Roll`, `ADS Forward/Backward`, `ADS Up/Down`, `ADS Sideways` | 0 | 0 | 863-903 | — |
 
@@ -69,7 +69,7 @@ Com `Reset Positions When Aiming` ligado e os seis valores de ADS em 0, a pose a
 - **Stamina de braço:** a Stance 0 gasta stamina de braço com multiplicador 0,5 (`Plugin.cs:54`, seção `Stamina Management`). Continua assim até o H-025, que precisa de uma chave nova no código do StancesAndMobility (autorização pendente).
 - **Custo por quadro:** o patch de pose do StancesAndMobility continua rodando a cada quadro (`Patches/ApplyComplexRotationPatch.cs:198-218`), mas na Stance 0 escreve a mesma pose do jogo (leitura de código, não medido em jogo). O guia desliga o comportamento, não o custo.
 - **Entre raids:** a mola de pose do StancesAndMobility não volta a zero entre raids. Se a raid anterior terminou fora da Stance 0, pode haver um retorno breve da arma no início da próxima.
-- **Câmera:** os dois mods gravam a mesma posição da câmera, e os valores de fábrica são iguais. Desligar a do StancesAndMobility antes de entrar na raid: mudada no meio dela, ele regrava a câmera por cima do TRL-Handling.
+- **Câmera:** os dois mods gravam a mesma posição da câmera, e os valores de fábrica são iguais. Desligar a do StancesAndMobility antes de entrar na raid: mudada no meio dela, ele regrava a câmera por cima do TRL-Handling. Com o FOVFix instalado, nenhuma das duas chaves tem efeito: ele grava a posição da câmera a cada quadro.
 - **Ordem dos patches de pose:** o StancesAndMobility reescreve a pose a cada quadro; o TRL-Handling foi registrado para rodar depois dele e antes do BodyCamera. Se uma postura não mover a arma com os dois instalados, conferir essa ordem primeiro.
 
 Nada deste guia foi testado em jogo ainda.
@@ -80,3 +80,4 @@ Nada deste guia foi testado em jogo ainda.
 |---|---|---|
 | 2026-12-14 | Claude | Criado no H-001, a partir do `Plugin.cs` do StancesAndMobility 2.29.x |
 | 2026-12-14 | Claude | H-003: câmera, mira lateral e ordem dos patches de pose |
+| 2026-12-15 | Claude | H-004: compressão da mira nos dois mods; FOVFix e a posição da câmera |

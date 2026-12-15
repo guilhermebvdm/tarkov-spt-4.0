@@ -3,7 +3,7 @@
 Mod do Tarkov Red Line para tudo o que se faz com a arma na mão (posturas, pose, mira, recarga, checagens). Substitui, aos poucos, a metade de arma do TRL-StancesAndMobility.
 
 - **SPT:** 4.0.13 · **EFT:** 0.16.9 · **GUID:** `com.trl.handling`
-- **Estado:** 0.4.1: base (H-001), parte de servidor (H-034), dono da postura (H-002) e motor de pose (H-003). A postura move a arma com uma transição simples; as curvas entram no H-004. Nada testado em jogo ainda.
+- **Estado:** 0.5.0: base (H-001), parte de servidor (H-034), dono da postura (H-002), motor de pose (H-003) e transição por curvas (H-004). Nada testado em jogo ainda.
 - **Onde age:** raid e hideout. Fora deles, nenhum patch de mecânica fica ligado.
 
 ## Instalação: duas partes

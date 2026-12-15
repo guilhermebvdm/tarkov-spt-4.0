@@ -34,6 +34,10 @@ internal sealed class HandlingConfig
     internal readonly ConfigEntry<float> CameraUp;
     internal readonly ConfigEntry<float> CameraForward;
     internal event Action? CameraOffsetChanged;
+
+    // H-004: mira
+    internal readonly ConfigEntry<int> AdsSpeedCompression;
+    internal event Action? AdsSpeedChanged;
 #if DEBUG
     internal readonly ConfigEntry<bool> DevTest;
     internal readonly ConfigEntry<bool> DevTestFails;
@@ -99,6 +103,12 @@ internal sealed class HandlingConfig
         CameraSide.SettingChanged += OnCameraOffset;
         CameraUp.SettingChanged += OnCameraOffset;
         CameraForward.SettingChanged += OnCameraOffset;
+
+        AdsSpeedCompression = cfg.Bind("4. Aiming", "ADS Speed Compression (%)", 0, new ConfigDescription(
+            "Aproxima a velocidade de mira de armas leves e pesadas: a leve mira mais devagar e a pesada mais rápido. 0 mantém a velocidade do jogo; 100 deixa todas iguais. Só no seu personagem.",
+            new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Order = 100 }));
+        // Primeiro liga ou desliga (o 0 desliga); depois quem está ligado recalcula.
+        AdsSpeedCompression.SettingChanged += (_, __) => { AnyToggleChanged?.Invoke(); AdsSpeedChanged?.Invoke(); };
 
         StancesEnabled.SettingChanged += OnChanged;
         BlockActiveMountInStance.SettingChanged += OnChanged;

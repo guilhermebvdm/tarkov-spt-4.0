@@ -25,6 +25,7 @@ internal sealed class PoseFeature : Feature
     {
         Slot = CostSlot;
         Patches.Add(new WeaponPosePatch());
+        Patches.Add(new CameraTargetPatch());   // H-004
     }
 
     protected override void OnEnable(HandlingSession session)
@@ -33,7 +34,8 @@ internal sealed class PoseFeature : Feature
             ?? throw new InvalidOperationException("o dono da postura (H-002) não está ligado");
         Player player = session.LocalPlayer!;
         var table = new PoseTable();                       // lança se o servidor não mandou algum valor
-        Engine = new PoseEngine(player, owner, table);
+        var curves = new CurveTable();                     // idem, para as curvas (H-004)
+        Engine = new PoseEngine(player, owner, table, curves);
         _player = player;
         player.OnHandsControllerChanged += OnHandsChanged;   // ref: Assembly-CSharp/EFT/Player.cs:25532
     }

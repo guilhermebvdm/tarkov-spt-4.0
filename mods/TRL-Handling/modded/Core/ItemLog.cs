@@ -22,6 +22,7 @@ internal sealed class ItemLog
     internal static ItemLog Server = null!;   // H-034: valores da parte de servidor
     internal static ItemLog Stances = null!;  // H-002: dono da postura, teclas, travas
     internal static ItemLog Pose = null!;     // H-003: motor de pose, posição da câmera
+    internal static ItemLog Curves = null!;   // H-004: curvas, câmera ao mirar, velocidade de mira, régua
 
     internal readonly string Id;
     private readonly string _tag;
@@ -49,6 +50,7 @@ internal sealed class ItemLog
         Server = For("H-034", "Server Values");
         Stances = For("H-002", "Stance Owner");
         Pose = For("H-003", "Pose Engine");
+        Curves = For("H-004", "Transition Curves");
     }
 
     /// <summary>Um log por item; o mesmo ID retorna o mesmo log. Registra a chave "Debug Log H-NNN (nome)".</summary>

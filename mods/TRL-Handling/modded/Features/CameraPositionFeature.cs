@@ -27,6 +27,8 @@ internal sealed class CameraPositionFeature : Feature
         _hands = hands;
         Plugin.Cfg.CameraOffsetChanged += Write;
         Write();
+        if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fontaine.fovfix"))
+            Log.Info("FOVFix instalado: ele grava a posição da câmera a cada quadro, então Enable Camera Position não tem efeito.");
     }
 
     protected override void OnDisable()
