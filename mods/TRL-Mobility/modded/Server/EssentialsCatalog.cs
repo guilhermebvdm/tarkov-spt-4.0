@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.7.0",
+        Version = "0.8.0",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -28,6 +28,11 @@ public static class EssentialsCatalog
             // Item 003. Old mod defaults (walk x0.9, sprint x0.8); final range x0.1..x2.0 like the old F12 range.
             ["walk.speed"] = new() { Base = 0.9, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.1112, AdjustMax = 2.2222 },
             ["sprint.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
+            // Item 004 (old mod defaults). Speed x1.25 (final x1..x2, the old range); pose threshold 0.5 (final 0.1..1);
+            // stamina surcharge 0/s (final 0..30/s).
+            ["crouchrun.speed"] = new() { Base = 1.25, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.8, AdjustMax = 1.6 },
+            ["crouchrun.pose"] = new() { Base = 0.5, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -0.4, AdjustMax = 0.5 },
+            ["crouchrun.stamina"] = new() { Base = 0.0, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = 0.0, AdjustMax = 30.0 },
         },
         Curves = new Dictionary<string, double[][]>
         {

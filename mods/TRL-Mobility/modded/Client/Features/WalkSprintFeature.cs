@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using BepInEx.Bootstrap;
 using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
 using TarkovRedLine.Mobility.Core;
 using TarkovRedLine.Mobility.Patches;
 
@@ -32,7 +29,6 @@ internal static class WalkSprint
     internal static ItemLog Log = null!;
     internal static int Slot;
 
-    internal static readonly SharedPatchSet Patches = new SharedPatchSet(new MaxSpeedPatch(), new SpeedLimitsPatch());
 
     internal static bool Applies(MovementContext mc) => ReferenceEquals(mc, Own) || (Bots.Count > 0 && Bots.Contains(mc));
 
@@ -81,7 +77,8 @@ internal sealed class WalkSprintFeature : Feature
         if (!WalkSprint.Refresh()) throw new InvalidOperationException("server answer has no walk.speed/sprint.speed (older TRL-Mobility-Server?)");
         if (OldModLoaded)
             Log.Warn("TRL-StancesAndMobility is loaded: its Walk/Sprint Speed Multipliers multiply with these; set them to 1.0 to use only TRL-Mobility.");
-        WalkSprint.Patches.Acquire();
+        SpeedPatches.MaxSpeed.Acquire();
+        SpeedPatches.SpeedLimits.Acquire();
         _holding = true;
         WalkSprint.Own = session.LocalPlayer!.MovementContext;
         WalkSprint.MarkDirty(WalkSprint.Own);
@@ -93,7 +90,7 @@ internal sealed class WalkSprintFeature : Feature
         MovementContext? mc = WalkSprint.Own;
         WalkSprint.Own = null;
         WalkSprint.MarkDirty(mc);   // next recompute is vanilla
-        if (_holding) { WalkSprint.Patches.Release(); _holding = false; }
+        if (_holding) { SpeedPatches.MaxSpeed.Release(); SpeedPatches.SpeedLimits.Release(); _holding = false; }
     }
 }
 
@@ -113,7 +110,8 @@ internal sealed class BotWalkSprintFeature : Feature
     protected override void OnEnable(MobilitySession session)
     {
         if (!WalkSprint.Refresh()) throw new InvalidOperationException("server answer has no walk.speed/sprint.speed (older TRL-Mobility-Server?)");
-        WalkSprint.Patches.Acquire();
+        SpeedPatches.MaxSpeed.Acquire();
+        SpeedPatches.SpeedLimits.Acquire();
         _holding = true;
         _world = session.World;
         List<Player> list = _world.AllAlivePlayersList;
@@ -129,7 +127,7 @@ internal sealed class BotWalkSprintFeature : Feature
         var gone = new List<MovementContext>(WalkSprint.Bots);
         WalkSprint.Bots.Clear();
         for (int i = 0; i < gone.Count; i++) WalkSprint.MarkDirty(gone[i]);
-        if (_holding) { WalkSprint.Patches.Release(); _holding = false; }
+        if (_holding) { SpeedPatches.MaxSpeed.Release(); SpeedPatches.SpeedLimits.Release(); _holding = false; }
     }
 
     private void OnPersonAdd(IPlayer person)
@@ -146,41 +144,5 @@ internal sealed class BotWalkSprintFeature : Feature
             WalkSprint.MarkDirty(p.MovementContext);
             if (Log.On) Log.Debug($"Bot {p.Profile?.Nickname ?? "?"} gets the speeds.");
         }
-    }
-}
-
-/// <summary>Walk: multiplies MovementContext.MaxSpeed (ref: Assembly-CSharp/EFT/MovementContext.cs:910).</summary>
-internal sealed class MaxSpeedPatch : MobilityPatch
-{
-    public MaxSpeedPatch() : base(nameof(MaxSpeedPatch)) { }
-
-    protected override MethodBase GetTargetMethod() => AccessTools.PropertyGetter(typeof(MovementContext), nameof(MovementContext.MaxSpeed));
-
-    [PatchPostfix]
-    private static void Postfix(MovementContext __instance, ref float __result)
-    {
-        if (!WalkSprint.Applies(__instance)) return;   // every other character: one compare (+ one set lookup with Bots Too)
-        __result *= WalkSprint.WalkMult;
-    }
-}
-
-/// <summary>
-/// Sprint: multiplies StateSprintSpeedLimit after the game recomputes the speed limits
-/// (ref: Assembly-CSharp/EFT/MovementContext.cs:1798-1806, method_4; runs only when a limit changes).
-/// </summary>
-internal sealed class SpeedLimitsPatch : MobilityPatch
-{
-    public SpeedLimitsPatch() : base(nameof(SpeedLimitsPatch)) { }
-
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(MovementContext), "method_4", Type.EmptyTypes);
-
-    [PatchPostfix]
-    private static void Postfix(MovementContext __instance)
-    {
-        if (!WalkSprint.Applies(__instance)) return;
-        long t = CostMeter.Begin();
-        try { __instance.StateSprintSpeedLimit *= WalkSprint.SprintMult; }
-        catch (Exception ex) { ThrottledLog.Error(WalkSprint.Log, "sprint limit", ex); }
-        finally { CostMeter.End(WalkSprint.Slot, t); }
     }
 }

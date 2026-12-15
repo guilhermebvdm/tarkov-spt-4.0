@@ -22,6 +22,10 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<float> WalkSpeedAdjust;
     internal readonly ConfigEntry<float> SprintSpeedAdjust;
     internal readonly ConfigEntry<bool> WalkSprintBotsToo;
+    internal readonly ConfigEntry<bool> CrouchRunOn;
+    internal readonly ConfigEntry<float> CrouchRunSpeedAdjust;
+    internal readonly ConfigEntry<float> CrouchRunPoseAdjust;
+    internal readonly ConfigEntry<float> CrouchRunStaminaAdjust;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
@@ -79,6 +83,23 @@ internal sealed class MobilityConfig
                 "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
+        CrouchRunOn = cfg.Bind(WalkSection, "Crouch Run", false,
+            new ConfigDescription(
+                "Segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Gasta a stamina de corrida do jogo. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem.",
+                null, new ConfigurationManagerAttributes { Order = 20 }));
+        CrouchRunSpeedAdjust = cfg.Bind(WalkSection, "Crouch Run Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de correr agachado enviada pelo servidor (×1,25). 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.5f, 2f), new ConfigurationManagerAttributes { Order = 19 }));
+        CrouchRunPoseAdjust = cfg.Bind(WalkSection, "Crouch Run Pose Threshold Adjust", 0f,
+            new ConfigDescription(
+                "Soma ao nível de postura base (0,5) abaixo do qual o correr agachado age. Acima dele, a tecla de correr levanta e corre normal, como no jogo. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(-0.5f, 0.5f), new ConfigurationManagerAttributes { Order = 18 }));
+        CrouchRunStaminaAdjust = cfg.Bind(WalkSection, "Crouch Run Stamina Surcharge", 0f,
+            new ConfigDescription(
+                "Gasto extra de stamina por segundo ao correr agachado, somado ao gasto normal de corrida. 0 = só o gasto do jogo. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0f, 30f), new ConfigurationManagerAttributes { Order = 17 }));
+
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
@@ -103,6 +124,7 @@ internal sealed class MobilityConfig
         ProneHandsBusyBlock.SettingChanged += OnToggleChanged;
         WalkSprint.SettingChanged += OnToggleChanged;
         WalkSprintBotsToo.SettingChanged += OnToggleChanged;
+        CrouchRunOn.SettingChanged += OnToggleChanged;
         WalkSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         SprintSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         FasterPose.SettingChanged += OnPoseKeyChanged;

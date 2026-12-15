@@ -24,7 +24,7 @@ O log do jogo fica em `BepInEx/LogOutput.log`, na pasta do jogo. Cada linha do m
 Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[M-009\]"
 ```
 
-Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-003 andar e correr, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
+Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-003 andar e correr, M-004 correr agachado, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
 
 ## 001 — Esqueleto ([as-built](../backlog/001-esqueleto-mod/001-esqueleto-mod-05-asbuild.md))
 
@@ -81,6 +81,18 @@ Construído pela leitura do código, sem medição: este bloco confere a leitura
 | 003-5 | FIKA com headless e um amigo: cada um com a própria chave; `Bots Too` só no headless | Cada um com a própria velocidade; bots pela escolha do headless |
 | 003-6 | Personagem pesado (mochila cheia) andando | Fica mais lento que sem o mod, na mesma proporção |
 
+## 004 — Correr agachado ([as-built](../backlog/004-correr-agachado/004-correr-agachado-05-asbuild.md))
+
+Ligar `Crouch Run` (desligada por padrão). StancesAndMobility fora ou com `Enable Crouch Run` desligada.
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 004-1 | Agachado, segurar correr + W | Continua agachado, mais rápido (Speed Readout ≈ ×1,25 do andar agachado), braços abaixados; soltar volta ao normal; com `Debug Log M-004`, `Crouch run started/stopped` |
+| 004-2 | Quase em pé (postura acima da metade), segurar correr | Levanta e corre normal |
+| 004-3 | Mirando parado, segurar correr (prender a respiração) | Não acelera nem gasta stamina extra |
+| 004-4 | Correr agachado → levantar correndo → soltar → tentar agachar andando | Agacha normal; não volta a correr em pé sozinho |
+| 004-5 | `Crouch Run Stamina Surcharge` em 10 e desligar `Crouch Run` no meio de uma corrida agachada | Stamina cai mais rápido; ao desligar, braços e gasto voltam ao normal na hora |
+
 ## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
 
 Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multiplier` e `Lean Speed Multiplier` dele em 1,0 (senão as velocidades se multiplicam).
@@ -108,3 +120,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | 008-5 refeito: trava do StancesAndMobility sem chave |
 | 2026-12-14 | Claude | 009-8: bots nascidos depois do início |
 | 2026-12-14 | Claude | Item 003 |
+| 2026-12-14 | Claude | Item 004 |
