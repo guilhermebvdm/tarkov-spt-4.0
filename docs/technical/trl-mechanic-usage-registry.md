@@ -73,6 +73,8 @@ Decisões já tomadas, que servem de referência para o critério:
 | TRL-Mobility | 008 | `Block Movement While Hands Busy` | fora | fica ligada por padrão para todos; não conta como dificuldade (Guilherme, 22:36) |
 | TRL-Mobility | 009 | agachar, deitar e inclinar mais rápido | fora | deixa o jogo igual ao normal ou mais fácil (Guilherme, 22:39) |
 | TRL-Mobility | 003 | `walk-speed` (andar mais devagar) e `sprint-speed` (correr mais devagar) | ✅ entram | base do mod; deixam o jogo mais difícil (decisão do agente pelo critério; Guilherme confirmou às 22:46) |
+| TRL-Mobility | 004 e 005 | correr agachado e rastejar rápido | fora | dão um movimento a mais; deixam o jogo igual ou mais fácil (decisão do agente pelo critério) |
+| TRL-Mobility | 006 | `body-inertia` (inércia do corpo) | ✅ entra | deixa o jogo mais difícil; conta com a chave ligada e o valor acima do normal do jogo (decisão do agente pelo critério) |
 
 ## 5. Em aberto
 
@@ -98,3 +100,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 002 stance owner, technical spec and code before review (0.3.0) |
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 003 joins the bonus by the criterion |
 | 2026-12-14 | Umbigo Preto | docs(handling): item 002 properties, changelog and in-game tests |
+| 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): isolate max speed, acceleration and bot speed in the final tests |
