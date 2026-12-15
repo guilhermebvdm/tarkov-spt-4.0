@@ -11,6 +11,7 @@ internal sealed class HandlingSession
     internal readonly GameWorld World;
     internal readonly int Serial;            // contador de sessões, para o log
     internal Player? LocalPlayer { get; private set; }
+    internal bool StartPostureDone;          // H-002: a postura inicial já foi aplicada nesta raid
 
     internal HandlingSession(SessionKind kind, GameWorld world, int serial)
     {
