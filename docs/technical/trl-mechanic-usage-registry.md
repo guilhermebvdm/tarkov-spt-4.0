@@ -78,6 +78,7 @@ Decisões já tomadas, que servem de referência para o critério:
 
 ## 5. Em aberto
 
+- O que o bônus dá: experiência ou outra recompensa. O Guilherme define depois (23:35).
 - O valor exato do mínimo de uso (R4).
 - Desligar a mecânica só nos momentos de combate escapa da regra do tempo. Uma saída é dar mais peso ao tempo em combate, e para isso o servidor também precisaria registrar quando o jogador está em combate.
 - O peso de cada mecânica no bônus. Decisão do Guilherme (22:45): o peso fica para o fim, quando se souber quantos mods e mecânicas entram, e segue a dificuldade. Mecânica mais difícil ganha mais experiência. Já se sabe que o Manual Chambering pesa mais que a postura.
@@ -101,3 +102,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 003 joins the bonus by the criterion |
 | 2026-12-14 | Umbigo Preto | docs(handling): item 002 properties, changelog and in-game tests |
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): isolate max speed, acceleration and bot speed in the final tests |
+| 2026-12-14 | Umbigo Preto | fix(TRL-Mobility): independent review of items 006-007 applied (0.11.1) |
