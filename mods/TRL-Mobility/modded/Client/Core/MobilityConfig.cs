@@ -12,6 +12,7 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<bool> MasterEnabled;
     internal readonly ConfigEntry<bool> ProneHandsBusyBlock;
     internal readonly ConfigEntry<bool> DebugOverlay;
+    internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
     internal readonly ConfigEntry<bool> DevTestFails;
 
@@ -34,6 +35,11 @@ internal sealed class MobilityConfig
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
+        SpeedReadout = cfg.Bind(DebugSection, "Speed Readout", false,
+            new ConfigDescription(
+                "Mostra no Debug Overlay a velocidade real (m/s) do seu personagem e do personagem mais próximo, e os limites de velocidade que o jogo informa para cada um. Também grava uma linha no log a cada 2 segundos. Só mede; não muda nada no jogo. Precisa do Debug Overlay ligado.",
+                null, new ConfigurationManagerAttributes { Order = 25 }));
+
         DevTest = cfg.Bind(DebugSection, "Dev Test Feature", false,
             new ConfigDescription(
                 "Teste de desenvolvimento: recurso vazio que liga e desliga sem efeito no jogo, para conferir o ciclo de raid e hideout no log.",
@@ -47,6 +53,7 @@ internal sealed class MobilityConfig
         MasterEnabled.SettingChanged += OnToggleChanged;
         ProneHandsBusyBlock.SettingChanged += OnToggleChanged;
         DebugOverlay.SettingChanged += OnToggleChanged;
+        SpeedReadout.SettingChanged += OnToggleChanged;
         DevTest.SettingChanged += OnToggleChanged;
         DevTestFails.SettingChanged += OnToggleChanged;
     }

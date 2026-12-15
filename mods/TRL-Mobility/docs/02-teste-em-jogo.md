@@ -44,9 +44,22 @@ Tudo o que foi construído e ainda não foi testado em jogo, item por item, para
 | 008-3 | Desligar `Block Movement While Hands Busy` (e depois a chave geral) no meio da raid e repetir o 008-1 | Rasteja durante a ação (vanilla) |
 | 008-4 | FIKA com dois jogadores, um com a chave ligada e outro desligada | Cada um com o próprio comportamento; o outro vê o personagem parado; sem erro no log |
 
+## 002 — Medir velocidade ([as-built](../backlog/002-medir-velocidade-bots-jogador/002-medir-velocidade-bots-jogador-05-asbuild.md))
+
+Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e `Speed Readout` em todas as linhas.
+
+| # | O que fazer | O que conferir / anotar |
+|---|---|---|
+| 002-1 | Raid solo **sem** o StancesAndMobility: andar e correr em linha reta; ficar perto de um bot que corre | Anotar picos de Me andando e correndo, e o pico do bot correndo |
+| 002-2 | Repetir o 002-1 **com** o StancesAndMobility | Anotar os mesmos números; se o bot corre igual, o multiplicador de corrida do mod antigo não chega a ele |
+| 002-3 | FIKA com headless, perto de um bot correndo (com e sem o StancesAndMobility no headless) | Anotar o pico do bot; mandar o `LogOutput.log` (linhas `[TRL-Mobility] speed`) |
+| 002-4 | Desligar `Speed Readout` | Linhas somem do overlay e do log |
+| 002-5 | Sair da raid e entrar em outra | Picos começam do zero |
+
 ## Histórico de Alterações
 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criado com os roteiros dos itens 001 e 010 |
 | 2026-12-14 | Claude | Itens 010 (0.3.0) e 008 |
+| 2026-12-14 | Claude | Item 002 |

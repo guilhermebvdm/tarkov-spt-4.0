@@ -59,11 +59,12 @@ internal sealed class DebugOverlay : MonoBehaviour
         {
             Feature f = CostMeter.OwnerOf(i);
             if (f is DebugOverlayFeature) continue;      // the overlay's own drawing cost is not part of the total
-            total += CostMeter.AvgMs[i];
+            if (f.IsMechanic) total += CostMeter.AvgMs[i];   // the budget is for mechanics; diagnostics are listed only
             _sb.Append(f.Id).Append(f.IsActive ? "" : " (off)").Append(": ")
                .Append(CostMeter.AvgMs[i].ToString("F4", CultureInfo.InvariantCulture)).Append(" ms (peak ")
                .Append(CostMeter.PeakMs[i].ToString("F4", CultureInfo.InvariantCulture)).Append(")\n");
         }
+        SpeedReadoutFeature.Active?.Sample(_sb);
         _sb.Append("Total: ").Append(total.ToString("F4", CultureInfo.InvariantCulture)).Append(" ms / budget ")
            .Append(CostMeter.BudgetMs.ToString("F2", CultureInfo.InvariantCulture)).Append(" ms");
         _text = _sb.ToString();
@@ -72,6 +73,6 @@ internal sealed class DebugOverlay : MonoBehaviour
     private void OnGUI()
     {
         _style ??= new GUIStyle(GUI.skin.label) { fontSize = 14 };
-        GUI.Label(new Rect(10, 10, 460, 240), _text, _style);
+        GUI.Label(new Rect(10, 10, 900, 400), _text, _style);
     }
 }

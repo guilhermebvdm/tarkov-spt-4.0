@@ -1,5 +1,10 @@
 # Changelog — TRL-Mobility
 
+## 0.4.0 — 2026-12-14
+
+- Item 002: chave `Speed Readout` (Debug) mede a velocidade real do seu personagem e do mais próximo, para decidir o item 003. Só mede.
+- Debug Overlay: o total soma só as mecânicas.
+
 ## 0.3.0 — 2026-12-14
 
 - Item 008: deitado, o personagem não se move enquanto uma ação de mão acontece (chave `Block Movement While Hands Busy`).
