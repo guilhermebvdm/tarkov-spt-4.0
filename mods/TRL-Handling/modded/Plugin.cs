@@ -14,7 +14,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.handling";
     public const string Name = "TRL-Handling";
-    public const string Version = "0.5.0";
+    public const string Version = "0.5.1";
 
     internal static Plugin Instance = null!;   // dono das corrotinas do mod (pedido de valores, H-034)
     internal static ManualLogSource Log = null!;

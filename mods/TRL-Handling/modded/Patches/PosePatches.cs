@@ -27,20 +27,22 @@ internal sealed class WeaponPosePatch : HandlingPatch
     [PatchPostfix]
     [HarmonyAfter("ApplyComplexRotationPatch")]
     [HarmonyBefore("BodyCamWeaponKickPatch")]
-    private static void Postfix(ProceduralWeaponAnimation __instance, float dt, Quaternion ____scopeRotation, float ____overweightAimingMultiplier)
+    private static void Postfix(ProceduralWeaponAnimation __instance, float dt, Quaternion ____scopeRotation, float ____overweightAimingMultiplier,
+        float ____leftStanceCurrentCurveValue)
     {
         PoseEngine? engine = PoseFeature.Engine;
         if (engine == null || !ReferenceEquals(__instance, engine.Pwa)) return;
         long t = CostMeter.Begin();
-        try { engine.Apply(____scopeRotation, dt, ____overweightAimingMultiplier); }
+        try { engine.Apply(____scopeRotation, dt, ____overweightAimingMultiplier, ____leftStanceCurrentCurveValue); }
         catch (Exception ex) { ThrottledLog.Error(ItemLog.Pose, "pose da arma", ex); }
         CostMeter.End(PoseFeature.Slot, t);
     }
 }
 
 /// <summary>
-/// H-004 (PA-01-02 do H-003): enquanto o jogo calcula a câmera, o osso da arma fica onde estaria sem a postura; o
-/// finalizer o devolve mesmo com exceção. Prefix por último, para envolver só o cálculo do jogo.
+/// H-004 (PA-01-02 do H-003): enquanto o jogo calcula a câmera, o osso da arma fica onde estaria sem a postura. Prefix por
+/// último e postfix por primeiro: os patches de outros mods no mesmo método veem o osso com a postura. O finalizer só
+/// age se o cálculo do jogo lançar.
 /// ref: Assembly-CSharp/EFT.Animations/ProceduralWeaponAnimation.cs:1987-2053
 /// </summary>
 internal sealed class CameraTargetPatch : HandlingPatch
@@ -52,18 +54,24 @@ internal sealed class CameraTargetPatch : HandlingPatch
 
     [PatchPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(ProceduralWeaponAnimation __instance)
+    private static void Prefix(ProceduralWeaponAnimation __instance, float ____leftStanceCurrentCurveValue)
     {
         PoseEngine? engine = PoseFeature.Engine;
         if (engine == null || !ReferenceEquals(__instance, engine.Pwa)) return;
         long t = CostMeter.Begin();
-        try { engine.BeginCamera(); }
+        try { engine.BeginCamera(____leftStanceCurrentCurveValue); }
         catch (Exception ex) { ThrottledLog.Error(ItemLog.Curves, "câmera da mira (entrada)", ex); }
         CostMeter.End(PoseFeature.Slot, t);
     }
 
+    [PatchPostfix]
+    [HarmonyPriority(Priority.First)]
+    private static void Postfix(ProceduralWeaponAnimation __instance) => Restore(__instance);
+
     [PatchFinalizer]
-    private static void Finalizer(ProceduralWeaponAnimation __instance)
+    private static void Finalizer(ProceduralWeaponAnimation __instance) => Restore(__instance);
+
+    private static void Restore(ProceduralWeaponAnimation __instance)
     {
         PoseEngine? engine = PoseFeature.Engine;
         if (engine == null || !ReferenceEquals(__instance, engine.Pwa)) return;
@@ -90,14 +98,16 @@ internal sealed class AimingSpeedPatch : HandlingPatch
     [HarmonyAfter("AdsSpeedCompressionPatch")]
     [HarmonyBefore("AdsSpeedPatch")]
     private static void Postfix(ProceduralWeaponAnimation __instance, GInterface200 ____firearmAnimationData,
-        ref float ____aimingSpeed, Player.ValueBlender ____aimSwayBlender)
+        SkillManager.GClass2250 ____buffInfo, ref float ____aimingSpeed, Player.ValueBlender ____aimSwayBlender)
     {
         if (!ReferenceEquals(__instance, AdsSpeedFeature.Pwa)) return;
         try
         {
             // Sem arma, o jogo não recalcula o valor: comprimir de novo acumularia.
             if (____firearmAnimationData == null || ____firearmAnimationData.Weapon == null) return;
-            ____aimingSpeed = AdsSpeedFeature.Compress(____aimingSpeed);
+            // O bônus de skill fica fora da compressão: multiplica a conta da arma no jogo (:1209) e aqui também.
+            float skill = ____buffInfo != null ? 1f + ____buffInfo.AimSpeed : 1f;
+            ____aimingSpeed = skill > 0f ? AdsSpeedFeature.Compress(____aimingSpeed / skill) * skill : AdsSpeedFeature.Compress(____aimingSpeed);
             ____aimSwayBlender.Speed = __instance.SwayFalloff / ____aimingSpeed;   // mesma conta do jogo (:1210)
         }
         catch (Exception ex) { ThrottledLog.Error(ItemLog.Curves, "velocidade de mira", ex); }

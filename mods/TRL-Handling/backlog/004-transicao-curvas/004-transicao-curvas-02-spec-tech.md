@@ -18,7 +18,7 @@ Os stubs são o código: ele foi escrito e compilado junto com esta spec e passa
 | Alvo | Tipo | Referência | Uso |
 |---|---|---|---|
 | `PWA.ApplyComplexRotation(float dt)` | postfix do H-003 | `PWA:1749-1776` | Passa a receber `dt` e `_overweightAimingMultiplier` |
-| `PWA.CalculateCameraPosition()` | prefix (`Priority.Last`) e finalizer | `PWA:1987-2053` | Tira e devolve a postura no osso da arma. Chamado em `GClass909.cs:80-84`, e de novo depois no quadro com ombro esquerdo ou tiro às cegas (`PWA:2264-2271`) |
+| `PWA.CalculateCameraPosition()` | prefix (`Priority.Last`), postfix (`Priority.First`) e finalizer | `PWA:1987-2053` | Tira e devolve a postura no osso da arma. Chamado em `GClass909.cs:80-84`, e de novo depois no quadro com ombro esquerdo ou tiro às cegas (`PWA:2264-2271`) |
 | `PWA.UpdateWeaponVariables()` | postfix, `[HarmonyAfter("AdsSpeedCompressionPatch")]`, `[HarmonyBefore("AdsSpeedPatch")]` | `PWA:1194-1219` | Comprime `_aimingSpeed` |
 
 Nenhum alvo é virtual. Todos filtram pela instância do jogador local (`ReferenceEquals`).
@@ -29,15 +29,15 @@ Nenhum alvo é virtual. Todos filtram pela instância do jogador local (`Referen
 
 **Canal:** `x(t) = de + (para − de) · c(t + s) + v0 · t · (1 − t/R)²`, o último termo só com `t < R`.
 - `v0`: velocidade visível no instante da troca; `R = min(0,12 s; 0,75 × duração do canal)`.
-- `s`: atraso da curva, descontado só do canal que já vinha andando. Sem isso ele avançaria, voltaria e só então partiria.
-- Limite de `v0`: mesmo sentido do alvo novo, `3 · distância / duração`; sentido oposto, o que faltava para o alvo antigo × `6,75 / R`.
+- `s`: só para o canal que já vinha andando. No sentido do alvo novo, ponto da curva (até 60%) em que ela tem a velocidade do canal, e `v0` é só o que sobra; no sentido oposto, o atraso da curva. `c` é refeita para valer 0 em `s` e 1 no fim.
+- Limite de `v0`, com `A` = distância ao alvo antigo se o canal ia para ele e `D` = distância ao novo: no sentido do novo, o maior entre `3D / duração` e `6,75 (A − D) / R`; no oposto, `6,75 A / R`. O canal não sai do trecho entre alvo antigo, valor atual e alvo novo (medido: até 0,43° fora).
 - Cotovelos seguem a curva de altura; o ponto de giro segue a do cano.
 
-**Duração da entrada na mira:** `2,3 / taxa`, entre 0,12 s e 0,45 s, com `taxa = _aimingSpeed × CameraSmoothSteady × redutor de sobrepeso × relógio`. É a taxa com que a câmera do jogo se aproxima da mira (`PWA:2070`); 2,3 equivale a 90% do caminho. `relógio` = tempo que o jogo passa às mãos ÷ tempo real, suavizado: acima de 60 FPS o jogo soma mais que o tempo real (`EFT/Player.cs:26255`). Calculada uma vez, no início.
+**Duração da entrada na mira:** `2,3 / taxa`, entre 0,12 s e 0,45 s, com `taxa = _aimingSpeed × CameraSmoothSteady × redutor de sobrepeso × relógio`. É a taxa com que a câmera do jogo se aproxima da mira (`PWA:2070`); 2,3 equivale a 90% do caminho. `relógio` = tempo que o jogo passa às mãos ÷ tempo real, suavizado: acima de 60 FPS o jogo soma mais que o tempo real (`EFT/Player.cs:26255`). Calculada uma vez, no início. No ombro esquerdo o relógio não entra: lá a câmera usa o tempo real.
 
-**Câmera:** com `g` e `p` a posição local do osso antes e depois do motor, e `U = giro_antes · giro_depois⁻¹`: no prefix `pos = g + U · (pos − p)` e `giro = U · giro`; no finalizer, os valores guardados voltam. O espaço é o do pai do osso, porque no segundo caminho a raiz das mãos já girou. A mira lateral endireitada entra em `giro_antes`: faz parte da mira final.
+**Câmera:** com `g` e `p` a posição local do osso antes e depois do motor, e `U = giro_antes · giro_depois⁻¹`: no prefix `giro = U · giro` e `pos = g + r + U · (pos − p − r)`, com `r` = recolhimento na parede (`PWA:1824-1836`); no postfix, os valores guardados voltam. No ombro esquerdo, com `k` = quanto da troca de ombro já passou: `pos = pos − (p − g)(1 − k)`. O espaço é o do pai do osso, porque no segundo caminho a raiz das mãos já girou. A mira lateral endireitada entra em `giro_antes`: faz parte da mira final.
 
-**Compressão:** `centro · (v ÷ centro)^(1 − % ÷ 100)`, centro 1,2 (a média geométrica de 147 armas de fábrica é 1,22). O jogo também deriva daí o balanço da entrada na mira (`PWA:1210`): a mesma conta é refeita. Ligar, mudar e desligar chamam `UpdateWeaponVariables()`, público.
+**Compressão:** `centro · (v ÷ centro)^(1 − % ÷ 100)`, centro 1,2 (a média geométrica de 147 armas de fábrica é 1,22). O jogo também deriva daí o balanço da entrada na mira (`PWA:1210`): a mesma conta é refeita. O bônus de skill (`1 + AimSpeed`) sai antes da compressão e volta depois. Ligar, mudar e desligar chamam `UpdateWeaponVariables()`, público.
 
 ## 4. Valores do servidor
 
@@ -88,11 +88,12 @@ tecla ou mira → `PoseEngine.UpdateTarget` escolhe o conjunto e a duração →
 Programa de teste que compila os arquivos reais (`MonotoneCurve`, `CurveTable`, `PoseTable`, `PoseMotion`) e lê o `values.json` real. Passou:
 - curvas sem recuo e entre 0 e 1; fim exato no alvo;
 - entrada na High Ready em 0,38 s a 30, 60 e 144 FPS, com diferença menor que um quadro;
-- 20.000 sequências aleatórias com 37.984 interrupções: 0° além do alvo novo; ao inverter, o canal ainda avança até 7,3° e 28 mm no sentido antigo, sem passar do alvo antigo;
+- 20.000 sequências aleatórias com 37.984 interrupções: o cano passa do alvo novo em até 6,7° quando já ia para um alvo além dele; ao inverter, ainda avança até 7,3° e 28 mm no sentido antigo, sem passar do alvo antigo;
+- mirar no meio da volta de cada postura, com entrada de 0,19, 0,28 e 0,45 s: nenhum engasgo;
 - reversão no meio: o cano vai de −181 para −164 °/s no passo seguinte, sem parada seca;
 - ao voltar da High Ready, aos 0,12 s o cano andou 52% e a frente 2%; ao entrar, aos 0,09 s, 3% e 64%;
 - duração da mira a 60 FPS: Glock 17 0,12 s, MP5 0,19 s, AK-74M 0,28 s, PKM 0,45 s;
-- 5 curvas com defeito recusadas; sem alocação por passo; 121 ns por passo em .NET 9 (o Mono do jogo não foi medido).
+- 5 curvas com defeito recusadas; sem alocação por passo; 142 ns por passo em .NET 9 (o Mono do jogo não foi medido).
 
 ## 9. Riscos e dependências
 
@@ -100,7 +101,9 @@ Programa de teste que compila os arquivos reais (`MonotoneCurve`, `CurveTable`, 
 - **Interior da arma:** ao mirar da Low Ready, o olho chega primeiro e pode ver por baixo da linha de mira por um instante. Conferir no T-004-03.
 - **Luneta durante a subida:** mostra para onde o cano aponta, já era assim (`EFT.CameraControl/OpticComponentUpdater.cs:205-212`).
 - **FOVFix 4.0.1:** troca `LerpCamera` e lê o mesmo alvo, então a correção vale. Ele grava `CameraOffset` a cada quadro, e `Enable Camera Position` (H-003) fica sem efeito; hoje acontece o mesmo com a chave do StancesAndMobility.
-- **TRL-ActionPOV:** escreve no osso da arma num postfix de `CalculateCameraPosition`; durante a entrada na mira vinda de postura, o finalizer sobrescreve o que ele escreveu.
+- **BodyCamera:** o balanço que ele soma ao osso depois do motor é girado junto ao desfazer a postura; o alvo da câmera pode errar alguns milímetros a centímetros durante a entrada na mira (não medido).
+- **FOVFix com velocidade de câmera diferente de 1:** a postura e a câmera deixam de terminar juntas.
+- **Ombro esquerdo:** durante a troca de ombro, o jogo mistura giros e posições; a correção é aproximada ali e não foi simulada. Conferir no T-004-02.
 - **StancesAndMobility com waypoint:** segura `_aimingSpeed` durante 120 ms; só a partir das posturas dele, que o guia manda desligar.
 - **Renomear** as classes de patch dos outros mods desfaz a ordem sem aviso.
 
@@ -130,8 +133,13 @@ Programa de teste que compila os arquivos reais (`MonotoneCurve`, `CurveTable`, 
 | 10 | Skill EFT como lever — AP-10 | N/A | Nenhuma |
 | 11 | Pacote FIKA próprio — AP-11 | N/A | Nenhum pacote (H-007) |
 
+## Revisão 01 aplicada (2026-12-15)
+
+Os 11 pontos da [review 01](004-transicao-curvas-03-spec-tech-review-01.md), versão 0.5.1. As §§ 2, 3, 8 e 9 já estão atualizadas.
+
 ## Histórico
 
 | Data | Evento |
 | --- | --- |
 | 2026-12-15 | Spec técnica criada com o código 0.5.0 |
+| 2026-12-15 | Review 01 aplicada (PA-01-01 a PA-01-11), 0.5.1 |

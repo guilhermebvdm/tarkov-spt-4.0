@@ -47,7 +47,12 @@ internal sealed class AdsSpeedFeature : Feature
 
     private void OnValueChanged()
     {
-        try { ReadValues(); Recalculate(); }
+        try
+        {
+            float before = _exponent;
+            ReadValues();
+            if (_exponent != before) Recalculate();   // ao ligar, OnEnabled já recalculou
+        }
         catch (Exception ex) { ThrottledLog.Error(Log, "mudança da compressão de mira", ex); }
     }
 

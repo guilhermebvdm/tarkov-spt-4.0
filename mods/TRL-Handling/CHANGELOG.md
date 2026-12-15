@@ -1,5 +1,9 @@
 # Changelog — TRL-Handling
 
+## 0.5.1 — 2026-12-15
+
+- Revisão técnica do H-004 aplicada: câmera ao mirar corrigida também no ombro esquerdo e perto de parede; interromper um movimento não freia a arma de repente nem a faz engasgar; o bônus de skill de mira fica fora da compressão; a correção da câmera não apaga o que outros mods escrevem na arma.
+
 ## 0.5.0 — 2026-12-15
 
 - Transição por curvas (item H-004): cada canal da arma tem a própria curva para entrar e sair de cada postura. Trocar de ideia no meio do movimento parte da velocidade visível, sem parada seca.

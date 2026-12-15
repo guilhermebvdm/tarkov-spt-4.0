@@ -19,16 +19,16 @@ A troca de postura deixa de ser um movimento igual para todos os canais. Cada ca
 **Curvas por canal.** Cada postura tem um conjunto de curvas para **entrar** nela e um para **voltar à frente**; há mais um conjunto para **entrar na mira**. Mira → postura e postura → postura usam o "entrar" da postura de destino. Cada curva diz, ao longo do tempo, quanto do caminho o canal já andou; atraso e duração fazem parte da curva. De fábrica:
 - ao voltar à frente, o cano parte primeiro e a coronha chega ao ombro por último;
 - ao entrar em postura, a coronha sai do ombro primeiro e o cano vem depois;
-- nenhum canal passa do alvo;
+- partindo do repouso, nenhum canal passa do alvo;
 - tempos totais: High Ready 0,38 s para entrar e 0,36 s para voltar; Low Ready 0,30 s; Custom 0,32 s.
 
 **Mira no tempo da arma.** Entrar na mira a partir de uma postura acompanha a velocidade de mira da arma: rápida numa pistola, lenta numa metralhadora, entre 0,12 s e 0,45 s. A pose termina de sair quando a câmera está a cerca de 90% do caminho.
 
 **Câmera sem mergulho.** Ao mirar, a câmera vai do ponto normal direto ao ponto final da mira, enquanto a arma sobe até o olho. O mod não segura nem altera a velocidade de mira do jogo.
 
-**Trocar de ideia no meio.** Trocar de postura ou de mira durante um movimento parte do ponto e da velocidade visíveis naquele instante: a velocidade antiga some em 0,12 s, sem salto, sem parada seca e sem se acumular entre trocas.
+**Trocar de ideia no meio.** Trocar de postura ou de mira durante um movimento parte do ponto e da velocidade visíveis naquele instante: a velocidade antiga some em 0,12 s, sem salto, sem parada seca e sem se acumular entre trocas. Se a arma já ia rápido para uma posição além da nova, ela pode passar um pouco da nova antes de voltar (até cerca de 7° no pior caso do teste), mas nunca da antiga.
 
-**Compressão da velocidade de mira (MOV-07).** `ADS Speed Compression (%)` (seção `4. Aiming`, 0 a 100, padrão 0): aproxima a velocidade de mira de armas leves e pesadas. Só no próprio personagem. Desligada (0), devolve a velocidade do jogo na hora.
+**Compressão da velocidade de mira (MOV-07).** `ADS Speed Compression (%)` (seção `4. Aiming`, 0 a 100, padrão 0): aproxima a velocidade de mira de armas leves e pesadas. O bônus de velocidade de mira das skills fica de fora. Só no próprio personagem. Desligada (0), devolve a velocidade do jogo na hora.
 
 **Régua de transição (MOV-06).** Com o log de depuração do item ligado, cada transição terminada escreve uma linha: de onde para onde, duração, se interrompeu outra, maior velocidade de giro, maior excesso além do alvo e a faixa percorrida pela câmera.
 
@@ -61,7 +61,7 @@ A troca de postura deixa de ser um movimento igual para todos os canais. Cada ca
 
 - **Mirar no meio de uma volta à frente:** a pose passa a sair no tempo da mira.
 - **Soltar a mira no meio da entrada:** a arma volta à postura a partir do ponto visível; a câmera volta ao normal pelo jogo.
-- **Ombro esquerdo, recarga com a arma mirando, tiro às cegas:** a correção da câmera vale em todos os caminhos em que o jogo calcula a câmera da mira.
+- **Ombro esquerdo, recarga com a arma mirando, tiro às cegas:** a correção da câmera vale em todos os caminhos em que o jogo calcula a câmera da mira. No ombro esquerdo o jogo põe a arma numa posição própria, e a correção se ajusta a ela.
 - **Arma apoiada ou arma fixa:** o jogo usa outra câmera; a correção não age.
 - **Mira lateral endireitada:** faz parte da mira final e não entra na correção.
 - **Troca de arma ou morte no meio:** a transição é descartada.
@@ -82,3 +82,4 @@ A troca de postura deixa de ser um movimento igual para todos os canais. Cada ca
 | --- | --- |
 | 2026-12-15 | Spec criada via `/create-spec` |
 | 2026-12-15 | Revisão `/review-spec` — 4 corner cases (mirar no meio da volta, FOVFix, CustomClasses, curva com defeito); critérios da câmera e de FPS com número |
+| 2026-12-15 | Review técnica 01: passar do alvo em interrupção, ombro esquerdo, skill fora da compressão |

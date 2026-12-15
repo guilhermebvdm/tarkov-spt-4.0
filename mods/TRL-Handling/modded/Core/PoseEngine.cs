@@ -57,7 +57,7 @@ internal sealed class PoseEngine
     private ElbowSlot _elbowR;
 
     // Câmera ao mirar (PA-01-02 do H-003): como desfazer a postura no osso da arma, no espaço do pai dele.
-    private bool _canUndo;
+    private int _undoFrame = -1;     // quadro em que os valores abaixo foram medidos
     private bool _undone;
     private Vector3 _gamePos;        // posição local do osso sem a postura
     private Vector3 _posePos;        // posição local do osso com a postura
@@ -83,7 +83,7 @@ internal sealed class PoseEngine
     {
         _motion.Reset();
         _stance = 0;
-        _canUndo = false;
+        _undoFrame = -1;
         _ruler.Cancel();
     }
 
@@ -97,13 +97,15 @@ internal sealed class PoseEngine
 
     /// <summary>Chamado depois que o jogo montou a pose da arma (ProceduralWeaponAnimation.ApplyComplexRotation).</summary>
     /// <param name="gameDt">Tempo que o jogo passou ao método: não é o do quadro (Player.cs:26255).</param>
-    internal void Apply(Quaternion scopeRotation, float gameDt, float overweightAim)
+    /// <param name="leftShoulder">0 a 1: quanto a arma já está no ombro esquerdo.</param>
+    internal void Apply(Quaternion scopeRotation, float gameDt, float overweightAim, float leftShoulder)
     {
         float real = Time.deltaTime;
         if (real > 1e-4f) _clockRatio += (Mathf.Clamp(gameDt / real, 0.25f, 4f) - _clockRatio) * 0.05f;
-        _canUndo = false;
+        _undoFrame = -1;
         bool aiming = Pwa.IsAiming;
-        UpdateTarget(aiming, overweightAim);
+        // No ombro esquerdo o jogo move a câmera com o tempo real (Player.cs:26347), não com o das mãos.
+        UpdateTarget(aiming, overweightAim * (leftShoulder > 0f ? 1f : _clockRatio));
         if (_motion.Moving)
         {
             // O tempo que o jogo passa ao método não é o do quadro (Player.cs:26255): usar o da Unity.
@@ -111,7 +113,7 @@ internal sealed class PoseEngine
             bool done = _motion.Advance(dt);
             if (_ruler.Active)
             {
-                _ruler.Sample(dt, _motion, CameraLocal());
+                _ruler.Sample(dt, _motion, CameraLocal(), Pwa.VCameraTarget);
                 if (done) _ruler.End(true);
             }
         }
@@ -166,28 +168,37 @@ internal sealed class PoseEngine
         {
             _posePos = root.localPosition;
             _undoTurn = gameRot * Quaternion.Inverse(root.localRotation);
-            _canUndo = true;
+            _undoFrame = Time.frameCount;
         }
     }
 
     /// <summary>
     /// Antes de o jogo calcular a câmera da mira: põe o osso da arma onde ele estaria sem a postura. A câmera vai direto
     /// ao ponto final da mira, em vez de seguir a mira ainda deslocada (ref: ProceduralWeaponAnimation.cs:2002-2046).
-    /// Mantém o que outros códigos somaram ao osso depois do motor.
+    /// Mantém o que o jogo somou ao osso depois do motor:
+    /// no ombro direito, o recolhimento na parede (ref: ProceduralWeaponAnimation.cs:1824-1836);
+    /// no ombro esquerdo, a posição própria dele (ref: PlayerBones.cs:346-356), que com a troca de ombro completa já não
+    /// traz a postura: lá só o giro é desfeito.
     /// </summary>
-    internal void BeginCamera()
+    internal void BeginCamera(float leftShoulder)
     {
-        if (!_canUndo || _undone) return;
+        if (_undone || _undoFrame != Time.frameCount) return;
         Transform root = Pwa.HandsContainer.WeaponRootAnim;
         if (root == null) return;
         _savedPos = root.localPosition;
         _savedRot = root.localRotation;
         _undone = true;
-        root.localPosition = _gamePos + _undoTurn * (_savedPos - _posePos);
+        if (leftShoulder > 0f)
+            root.localPosition = _savedPos - (_posePos - _gamePos) * (1f - Mathf.Clamp01(leftShoulder));
+        else
+        {
+            Vector3 wall = Pwa.TurnAway != null && Pwa.TurnAway.IsDirty ? Pwa.TurnAway.Position : Vector3.zero;
+            root.localPosition = _gamePos + wall + _undoTurn * (_savedPos - _posePos - wall);
+        }
         root.localRotation = _undoTurn * _savedRot;
     }
 
-    /// <summary>Devolve o osso da arma. Roda sempre, mesmo se o cálculo da câmera lançar.</summary>
+    /// <summary>Devolve o osso da arma logo depois do cálculo do jogo; repetir não faz nada.</summary>
     internal void EndCamera()
     {
         if (!_undone) return;
@@ -198,7 +209,7 @@ internal sealed class PoseEngine
         root.localRotation = _savedRot;
     }
 
-    private void UpdateTarget(bool aiming, float overweightAim)
+    private void UpdateTarget(bool aiming, float aimRateFactor)
     {
         int wanted = 0;
         if (!aiming && Pwa.BlindfireBlender.Target == 0f   // tiro às cegas: vale a pose do jogo (PA-01-06)
@@ -217,7 +228,7 @@ internal sealed class PoseEngine
         bool toAim = wanted == 0 && aiming;
         CurveSet set = toAim ? _curves.Aim : wanted != 0 ? _curves.In[wanted] : _curves.Out[_stance];
         // Taxa da câmera do jogo ao mirar (ref: ProceduralWeaponAnimation.cs:2070), convertida para tempo real.
-        float scale = toAim ? _curves.AimSeconds(Pwa.AimingSpeed * Pwa.CameraSmoothSteady * overweightAim * _clockRatio) : 1f;
+        float scale = toAim ? _curves.AimSeconds(Pwa.AimingSpeed * Pwa.CameraSmoothSteady * aimRateFactor) : 1f;
 
         PoseTarget t = _table.Stances[wanted];
         // Ponto de giro congelado por transição: o do jogo muda ao mirar (ProceduralWeaponAnimation.cs:1221-1250).

@@ -20,7 +20,8 @@ internal sealed class PoseMotion
     internal readonly float[] Velocity = new float[N];   // velocidade visível, por segundo
     private readonly float[] _residual = new float[N];   // velocidade herdada da transição interrompida
     private readonly float[] _residualEnd = new float[N];
-    private readonly float[] _skip = new float[N];       // atraso da curva descontado do canal que já vinha andando
+    private readonly float[] _skip = new float[N];       // ponto da curva em que o canal entra, em segundos
+    private readonly float[] _before = new float[N];     // valor da curva nesse ponto
     private CurveSet _set = null!;
     private float _scale = 1f;                           // segundos por unidade de tempo da curva
     private float _elapsed;
@@ -54,8 +55,9 @@ internal sealed class PoseMotion
     }
 
     /// <summary>
-    /// Parte do valor e da velocidade visíveis. A velocidade herdada some em tempo fixo e é limitada para o canal não
-    /// passar do alvo novo (mesmo sentido) nem do antigo (sentido oposto). Nada se acumula entre transições.
+    /// Parte do valor e da velocidade visíveis. Canal que já vai para o alvo novo entra na curva no ponto em que ela tem
+    /// a mesma velocidade; o que sobra de velocidade some em tempo fixo, limitado para o canal não sair do trecho entre
+    /// o alvo antigo, o valor atual e o alvo novo. Nada se acumula entre transições.
     /// </summary>
     private void StartChannel(int i, float toOldTarget)
     {
@@ -64,14 +66,43 @@ internal sealed class PoseMotion
         float d = To[i] - Cur[i];
         bool running = Mathf.Abs(v) > 1e-3f;
         From[i] = Cur[i];
-        _skip[i] = running ? curve.Delay * _scale : 0f;   // sem isto o canal avançaria, voltaria e só então partiria
+        float enter = running ? curve.Delay : 0f;   // sem descontar o atraso, o canal avançaria, voltaria e só então partiria
+        float before = 0f;
+        if (v * d > 0f)
+        {
+            float own = Enter(curve, v / d * _scale, ref enter, out before);
+            v -= d * own / _scale;
+            if (v * d < 0f) v = 0f;
+        }
+        _skip[i] = enter * _scale;
+        _before[i] = before;
         float span = (curve.End - curve.Delay) * _scale;
         float end = Mathf.Min(ResidualTime, 0.75f * span);
-        float limit = 0f;
-        if (v * d > 0f) limit = 3f * Mathf.Abs(d) / span;
-        else if (v * toOldTarget > 0f) limit = 6.75f * Mathf.Abs(toOldTarget) / end;   // 27/4: o pico de q(1 − q)² é 4/27
+        float past = v * toOldTarget > 0f ? Mathf.Abs(toOldTarget) : 0f;
+        float limit = 6.75f * past / end;   // 27/4: o pico de q(1 − q)² é 4/27
+        if (v * d > 0f) limit = Mathf.Max(3f * Mathf.Abs(d) / span, 6.75f * (past - Mathf.Abs(d)) / end);
         _residual[i] = running ? Mathf.Clamp(v, -limit, limit) : 0f;
         _residualEnd[i] = end;
+    }
+
+    /// <summary>
+    /// Procura, até 60% da curva, onde ela anda na velocidade pedida (fração do que falta, por unidade de tempo).
+    /// Retorna a velocidade dela nesse ponto: menor que a pedida se nunca a alcança.
+    /// </summary>
+    private static float Enter(MonotoneCurve curve, float wanted, ref float at, out float value)
+    {
+        float step = 0.01f * curve.End, last = 0.6f * curve.End;
+        value = curve.Evaluate(at);
+        float speed = 0f;
+        while (at < last)
+        {
+            float next = curve.Evaluate(at + step);
+            speed = (next - value) / (step * (1f - value));
+            if (speed >= wanted) break;
+            at += step;
+            value = next;
+        }
+        return speed;
     }
 
     /// <summary>Anda dt segundos. Retorna true no passo em que a transição termina.</summary>
@@ -85,7 +116,7 @@ internal sealed class PoseMotion
             float x = To[i];   // no fim, o valor exato: na mira e na Stance 0, diferença zero de verdade
             if (!done)
             {
-                x = From[i] + (To[i] - From[i]) * _set.Of(i).Evaluate((_elapsed + _skip[i]) / _scale);
+                x = From[i] + (To[i] - From[i]) * (_set.Of(i).Evaluate((_elapsed + _skip[i]) / _scale) - _before[i]) / (1f - _before[i]);
                 if (_residual[i] != 0f && _elapsed < _residualEnd[i])
                 {
                     float left = 1f - _elapsed / _residualEnd[i];

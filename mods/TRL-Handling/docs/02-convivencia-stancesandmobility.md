@@ -71,6 +71,8 @@ Com `Reset Positions When Aiming` ligado e os seis valores de ADS em 0, a pose a
 - **Entre raids:** a mola de pose do StancesAndMobility não volta a zero entre raids. Se a raid anterior terminou fora da Stance 0, pode haver um retorno breve da arma no início da próxima.
 - **Câmera:** os dois mods gravam a mesma posição da câmera, e os valores de fábrica são iguais. Desligar a do StancesAndMobility antes de entrar na raid: mudada no meio dela, ele regrava a câmera por cima do TRL-Handling. Com o FOVFix instalado, nenhuma das duas chaves tem efeito: ele grava a posição da câmera a cada quadro.
 - **Ordem dos patches de pose:** o StancesAndMobility reescreve a pose a cada quadro; o TRL-Handling foi registrado para rodar depois dele e antes do BodyCamera. Se uma postura não mover a arma com os dois instalados, conferir essa ordem primeiro.
+- **Entrada na mira com o BodyCamera:** o balanço que ele soma à arma entra girado na conta da câmera enquanto a postura sai; pode haver um desvio pequeno e curto da câmera (não medido).
+- **FOVFix:** com a velocidade de câmera dele diferente de 1 para lado e altura, a postura e a câmera deixam de terminar juntas ao mirar.
 
 Nada deste guia foi testado em jogo ainda.
 
@@ -81,3 +83,4 @@ Nada deste guia foi testado em jogo ainda.
 | 2026-12-14 | Claude | Criado no H-001, a partir do `Plugin.cs` do StancesAndMobility 2.29.x |
 | 2026-12-14 | Claude | H-003: câmera, mira lateral e ordem dos patches de pose |
 | 2026-12-15 | Claude | H-004: compressão da mira nos dois mods; FOVFix e a posição da câmera |
+| 2026-12-15 | Claude | Review do H-004: BodyCamera e FOVFix ao mirar |

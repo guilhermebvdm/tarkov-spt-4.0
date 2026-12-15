@@ -106,17 +106,17 @@ StancesAndMobility com a parte de arma desligada pelo guia de convivência. Para
 | T-003-17 | Release + servidor | AK com coronha dobrada na Stance 1: mirar e correr; depois mirar e soltar; dobrar e abrir a coronha em postura | A postura termina sempre no mesmo lugar para a mesma coronha; ao dobrar ou abrir, a arma desliza até a pose nova | [ ] |
 | T-003-18 | Release + servidor | Tiro às cegas por cima e pelo lado, vindo da Stance 1 | Pose do tiro às cegas igual à do jogo; a postura volta depois | [ ] |
 
-## H-004 — Transição por curvas (0.5.0)
+## H-004 — Transição por curvas (0.5.1)
 
 Ligar `Debug Log H-004 (Transition Curves)`: cada transição escreve uma linha com duração, giro máximo, quanto passou do alvo e quanto a câmera saiu da faixa.
 
 | ID | Montagem | O que fazer | O que deve acontecer | OK |
 |---|---|---|---|---|
 | T-004-01 | Release + servidor | Ir e voltar entre a Stance 0 e cada postura, devagar | Ao voltar, o cano parte primeiro e a coronha chega por último; ao entrar, a coronha sai primeiro. Movimento natural, sem engasgo | [ ] |
-| T-004-02 | Release + servidor, log H-004 | Mirar a partir das Stances 1, 2 e 3 com pistola, fuzil e metralhadora | A câmera vai direto à mira, sem mergulhar; no log, "fora da faixa" até 5 mm; a pistola termina antes da metralhadora | [ ] |
+| T-004-02 | Release + servidor, log H-004 | Mirar a partir das Stances 1, 2 e 3 com pistola, fuzil e metralhadora; repetir com a arma no ombro esquerdo, durante a troca de ombro e encostado numa parede | A câmera vai direto à mira, sem mergulhar; no log, "fora da faixa" até 5 mm; a pistola termina antes da metralhadora | [ ] |
 | T-004-03 | Release + servidor | Mirar da Low Ready com AK e MP5, olhando a parte de baixo da tela | O interior da arma não aparece durante a subida | [ ] |
 | T-004-04 | Release + servidor | Mirar de cada postura com mira de ferro, colimador, luneta e mira lateral, também no ombro esquerdo e recarregando mirando | No fim, retículo alinhado como no jogo | [ ] |
-| T-004-05 | Release + servidor | Trocar de postura e de mira várias vezes seguidas, sem esperar terminar | Sem salto, sem parada seca, sem a arma passar do lugar | [ ] |
+| T-004-05 | Release + servidor | Trocar de postura e de mira várias vezes seguidas, sem esperar terminar | Sem salto, sem parada seca e sem engasgo | [ ] |
 | T-004-06 | Release + servidor, log H-004 | Trocar de postura com o FPS limitado a 30, 60 e 144 | Mesma duração no log, com diferença de até um quadro | [ ] |
 | T-004-07 | Release + servidor | `ADS Speed Compression (%)` em 0, 50 e 0 de novo, com pistola e metralhadora | Em 50 os tempos se aproximam; em 0 voltam ao do jogo sem reiniciar a raid | [ ] |
 | T-004-08 | Release + servidor, `Cost Overlay` | Trocar de postura e mirar sem parar por um minuto | "Pose da arma" em até 0,05 ms na média | [ ] |

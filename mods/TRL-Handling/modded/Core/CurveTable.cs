@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace TarkovRedLine.Handling.Core;
 
@@ -51,6 +52,7 @@ internal sealed class CurveTable
             Out[n] = new CurveSet("curve.s" + n + ".out");
         }
         Aim = new CurveSet("curve.aim");
+        if (Mathf.Abs(Aim.End - 1f) > 1e-3f) throw new InvalidOperationException("as curvas 'curve.aim' não terminam no tempo 1");
         _aimPhase = PoseTable.Read("aim.endPhase");
         _aimMin = PoseTable.Read("aim.minSeconds");
         _aimMax = PoseTable.Read("aim.maxSeconds");
