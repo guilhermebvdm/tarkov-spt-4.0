@@ -34,9 +34,11 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - **No início da raid**, o mod cria o estado da sessão num lugar só: a referência ao jogador local e os valores de configuração em uso. Depois liga só os recursos ativos no F12.
 - **No fim da raid**, o mod desliga todos os recursos e descarta o estado da sessão inteiro. Vale para todos os jeitos de terminar: sair, morrer, MIA, sair pelo menu, fim da sessão FIKA, sair do hideout.
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora. Mudança feita fora da raid fica guardada e vale na próxima.
+- **Recursos desta base:** só o cronômetro de custo. Para conferir o ligar, o desligar e a falha isolada, há um recurso de teste que só existe na build de desenvolvimento e não aparece no F12 da build publicada. As mecânicas dos itens seguintes entram como recursos novos sobre esta base.
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso no log e não impede os demais. Erros repetidos são registrados com limite de repetição, para não inundar o log.
 - **Cronômetro de custo**, desligado por padrão. Ligado, mostra numa tela, para cada recurso, o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligado, a tela não existe na cena e não desenha nada.
 - **Convivência com o TRL-StancesAndMobility** (D-3, decidida): o item entrega um guia com a lista exata de ajustes no F12 do StancesAndMobility que desligam a parte de arma dele, sem mexer no código dele. A lista é separada pela parte que o Handling vai assumir (postura, movimento, mira), porque a troca é gradual. A stamina de braço fica fora: não tem chave no F12 dele e vai precisar de uma chave nova no código, com autorização, no H-025.
+- **Interruptor geral:** <!-- review: decisão do Guilherme — ter no F12 uma chave "TRL-Handling ligado" que desliga todas as mecânicas do próprio personagem de uma vez (além da chave de cada mecânica)? Se sim, entra nesta base; se não, cada mecânica só tem a própria chave. --> a definir.
 - **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-Mobility, CustomClasses e BodyCamera, e no solo sem FIKA. No FIKA o mod é obrigatório para todos na raid (reanálise §5.1 item 7). Cada mecânica é opcional por jogador; esta base ainda não tem mecânica.
 
 ## Critérios de aceite
@@ -46,8 +48,9 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - [ ] Com o cronômetro ligado em raid e no hideout, a tela mostra o custo médio e o pico por recurso e o total em ms por quadro. Com ele desligado, nada aparece e a tela não consta como objeto ativo da cena.
 - [ ] Desligar um recurso no F12 no meio da raid faz o log informar o desligamento no mesmo instante; religar informa o religamento.
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um aviso no log, e os outros recursos ligam normalmente.
-- [ ] O guia de convivência lista as chaves do F12 do StancesAndMobility e os valores de cada uma. Com os ajustes de uma parte aplicados (por exemplo, postura), o comportamento dessa parte com o StancesAndMobility instalado fica igual ao do jogo sem ele. Conferido em raid pelo Guilherme.
-- [ ] **Fika/multiplayer:** o TRL-Handling consta na lista de mods obrigatórios do FIKA (reanálise §5.1 item 7). Uma raid FIKA com host ou headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador que desligou no F12 tudo o que for desligável. Esta base ainda não registra nem envia pacote de rede; o primeiro pacote vem no H-007.
+- [ ] Uma configuração que falha ao registrar (teste de desenvolvimento, por exemplo uma chave com `=` no nome) deixa o mod inerte: o jogo inicia, o log mostra um aviso claro de que o TRL-Handling não ligou, e nenhum recurso liga na raid.
+- [ ] O guia de convivência fica em `mods/TRL-Handling/docs/02-convivencia-stancesandmobility.md` e lista as chaves do F12 do StancesAndMobility e os valores de cada uma. Com os ajustes de uma parte aplicados (por exemplo, postura), o comportamento dessa parte com o StancesAndMobility instalado fica igual ao do jogo sem ele. Conferido em raid pelo Guilherme.
+- [ ] **Fika/multiplayer:** o TRL-Handling consta na lista de mods obrigatórios do FIKA (reanálise §5.1 item 7). Um jogador sem o TRL-Handling é recusado ao entrar na raid, com a mensagem do FIKA de mod faltando. Uma raid FIKA com host ou headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador que desligou no F12 tudo o que for desligável. Esta base ainda não registra nem envia pacote de rede; o primeiro pacote vem no H-007.
 - [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (o log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu, e com hideout → raid e raid → hideout. Alt-F4 encerra o processo e não deixa estado para trás.
 
 ## Corner cases
@@ -59,6 +62,9 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - [ ] TRL-Mobility instalado junto: os dois carregam e ligam os próprios recursos sem depender um do outro.
 - [ ] Headless do FIKA (sem tela): o mod carrega e a tela do cronômetro não tenta desenhar.
 - [ ] No hideout não há bots nem FIKA, e o jogador local pode ser de outro tipo que na raid: os recursos ligam para ele do mesmo jeito, e os que dependem de bots ou de rede ficam sem efeito, sem erro.
+- [ ] No headless do FIKA não há jogador humano local: o mod inicia a sessão sem jogador local, não liga recursos que dependem dele e não registra erro.
+- [ ] O jogador local morre e a raid continua (no FIKA, assistindo os amigos até o fim): os recursos seguem ligados até o fim da sessão, mas não agem sobre o personagem morto.
+- [ ] Mudança no F12 entre o início da sessão e o momento em que o jogador local passa a existir: vale a configuração do momento em que os recursos ligam, sem ligar o mesmo recurso duas vezes.
 - [ ] Ligar e desligar o cronômetro várias vezes seguidas na mesma raid não cria telas duplicadas nem deixa medição presa.
 - [ ] Entrar no hideout direto do menu, sair para o menu e entrar na raid em seguida: cada sessão liga e desliga os recursos uma vez, sem sobra da anterior.
 
@@ -82,3 +88,4 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 |---|---|
 | 2026-12-14 | Item criado via `/add-backlog-item` |
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
+| 2026-12-14 | Revisão `/review-spec` — 4 gaps + 3 corner cases corrigidos; 1 decisão marcada (interruptor geral) |
