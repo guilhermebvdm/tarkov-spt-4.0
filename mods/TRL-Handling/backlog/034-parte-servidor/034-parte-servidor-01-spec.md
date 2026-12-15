@@ -32,7 +32,7 @@ O TRL-Handling 0.1.0 (H-001) só tem cliente. Ele não tem valores de postura ne
 - [ ] Com só o cliente instalado (servidor SPT sem a parte de servidor): o jogo inicia e entra na raid normalmente; o log do cliente informa uma vez que não recebeu os valores e que as mecânicas ficam desligadas; o recurso de mecânica de teste (build de desenvolvimento) não liga, e o cronômetro de custo liga normalmente.
 - [ ] Com o servidor enviando um documento de formato diferente do que o cliente espera (versões desencontradas), o cliente trata como sem resposta e o log diz as duas versões.
 - [ ] Com o documento do servidor com defeito (arquivo de valores ilegível ou incompleto), a parte de servidor registra o erro no log do servidor, não derruba o servidor SPT e não envia documento; o cliente se comporta como sem resposta.
-- [ ] O pedido ao servidor nunca trava a raid em andamento: se a resposta não chega em 5 segundos, conta como sem resposta. Medido no log com a hora do pedido e da resposta.
+- [ ] O pedido ao servidor nunca trava a raid em andamento: ele corre em segundo plano; se a resposta não chega em 5 segundos, o log avisa que as mecânicas seguem desligadas, e se ela chegar depois as mecânicas ligam (corner case do servidor lento). O log mostra o tempo do pedido até a resposta.
 - [ ] Depois de recebido, o documento não é pedido de novo a cada quadro nem a cada sessão: um pedido por execução do jogo, com nova tentativa no início da sessão seguinte só se a anterior falhou.
 - [ ] O cliente não grava os valores recebidos em nenhum arquivo (conferir a pasta do BepInEx depois de uma raid: nenhum arquivo novo do TRL-Handling além do `.cfg` e do log).
 - [ ] Um ajuste fino fora dos limites enviados pelo servidor é limitado ao mínimo ou ao máximo (conferido com o valor de prova na build de desenvolvimento).
@@ -68,4 +68,5 @@ O TRL-Handling 0.1.0 (H-001) só tem cliente. Ele não tem valores de postura ne
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Item criado via `/add-backlog-item` |
+| 2026-12-14 | Critério dos 5 s alinhado ao corner case do servidor lento (spec técnica) |
 | 2026-12-14 | Revisão `/review-spec` — 1 gap (pedido com a chave geral desligada) + 1 corner case (hideout como primeira sessão) corrigidos |
