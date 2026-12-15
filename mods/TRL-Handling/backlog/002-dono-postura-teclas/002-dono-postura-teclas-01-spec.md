@@ -50,10 +50,9 @@ Enquanto uma trava está ativa, a postura fica na Stance 0 e todo pedido de prio
 
 **Evento de troca e ponto público.** Toda troca dispara um evento com a postura anterior, a nova e o motivo, na thread principal. Uma classe pública do TRL-Handling expõe a versão do ponto público, a postura atual (0 quando a mecânica está desligada ou fora da sessão) e o evento. É o ponto que o CustomClasses e mods futuros usam por dependência passiva (§5.1 item 7). Um assinante que lança erro não derruba os outros nem a troca.
 
-**Bônus de uso** ([padrão TRL](../../../../docs/technical/trl-mechanic-usage-registry.md), R5). Mecânicas deste item com interruptor próprio: `Enable Stances` (a postura) e `Block Active Mount In Stance` (o bloqueio do apoio nas posturas).
-<!-- review: pergunta ao Guilherme feita em 14/12/2026 — cada uma entra no bônus? Resposta pendente. -->
-- `Enable Stances`: **pendente** (pergunta feita ao Guilherme).
-- `Block Active Mount In Stance`: **pendente** (pergunta feita ao Guilherme).
+**Bônus de uso** ([padrão TRL](../../../../docs/technical/trl-mechanic-usage-registry.md), R5). Resposta do Guilherme às 22:44 de 14/12/2026, por chamada de voz (corrige a das 22:43): "Postura é a base do mod, é o que modifica muito. Então isso entra como bônus."
+- `Enable Stances`: **entra no bônus**, com `mechanics[].id` = `posture`.
+- `Block Active Mount In Stance`: **fora do bônus**, sem `mechanics[].id`. Motivo (dele): as posturas altas e baixas já não apoiam na parede; a chave só garante o que a postura já faz e não acrescenta dificuldade.
 
 **Termos criados neste item**
 
@@ -108,3 +107,4 @@ Enquanto uma trava está ativa, a postura fica na Stance 0 e todo pedido de prio
 |---|---|
 | 2026-12-14 | Item criado via `/add-backlog-item` |
 | 2026-12-14 | Revisão `/review-spec` — 2 gaps (motivo desligar com evento no fim da sessão; hideout) corrigidos; sem decisão pendente |
+| 2026-12-14 | Bônus decidido pelo Guilherme (22:44): `Enable Stances` entra (`posture`); `Block Active Mount In Stance` fica fora |

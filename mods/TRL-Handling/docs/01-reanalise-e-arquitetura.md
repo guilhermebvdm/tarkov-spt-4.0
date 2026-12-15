@@ -397,8 +397,13 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
    - o ponto único de mudança é `Feature.TurnOn`/`TurnOff` (`modded/Core/Feature.cs`), marcado no código; nenhuma
      mecânica liga ou desliga patch por fora dele;
    - o aviso ao servidor e o registro por partida ficam na parte de servidor do H-034, no item H-035; nada implementado;
-   - **a spec funcional de cada item de mecânica pergunta ao Guilherme se ela entra no bônus** e registra a resposta
-     (R5, 22:28 de 14/12/2026).
+   - **a spec funcional de cada item de mecânica decide se ela entra no bônus**, pelo critério da R5 do padrão (entra o
+     que é base do mod, muda muito o jeito de jogar e deixa o jogo mais difícil; fica fora o conforto e o que só garante
+     o que outra mecânica já faz), registra a decisão e o motivo, e o relatório do item avisa o Guilherme, que pode mudar;
+   - já decidido pelo Guilherme: a postura (`Enable Stances`, H-002, id `posture`) entra; o bloqueio do apoio nas
+     posturas fica fora; o Manual Chambering (H-014 a H-022) entra, uma `mechanics[].id` por chave própria, e pesa mais
+     que a postura (22:44 e 22:45 de 14/12/2026);
+   - o peso de cada mecânica no bônus vem do padrão (tabela mantida lá), não deste documento.
 
 ### 5.2 Motor de movimento
 
@@ -465,7 +470,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 |---|---|---|---|
 | H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
 | H-034 | Parte de servidor SPT própria: guarda e envia ao cliente as curvas de postura e os valores finais das posições; sem resposta, o mod fica desligado e o jogo segue normal; o editor do H-005 grava por ela. F12 e interruptores do jogador ficam no cliente; ajuste fino é deslocamento sobre a base, limitado pelo mínimo e máximo do servidor. | §5.1 item 8, D-17, D-18 | H-001 |
-| H-035 | (Futuro) Registro de uso das mecânicas por partida, no padrão [trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md): aviso do cliente à parte de servidor a cada liga e desliga de mecânica que entra no bônus, com horário; o servidor guarda por partida | §5.1 item 10 | H-034 |
+| H-035 | (Futuro) Registro de uso das mecânicas por partida, no padrão [trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md): aviso do cliente à parte de servidor a cada liga e desliga de mecânica que entra no bônus, com horário; o servidor guarda por partida. O peso de cada mecânica vem do padrão. Entram até agora: `posture` (H-002) e as chaves do Manual Chambering (H-014 a H-022) | §5.1 item 10 | H-034 |
 | H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
 | H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002, H-034 |
 | H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003, H-034 |
@@ -547,3 +552,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | §5.1 item 10: requisito futuro de registro de uso das mecânicas por partida (Guilherme, 22:24); item H-035 (futuro); ponto único de mudança em `Feature.TurnOn`/`TurnOff` |
 | 2026-12-14 | Claude | Regra do bônus do H-035 decidida (Guilherme, 22:26): proporcional ao tempo, zero abaixo de um mínimo; peso do combate anotado |
 | 2026-12-14 | Claude | Princípio 10 aponta para o padrão `docs/technical/trl-mechanic-usage-registry.md` (pergunta do bônus em cada spec de mecânica, 22:28); ícones próprios do apoio passivo como requisito do H-010 e do PM-05 (22:31) |
+| 2026-12-14 | Claude | Bônus: postura entra (`posture`), bloqueio do apoio fora, Manual Chambering entra e pesa mais (Guilherme, 22:44 e 22:45); a decisão por critério passa para cada spec (R5) |
