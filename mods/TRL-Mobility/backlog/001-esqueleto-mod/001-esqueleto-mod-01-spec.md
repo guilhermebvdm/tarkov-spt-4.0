@@ -24,7 +24,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - **No início da raid**, o mod guarda a referência ao jogador local e os valores de configuração em uso, e liga só os recursos que estão ativos no F12.
 - **No fim da raid** (sair, morrer, MIA, sair pelo menu, fim da sessão FIKA, sair do hideout), o mod desliga todos os recursos e descarta tudo o que guardou.
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora; mudança fora da raid fica guardada e vale na próxima raid.
-- **Chave geral "TRL-Mobility ligado"** no topo do F12 ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D12), acima da chave de cada mecânica. Desligada, desliga de uma vez todas as mecânicas do próprio personagem, mesmo as que estão ligadas individualmente; religada, volta ao que cada chave individual indica. O que serve para ver os outros jogadores usarem as mecânicas continua ligado.
+- **Chave geral "Enable Mod (Global)"** no topo do F12 ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D12), acima da chave de cada mecânica. Desligada, desliga de uma vez todas as mecânicas do próprio personagem, mesmo as que estão ligadas individualmente; religada, volta ao que cada chave individual indica. O que serve para ver os outros jogadores usarem as mecânicas continua ligado.
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso único no log e não impede os demais.
 - **Tela de depuração única**, desligada por padrão. Ligada, mostra para cada recurso o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligada, não existe na cena e não desenha nada.
 - **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-WeaponHandling e BodyCamera, e no solo sem FIKA. No FIKA, o mod é obrigatório para todos na raid (D10), mas cada mecânica é opcional por jogador.
@@ -70,3 +70,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 | 2026-12-14 | Hideout passa a contar como sessão de jogo (D9) |
 | 2026-12-14 | FIKA: mod obrigatório para todos na raid (D10) |
 | 2026-12-14 | Chave geral "TRL-Mobility ligado" (D12) |
+| 2026-12-14 | Chave geral renomeada para "Enable Mod (Global)" (D12) |
