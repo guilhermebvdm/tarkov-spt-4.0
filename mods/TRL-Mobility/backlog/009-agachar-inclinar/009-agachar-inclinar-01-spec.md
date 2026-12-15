@@ -54,6 +54,13 @@ Leitura registrada (da sessão BodyCamera, confirmada no código abaixo):
 - **Postura:** o FIKA envia a postura alvo (`PlayerStateData.cs:352`, `player.PoseLevel`) e quem assiste suaviza com a velocidade do próprio jogo dele (`ObservedMovementContext.SmoothPoseLevel`, `ObservedMovementContext.cs:261-274`, que usa `POSE_CHANGING_SPEED` da máquina de quem assiste). Então os outros jogadores, e os convidados olhando os bots, veem a troca de postura na velocidade normal do jogo deles. A altura real do personagem (câmera, colisão) muda na velocidade nova na máquina que o calcula.
 - **Inclinação:** o FIKA envia a inclinação do momento (`ObservedPlayer.cs:921`, interpolada) e aplica direto (`:1056-1058`): os outros veem a velocidade real.
 
+## Bônus (registro de uso)
+
+Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
+
+- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:33; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: com os padrões (agachar ×1,5, inclinar ×1,0) as duas chaves deixam o jogo igual ou mais fácil que o vanilla, então não parecem candidatas; ficariam candidatas só se o jogador baixasse a velocidade abaixo do vanilla, o que hoje o limite do servidor (×1 a ×5) não permite.
+- **`mechanics[].id` propostos, se entrarem:** `crouch-speed` (chave `Faster Crouch & Prone`) e `lean-speed` (chave `Faster Lean (Q/E)`). A chave `Bots Too` não entra (não é do jogador).
+
 ## Fora de escopo
 
 - [ ] Inclinação lenta (inclinação gradual e arma apoiada): continua do jogo.
@@ -64,3 +71,4 @@ Leitura registrada (da sessão BodyCamera, confirmada no código abaixo):
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada com a decisão do Guilherme (22:20), com revisão inline (`/review-spec`): FIKA, headless, bots novos e mortos, convivência |
+| 2026-12-14 | Seção Bônus (padrão `trl-mechanic-usage-registry.md`); pergunta ao Guilherme pendente |

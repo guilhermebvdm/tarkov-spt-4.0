@@ -202,14 +202,12 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 
 ## 9. Requisito futuro: bônus por mecânica difícil (não implementar agora)
 
-Aprovado pelo Guilherme em 2026-12-14, por chamada de voz na sessão BodyCamera (22:24: "Eu quero sim"; regra às 22:26: "Sim, concordo"). Vale para o TRL-Mobility e o TRL-Handling.
+O TRL-Mobility segue o padrão do repositório [docs/technical/trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md) (decisões do Guilherme de 14/12/2026: registro por mecânica, guardado na parte de servidor, formato único para todos os mods TRL, bônus proporcional ao tempo com mínimo, e a pergunta "entra no bônus?" em cada mecânica).
 
-- **Objetivo:** um mod futuro dá bônus (por exemplo XP por partida) a quem usa mecânicas que deixam o jogo mais difícil, como andar mais devagar.
-- **O que o mod precisa poder dizer:** quais mecânicas de cada jogador estiveram ligadas, e por quanto tempo, em cada partida, mecânica por mecânica (não só "o mod está ativo"). Não cria uma chave nova por mecânica.
-- **Fonte confiável:** a parte de servidor (item 010), não a palavra do cliente. O cliente avisa ao servidor cada vez que liga ou desliga uma mecânica durante a raid, com o horário, e o servidor guarda isso por partida. Editar o `.cfg` só na hora de reportar não engana.
-- **Regra do bônus:** proporcional ao tempo de uso de cada mecânica na raid; abaixo de um mínimo de uso (por exemplo 50%; valor exato no desenho do mod de bônus), o bônus daquela mecânica é zero.
-- **Aberto para depois:** quem desliga só nos momentos de combate não é pego pela regra do tempo; uma saída é dar mais peso ao tempo em combate.
-- **Porta deixada aberta agora:** todo liga/desliga de recurso passa por um único ponto, `Feature.SetActive` (`modded/Client/Core/Feature.cs`), seja qual for a causa (início e fim de sessão, chave do F12, chave geral, resposta do servidor, falha). O aviso ao servidor entra ali e em nenhum outro lugar; a rota nova entra no `EssentialsRouter` da parte de servidor. Nada disso está implementado.
+No TRL-Mobility:
+- **Ponto único de mudança:** `Feature.SetActive` (`modded/Client/Core/Feature.cs`), por onde passa todo liga/desliga de recurso, seja qual for a causa. O aviso ao servidor entra ali; a rota nova, no `EssentialsRouter` da parte de servidor (item 010).
+- **Pergunta por mecânica:** registrada na spec funcional de cada item, na seção "Bônus". Uma mecânica do Mobility pode ter mais de uma chave de ligar (o 009 tem agachar e inclinar no mesmo recurso); nesse caso, cada chave que entrar no bônus vira um `mechanics[].id` próprio, e o aviso sai também quando a chave muda.
+- Nada implementado.
 
 ## Histórico de Alterações
 
@@ -231,3 +229,4 @@ Aprovado pelo Guilherme em 2026-12-14, por chamada de voz na sessão BodyCamera 
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
 | 2026-12-14 | Claude | Regra 11 (log por item, M-NNN) e §9 requisito futuro do bônus |
+| 2026-12-14 | Claude | §9 passa a apontar para o padrão `docs/technical/trl-mechanic-usage-registry.md` |

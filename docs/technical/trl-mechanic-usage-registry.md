@@ -26,7 +26,7 @@ Padrão que **todo mod TRL** segue quando tem mecânica que pode valer bônus, p
 
 ## 2. O que cada mod entrega
 
-1. **Ponto único de mudança.** O estado de cada mecânica muda em um único lugar do código. No TRL-Handling, esse lugar é o `Feature.TurnOn`/`TurnOff`, que liga e desliga uma mecânica. É ali que entra o aviso ao servidor.
+1. **Ponto único de mudança.** O estado de cada mecânica muda em um único lugar do código. No TRL-Handling, esse lugar é o `Feature.TurnOn`/`TurnOff`, que liga e desliga uma mecânica; no TRL-Mobility, o `Feature.SetActive` (`mods/TRL-Mobility/modded/Client/Core/Feature.cs`). É ali que entra o aviso ao servidor. Quando um recurso tem mais de uma chave de ligar (no TRL-Mobility, o item 009 tem agachar e inclinar), cada chave que entra no bônus é uma mecânica própria (`mechanics[].id`), e o aviso sai também quando a chave muda.
 2. **Aviso ao servidor.** Durante a raid, o cliente avisa à parte de servidor do mod cada vez que uma mecânica marcada como "entra no bônus" liga ou desliga. O aviso leva o horário.
 3. **Registro por partida.** A parte de servidor guarda, por jogador e por partida, a lista desses avisos e o início e o fim da raid.
 4. **Leitura para o bônus.** A parte de servidor permite ao mod de bônus ler esse registro no formato da §3.
@@ -68,3 +68,5 @@ Ao escrever a spec funcional de uma mecânica nova num mod TRL, o agente pergunt
 |---|---|---|
 | 2026-12-14 | Guilherme | Criado a partir das decisões da chamada de voz (sessão BodyCamera). |
 | 2026-12-14 | Umbigo Preto | docs(handling): H-035 bonus rule, proportional to usage time with a minimum |
+| 2026-12-14 | Claude | §2.1: ponto único do TRL-Mobility e caso de um recurso com mais de uma chave |
+| 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 034 server part and per-item log (0.2.0) |

@@ -37,6 +37,13 @@ Porta o C8 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 - [ ] TRL-StancesAndMobility instalado junto, com o bloqueio dele: os dois zeram o mesmo movimento; resultado igual, sem conflito.
 - [ ] Morte durante a ação de mão: nada a fazer; a sessão termina pelo descarte do mundo.
 
+## Bônus (registro de uso)
+
+Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
+
+- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:33; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: deixa o jogo mais difícil (não dá para rastejar checando o carregador), então é candidata.
+- **`mechanics[].id` proposto, se entrar:** `prone-hands-busy-block` (chave `Block Movement While Hands Busy`).
+
 ## Fora de escopo
 
 - [ ] Chave no StancesAndMobility para desligar o bloqueio dele (pendência registrada; exige autorização para mexer nele).
@@ -50,3 +57,4 @@ Porta o C8 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): critérios Fika e entre raids, corner cases de arma não-de-fogo e convivência |
+| 2026-12-14 | Seção Bônus (padrão `trl-mechanic-usage-registry.md`); pergunta ao Guilherme pendente |

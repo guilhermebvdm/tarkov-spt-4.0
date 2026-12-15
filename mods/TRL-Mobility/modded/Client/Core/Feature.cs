@@ -27,8 +27,8 @@ internal abstract class Feature
 
     /// <summary>
     /// The single point where a feature changes state (on/off), for every cause: session start/end, F12 key,
-    /// master key, server answer, failure. Future bonus mod (reanalysis §9): the report of each change to the
-    /// server part, with time, goes here and nowhere else.
+    /// master key, server answer, failure. Future bonus mod (docs/technical/trl-mechanic-usage-registry.md): the
+    /// report of each change to the server part, with time, goes here and nowhere else.
     /// </summary>
     internal void SetActive(bool want, MobilitySession? session)
     {
