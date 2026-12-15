@@ -10,7 +10,7 @@ internal readonly struct PoseTarget
 {
     internal readonly Vector3 Move;     // x = lado (direita +), y = altura (cima +), z = frente (frente +)
     internal readonly Vector3 Angles;   // x = cano sobe (+), y = cano aponta (direita +), z = tomba (horário +)
-    internal readonly Vector3 ElbowL;   // mesmos eixos de Move
+    internal readonly Vector3 ElbowL;   // lado, altura, frente do corpo, com 65% da inclinação do olhar (conta do jogo)
     internal readonly Vector3 ElbowR;
     internal readonly PivotKind Pivot;
     internal readonly float Seconds;    // transição provisória para entrar nesta postura

@@ -1,5 +1,9 @@
 # Changelog — TRL-Handling
 
+## 0.4.1 — 2026-12-14
+
+- Revisão técnica do H-003 aplicada: a postura de arma compacta com coronha dobrada ou ausente fica sempre no mesmo lugar; dobrar a coronha em postura ajusta a pose; a postura sai durante o tiro às cegas.
+
 ## 0.4.0 — 2026-12-14
 
 - Motor de pose (item H-003): as Stances 1 a 3 movem a arma do jogador local. Pose do servidor em seis canais nos eixos da câmera, somada à pose do jogo, com ponto de giro por postura (coronha, mão direita ou cano) e desvio por cotovelo. Transição simples e provisória até as curvas do H-004.

@@ -30,7 +30,7 @@ Um postfix em `ProceduralWeaponAnimation.ApplyComplexRotation`, o método em que
 - `rot' = T · rot`
 - `pos' = pos + C · deslocamento + rot·P − T · (rot·P)`: o ponto de giro só se desloca pelo deslocamento
 
-Conferido com um script de cálculo, fora do jogo: os três sinais batem com a spec funcional; em 2000 casos aleatórios o ponto de giro se moveu no máximo 1e-14 m; as três poses de fábrica dão a mesma pose do StancesAndMobility com diferença máxima de 0,7 mm e 0,0° (com o ponto de giro da AK-74M; em outras armas o ponto muda e a posição difere).
+Conferido com um script de cálculo, fora do jogo: os três sinais batem com a spec funcional; em 2000 casos aleatórios o ponto de giro se moveu no máximo 1e-14 m; as três poses de fábrica dão a mesma pose do StancesAndMobility com diferença máxima de 0,7 mm e 0,0° (com o ponto de giro da AK-74M; em outras armas o ponto muda e a posição difere: mediana de 17,5 mm nas 163 armas do jogo, 64 mm em pistolas, 115 mm na UMP).
 
 **Ponto de giro**, calculado no início de cada transição e congelado até a próxima (o do jogo muda ao mirar, `PWA:1221-1250`): coronha = `RotationCenter`, ou `RotationCenterWoStock` quando o jogo aproxima a arma sem coronha (`PWA:1755`); cano = `HandsContainer.Fireport`; mão direita = marcador `weapon_R_IK_marker` da arma (`TransformLinks.cs:97`; o osso da palma só é resolvido depois no quadro).
 
@@ -84,7 +84,8 @@ tecla → `PostureOwner.Current` (H-002) → `PoseEngine.UpdateTarget` (mira e a
 - **Renomear** as classes de patch do StancesAndMobility ou do BodyCamera desfaz a ordem sem aviso.
 - **`Straighten Weapon On Canted Sights` ligada nos dois mods** endireita duas vezes; registrado no guia de convivência.
 - **Câmera com o StancesAndMobility:** os dois gravam o mesmo campo. Os valores de fábrica são iguais; o guia manda desligar a chave dele.
-- **Apoio ativo e arma fixa:** o método também roda nelas. A trava do H-002 leva a postura a 0, e o motor só termina de levar a diferença a zero, sem corte.
+- **Apoio ativo:** a trava do H-002 leva a postura a 0, e o motor termina de levar a diferença a zero. **Arma fixa:** a diferença zera na troca de mãos, sem saída suave.
+- **Câmera ao mirar:** entre o início da mira e a diferença chegar a zero, a câmera segue a mira ainda deslocada e mergulha por um instante (PA-01-02). Resolvido no H-004.
 
 ## 9. Checklist de implementação
 
@@ -111,8 +112,15 @@ tecla → `PostureOwner.Current` (H-002) → `PoseEngine.UpdateTarget` (mira e a
 | 10 | Skill EFT como lever — AP-10 | N/A | Nenhuma |
 | 11 | Pacote FIKA próprio — AP-11 | N/A | Nenhum pacote (H-007) |
 
+## Revisão 01 aplicada (2026-12-14)
+
+Os 8 pontos da [review 01](003-motor-pose-03-spec-tech-review-01.md), versão 0.4.1. Mudam o código:
+- ponto de giro da coronha: `CheckShouldMoveWeaponCloser` uma vez por transição, e transição refeita quando a coronha dobra ou abre (PA-01-01);
+- a postura sai no tiro às cegas (`BlindfireBlender.Target`, PA-01-06).
+
 ## Histórico
 
 | Data | Evento |
 | --- | --- |
 | 2026-12-14 | Spec técnica criada com o código 0.4.0 |
+| 2026-12-14 | Review 01 aplicada (PA-01-01 a PA-01-08), 0.4.1 |

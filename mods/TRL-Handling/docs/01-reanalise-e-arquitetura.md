@@ -458,7 +458,8 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
 2. **Escrita relativa:** mesmo se a ordem inverter, o Handling não apaga o BodyCamera (só os pontos de giro dele
    passariam a ver a pose antes da postura).
 3. **Parede:** o BodyCamera retira a parte dele durante `WeaponOverlapping`. Proposta: o Handling **mantém** a
-   postura durante essa conferência (a arma está mesmo naquela posição), que é o comportamento de hoje. Decisão D-4.
+   postura visível durante essa conferência, que é o comportamento de hoje. Decisão D-4. Correção da review do H-003: no
+   ombro direito a conferência do jogo não olha a pose da arma (`EFT/Player.cs:12970-12971`), então a postura não a muda.
 4. **Sem duplicar:** inércia de giro de câmera e balanço ao andar ficam com o BodyCamera.
 
 ### 5.4 Convivência com o StancesAndMobility durante a troca
@@ -482,8 +483,8 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-035 | (Futuro) Registro de uso das mecânicas por partida, no padrão [trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md): aviso do cliente à parte de servidor a cada liga e desliga de mecânica que entra no bônus, com horário; o servidor guarda por partida. O peso de cada mecânica vem do padrão. Entram até agora: `posture` (H-002) e as chaves do Manual Chambering (H-014 a H-022) | §5.1 item 10 | H-034 |
 | H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
 | H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002, H-034 |
-| H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003, H-034 |
-| H-005 | Editor de curvas no jogo, com pré-visualização e gravação em arquivo | §5.2 | H-004 |
+| H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição. **Requisito da review do H-003 (PA-01-02):** ao mirar saindo de uma postura, a câmera não pode mergulhar e voltar (o "super loop" do item 017) | MOV-04 a MOV-07 | H-003, H-034 |
+| H-005 | Editor de curvas no jogo, com pré-visualização e gravação em arquivo. Limite a tratar (H-003, PA-01-05): o ponto de giro "mão direita" é medido no início da transição e pode sair errado durante saque ou recarga | §5.2 | H-004 |
 | H-006 | Camada de reação: tranco da coronha pelo peso e kick de troca de postura | MOV-03; ideia 027 (só o cálculo do peso) | H-003 |
 | H-007 | Sincronização FIKA da postura: registro por evento, sequência, estado pendente por jogador, reenvio para quem entra no meio, observado avalia as curvas | NET-01 a 08 | H-004 |
 | H-008 | Tiro a partir de postura e postura de ação (depois de a ação ser aceita) | SNAP-01 a 04, ACT-01 a 08 | H-002 |
@@ -569,3 +570,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | H-026: reduções de velocidade não se multiplicam; vale o menor limite da lista do jogo (Guilherme, 23:39) |
 | 2026-12-14 | Claude | H-026: o Mobility passa a multiplicar `MaxSpeed` por 0,8; limite da postura calculado sobre a velocidade original (Guilherme, 23:42) |
 | 2026-12-14 | Claude | H-026: limites de fábrica 90%, 95%, 100% e 100%, como fração de `MaxSpeed`, por cima do 0,8 do Mobility (Guilherme, 23:44; substitui a regra das 23:42) |
+| 2026-12-14 | Claude | Review do H-003: D-4 corrigida, requisito da câmera no H-004, limite do ponto "mão direita" no H-005 |

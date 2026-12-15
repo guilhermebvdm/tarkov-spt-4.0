@@ -36,11 +36,11 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 
 **Ponto de giro.** O giro de cada postura acontece em volta do ponto escolhido: o ponto não se desloca com o giro; o resto da arma gira em volta dele. Coronha é o ponto de giro do próprio jogo para a arma.
 
-**Cotovelos.** O desvio de cada cotovelo da postura é somado ao alvo do cotovelo antes de o jogo resolver o braço. As mãos continuam presas à arma. Com desvio zero (padrão), os braços ficam como o jogo faz.
+**Cotovelos.** O desvio de cada cotovelo da postura é somado ao alvo do cotovelo antes de o jogo resolver o braço. As mãos continuam presas à arma. Os eixos do desvio são os do corpo, com 65% da inclinação do olhar (conta do jogo). Com desvio zero (padrão), os braços ficam como o jogo faz.
 
 **Proteções contra a câmera virar (MOV-02).** Cada canal de giro fica limitado a ±60° e cada canal de posição a ±0,5 m, depois de somar os valores. Se alguma conta der valor inválido (não número), o quadro não aplica nada e a diferença volta a zero, com aviso no log uma vez.
 
-**Parede (D-4).** Enquanto o jogo confere se a arma atravessa a parede, a diferença da postura **continua** aplicada: a arma está mesmo naquela posição.
+**Parede (D-4).** A postura continua visível enquanto o jogo confere se a arma atravessa a parede, mas a conferência não a considera: com a arma no ombro direito, o jogo mede a partir do corpo, com o cano reto para a frente. Em postura, o cano pode atravessar uma parede ao lado, e a arma recua de frente para a parede como se estivesse na Stance 0. É o comportamento de hoje.
 
 **Mira em trilho lateral (MOV-08).** `Straighten Weapon On Canted Sights` (seção `2. Stances`, padrão desligada): ligada, ao mirar por uma mira lateral, a arma fica reta (sem o tombamento do jogo); desligada, o jogo decide.
 
@@ -86,6 +86,8 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 - **Arma não de fogo nas mãos (faca, granada, remédio):** sem pose; a diferença vai a zero.
 - **Travas do H-002 (deitar, apoio, bipé, arma fixa, escada):** a postura vai a 0 pelo dono; o motor leva a diferença a zero com a transição. Na arma fixa e no apoio o motor só termina de levar a diferença a zero; não aplica postura.
 - **StancesAndMobility instalado:** se a parte de arma dele estiver ligada, ele pode reescrever a pose depois do motor; o guia de convivência ([02](../../docs/02-convivencia-stancesandmobility.md)) diz o que desligar nele. A spec técnica confirma a ordem.
+- **Tiro às cegas:** a postura sai enquanto ele dura e vale a pose do jogo.
+- **Coronha dobrada ou aberta em postura:** a arma passa suavemente para a pose com o ponto de giro novo.
 - **Morte:** sem pose a partir da morte; nenhuma linha de erro.
 - **FPS muito baixo ou travada longa (alt-tab):** a transição avança pelo tempo real, limitada a um passo máximo por quadro; não salta além do alvo.
 - **Valores do servidor fora do limite** (por exemplo 90° num canal de giro): o servidor já limita pelo mínimo e máximo; o cliente aplica os batentes de ±60° e ±0,5 m mesmo assim.
@@ -109,3 +111,4 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 | 2026-12-14 | Spec criada via `/create-spec` |
 | 2026-12-14 | Revisão `/review-spec` — 1 gap (duração da mira) + 3 corner cases (mira no meio da troca, valores tarde, chave geral) |
 | 2026-12-14 | Ajustes da spec técnica: câmera ligada por padrão (valor em uso hoje), apoio e arma fixa só terminam a transição |
+| 2026-12-14 | Review técnica 01: parede corrigida, eixos do cotovelo, tiro às cegas, coronha dobrada |

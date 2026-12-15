@@ -59,6 +59,8 @@ internal sealed class PoseEngine
     private bool _moving;
     private int _stance;        // postura que a diferença mostra ou para a qual está indo (0 = jogo base)
     private bool _wasAiming;
+    private bool _stockPivot;   // a postura atual gira na coronha
+    private bool _closer;       // valor do jogo usado no ponto de giro da coronha (arma compacta sem coronha aberta)
     private bool _invalidWarned;
     private ElbowSlot _elbowL;
     private ElbowSlot _elbowR;
@@ -138,13 +140,16 @@ internal sealed class PoseEngine
     private void UpdateTarget(bool aiming)
     {
         int wanted = 0;
-        if (!aiming && _player.HandsController is Player.FirearmController
+        if (!aiming && Pwa.BlindfireBlender.Target == 0f   // tiro às cegas: vale a pose do jogo (PA-01-06)
+            && _player.HandsController is Player.FirearmController
             && _player.HealthController != null && _player.HealthController.IsAlive)
             wanted = _owner.Current;
 
         bool aimChanged = aiming != _wasAiming;
         _wasAiming = aiming;
-        if (wanted == _stance) return;
+        // Coronha dobrada ou aberta em postura: o ponto de giro do jogo mudou, refaz a transição para a mesma postura (PA-01-01).
+        bool stockChanged = wanted != 0 && _stockPivot && Pwa._shouldMoveWeaponCloser != _closer;
+        if (wanted == _stance && !stockChanged) return;
 
         PoseTarget t = _table.Stances[wanted];
         bool fromZero = !_moving && _stance == 0;
@@ -152,7 +157,20 @@ internal sealed class PoseEngine
         _to = new Channels { Move = t.Move, Angles = t.Angles, ElbowL = t.ElbowL, ElbowR = t.ElbowR };
         // Ponto de giro congelado por transição: o do jogo muda ao mirar (ProceduralWeaponAnimation.cs:1221-1250).
         // Indo para a Stance 0, mantém o atual; saindo de diferença zero, já começa no novo (sem giro, tanto faz).
-        _to.Pivot = wanted == 0 ? _cur.Pivot : PivotOf(t.Pivot);
+        if (wanted == 0)
+        {
+            _to.Pivot = _cur.Pivot;
+            _stockPivot = false;
+        }
+        else
+        {
+            _stockPivot = t.Pivot == PivotKind.Stock;
+            // Saindo da mira por corrida, pulo ou inventário, o jogo não refaz esta conta (só ao soltar a tecla,
+            // Player.cs:13732) e o ponto ficaria o da arma com coronha (PA-01-01). Uma vez por transição.
+            if (_stockPivot) Pwa.CheckShouldMoveWeaponCloser();
+            _closer = Pwa._shouldMoveWeaponCloser;
+            _to.Pivot = PivotOf(t.Pivot);
+        }
         if (fromZero) _from.Pivot = _to.Pivot;
         _elapsed = 0f;
         _seconds = aimChanged ? _table.AimSeconds : t.Seconds;
@@ -181,8 +199,8 @@ internal sealed class PoseEngine
     }
 
     /// <summary>
-    /// Cotovelos: o jogo soma estes campos ao alvo de cada cotovelo antes de resolver o braço, em direita/cima/frente
-    /// (ref: Assembly-CSharp/EFT/Player.cs:27116-27133).
+    /// Cotovelos: o jogo soma estes campos ao alvo de cada cotovelo antes de resolver o braço, em direita/cima/frente do
+    /// corpo, com 65% da inclinação do olhar (ref: Assembly-CSharp/EFT/Player.cs:27116-27133).
     /// </summary>
     private void ApplyElbows()
     {

@@ -81,28 +81,30 @@ A arma ainda **não se move** neste item: a postura aparece só no log. Ligar `D
 | T-002-13 | Release + servidor | `Enable Stances` desligada; entrar na raid; andar e apertar teclas; ligar `Enable Stances`; Alt + roda | A velocidade de andar não muda com Alt + roda depois de ligar (patch ligado desde o carregamento) | [ ] |
 | T-002-14 | Release + servidor, sem o Climbable Ladders | Entrar na raid | Nenhuma linha de aviso sobre `PlayerLadderController` no log | [ ] |
 
-## H-003 — Motor de pose (0.4.0)
+## H-003 — Motor de pose (0.4.1)
 
 StancesAndMobility com a parte de arma desligada pelo guia de convivência. Para ver o passo a passo no log: `Debug Log H-003 (Pose Engine)`.
 
 | ID | Build | Passos | Esperado | OK |
 |---|---|---|---|---|
-| T-003-01 | Release + servidor | Raid e hideout: Stances 1, 2, 3 e 0 | High Ready com cano alto, Low Ready com cano baixo, Custom com cano para a esquerda; Stance 0 igual ao jogo | [ ] |
+| T-003-01 | Release + servidor | Raid e hideout: Stances 1, 2, 3 e 0 | High Ready com cano alto, Low Ready com cano baixo, Custom com cano para a esquerda; Stance 0 igual ao jogo. Repetir com uma pistola e uma SMG: a pose pode diferir da do StancesAndMobility (até cerca de 6 cm em pistolas e 11 cm na UMP); anotar as que ficarem ruins | [ ] |
 | T-003-02 | Release + servidor | No `values.json` do servidor, mudar um valor por vez da Stance 3 (`side`, `up`, `forward` em 0.2; `muzzleUp`, `muzzleRight`, `rollCw` em 20), reiniciar servidor e jogo | Direita, cima, para longe, cano sobe, cano para a direita, tomba no sentido horário | [ ] |
 | T-003-03 | Release + servidor | Stance 3 com `pivot` 0, 1 e 2 e só `muzzleUp` 20 | Fica parado na tela: a coronha, a mão direita, a boca do cano | [ ] |
-| T-003-04 | Release + servidor | Mirar e soltar a partir de cada postura, com mira de ferro e luneta | Retículo alinhado como no jogo; volta à postura ao soltar | [ ] |
+| T-003-04 | Release + servidor (com o H-004) | Mirar e soltar a partir de cada postura, com mira de ferro e luneta | Retículo alinhado como no jogo; volta à postura ao soltar | [ ] |
 | T-003-05 | Release + servidor | Girar Alt + roda rápido, invertendo no meio do caminho | Nenhum salto da arma | [ ] |
 | T-003-06 | Release + servidor + BodyCamera | Em postura, ligar e desligar o BodyCamera na raid | O balanço dele aparece por cima; a postura não some | [ ] |
 | T-003-07 | Release + servidor | FPS travado em 20; trocar de postura por 30 s | Câmera não vira; nenhum aviso de valor inválido | [ ] |
 | T-003-08 | Release + servidor | Arma no ombro esquerdo em cada postura; campo de visão 50 e 75 | Anotar se a pose deforma ou muda de distância | [ ] |
 | T-003-09 | Release + servidor | Trocar entre duas armas, faca, granada e remédio em postura | A arma nova entra sem salto e assume a postura; sem pose nos outros itens; sem erro no log | [ ] |
-| T-003-10 | Release + servidor | Deitar, apoiar, usar arma fixa vindo da Stance 1 | A postura sai suavemente; o apoio e a arma fixa ficam como no jogo | [ ] |
+| T-003-10 | Release + servidor | Deitar, apoiar, usar arma fixa vindo da Stance 1 | Deitar e apoiar: a postura sai suavemente; arma fixa: sai na troca de mãos; os três ficam como no jogo | [ ] |
 | T-003-11 | Release + servidor | Desligar e ligar `Enable Stances` em postura | Arma volta ao jogo base; religada, responde às teclas | [ ] |
 | T-003-12 | Release + servidor | `Enable Camera Position` desligada e ligada; mexer nos três ajustes | A câmera muda na hora e volta à do jogo | [ ] |
 | T-003-13 | Release + servidor | Mira lateral com `Straighten Weapon On Canted Sights` desligada e ligada | Tomba como no jogo; fica reta com a mira alinhada | [ ] |
 | T-003-14 | Release + servidor | `Cost Overlay` por 60 s trocando de postura | "Pose da arma" até 0,05 ms na média | [ ] |
 | T-003-15 | Release + servidor, FIKA | Dois jogadores em postura, com bots | Cada um vê a arma do outro na pose do jogo base (até o H-007); arma de bots sem mudança | [ ] |
 | T-003-16 | Release + servidor | Terminar a raid em postura; começar outra | Nenhum movimento de volta da arma no início | [ ] |
+| T-003-17 | Release + servidor | AK com coronha dobrada na Stance 1: mirar e correr; depois mirar e soltar; dobrar e abrir a coronha em postura | A postura termina sempre no mesmo lugar para a mesma coronha; ao dobrar ou abrir, a arma desliza até a pose nova | [ ] |
+| T-003-18 | Release + servidor | Tiro às cegas por cima e pelo lado, vindo da Stance 1 | Pose do tiro às cegas igual à do jogo; a postura volta depois | [ ] |
 
 ## Histórico de Alterações
 
