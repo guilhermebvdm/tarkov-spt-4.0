@@ -60,7 +60,7 @@ Instalação: o cliente em `BepInEx/plugins/TRL-Handling/`; a parte de servidor 
 | T-034-08 | Release + servidor | FIKA com headless e amigo remoto | Todos recebem os valores do servidor do host; ninguém recusado nem desconectado | [ ] |
 | T-034-09 | Release + servidor | Junto da parte de servidor do TRL-Mobility | As duas carregam no servidor sem erro | [ ] |
 
-## H-002 — Dono da postura e teclas (0.3.0)
+## H-002 — Dono da postura e teclas (0.3.1)
 
 A arma ainda **não se move** neste item: a postura aparece só no log. Ligar `Debug Log H-002 (Stance Owner)` no F12 (seção `9. Debug`, avançada) e filtrar com `Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[H-002\]"`. No StancesAndMobility, desligar a roda, as teclas e as posturas (guia de convivência). Critérios na [spec funcional](../backlog/002-dono-postura-teclas/002-dono-postura-teclas-01-spec.md).
 
@@ -78,6 +78,8 @@ A arma ainda **não se move** neste item: a postura aparece só no log. Ligar `D
 | T-002-10 | Release + servidor | `Cost Overlay` ligado, andar e trocar de postura | Linha "Posturas" até 0,01 ms | [ ] |
 | T-002-11 | Release + servidor | FIKA com amigo e headless | Postura de um não aparece no log do outro; bots andam normal; nenhum erro `[H-002]` no headless | [ ] |
 | T-002-12 | Release + servidor | Raid 1 apoiado → morrer → raid 2 | Raid 2 começa sem trava (Alt + roda funciona) e em Low Ready | [ ] |
+| T-002-13 | Release + servidor | `Enable Stances` desligada; entrar na raid; andar e apertar teclas; ligar `Enable Stances`; Alt + roda | A velocidade de andar não muda com Alt + roda depois de ligar (patch ligado desde o carregamento) | [ ] |
+| T-002-14 | Release + servidor, sem o Climbable Ladders | Entrar na raid | Nenhuma linha de aviso sobre `PlayerLadderController` no log | [ ] |
 
 ## Histórico de Alterações
 

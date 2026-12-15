@@ -23,7 +23,7 @@ public enum PostureChangeReason
 public static class HandlingApi
 {
     /// <summary>Sobe quando algo deste ponto público muda de forma incompatível.</summary>
-    public const int ApiVersion = 1;
+    public static int ApiVersion => 1;   // propriedade, não const: o consumidor lê o valor da DLL instalada (R-03)
 
     /// <summary>Postura atual do jogador local, 0 a 3. 0 quando a mecânica está desligada ou fora da raid e do hideout.</summary>
     public static int Posture => StancesFeature.CurrentOwner?.Current ?? 0;
@@ -39,7 +39,7 @@ public static class HandlingApi
         for (int i = 0; i < list.Length; i++)
         {
             try { ((Action<int, int, PostureChangeReason>)list[i])(old, now, reason); }
-            catch (Exception ex) { ThrottledLog.Error(ItemLog.Stances, "assinante do evento de troca de postura", ex); }
+            catch (Exception ex) { ThrottledLog.Error(ItemLog.Stances, "assinante do evento de troca de postura (" + list[i].Method.DeclaringType?.FullName + ")", ex); }
         }
     }
 }

@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
 using EFT;
 using EFT.Animations;
 using HarmonyLib;
@@ -62,7 +64,8 @@ internal sealed class BipodUsedPatch : HandlingPatch
 }
 
 /// <summary>
-/// H-002: com a roda de postura ligada, a roda com o modificador segurado não muda a velocidade de andar do jogador
+/// H-002: ligado UMA vez no Awake (R-01: alvo pequeno, o Mono pode copiá-lo para dentro de quem chama se o patch vier
+/// tarde); só age com a mecânica de posturas ligada (CurrentOwner não nulo). Com a roda de postura ligada, a roda com o modificador segurado não muda a velocidade de andar do jogador
 /// local. Bots chamam este método com frequência (BotMover): saída rápida pelo IsYourPlayer.
 /// ref: Assembly-CSharp/EFT/Player.cs:25795
 /// </summary>
@@ -123,24 +126,32 @@ internal sealed class TryMountWeaponPatch : HandlingPatch
 /// </summary>
 internal static class LadderPatches
 {
+    private const string PluginGuid = "com.tarkin.ladders";
     private const string TypeName = "tarkin.ladders.bep.PlayerLadderController";
     private static bool _tried;
+    internal static Type? ControllerType;
     internal static MethodBase? Init;
     internal static MethodBase? Destroy;
 
+    /// <summary>
+    /// R-06: resolvido pelo plugin carregado (sem varrer assemblies e sem aviso do Harmony quando o mod não existe).
+    /// </summary>
     internal static bool TryResolve()
     {
         if (_tried) return Init != null && Destroy != null;
         _tried = true;
-        Type? t = AccessTools.TypeByName(TypeName);
-        if (t == null) return false;
-        Init = AccessTools.Method(t, "Init");
-        Destroy = AccessTools.Method(t, "OnDestroy");
-        if (Init == null || Destroy == null)
+        if (!Chainloader.PluginInfos.TryGetValue(PluginGuid, out PluginInfo pi) || pi.Instance == null) return false;
+        Type? t = pi.Instance.GetType().Assembly.GetType(TypeName);
+        MethodBase? init = t == null ? null : AccessTools.Method(t, "Init");
+        MethodBase? destroy = t == null ? null : AccessTools.Method(t, "OnDestroy");
+        if (t == null || init == null || destroy == null)
         {
-            ItemLog.Stances.Warn("Climbable Ladders encontrado, mas sem Init/OnDestroy esperados: trava de escada desligada.");
+            ItemLog.Stances.Warn("Climbable Ladders carregado, mas sem o PlayerLadderController esperado: trava de escada desligada.");
             return false;
         }
+        ControllerType = t;
+        Init = init;
+        Destroy = destroy;
         return true;
     }
 

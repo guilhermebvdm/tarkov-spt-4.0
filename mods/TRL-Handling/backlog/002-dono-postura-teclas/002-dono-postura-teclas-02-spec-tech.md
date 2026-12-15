@@ -28,7 +28,7 @@ Memória do mod: não existe. Docs técnicos lidos: `docs/technical/spt-antipatt
 | Escada | postfix em `PlayerLadderController.Init` e prefix em `OnDestroy` (Climbable Ladders, tipo resolvido uma vez) | patch opcional, filtro pelo gameObject |
 
 - **Teclas por quadro** no `StanceInput` (MonoBehaviour num GameObject próprio, só com a mecânica ligada). Sem tecla apertada, o custo é ler até 5 `GetKeyDown` e um `GetKey`. As condições (vivo, sem trava, não deitado, arma de fogo, não mirando) só são lidas quando há tecla. A mira não precisa de evento neste item: é conferida no momento da tecla (o reenvio ao mirar, ST-04, é do H-007).
-- **Bloqueio da velocidade pela roda:** prefix em `Player.ChangeSpeed` (como o `PlayerChangeSpeedPatch` do StancesAndMobility), com saída rápida por `IsYourPlayer`.
+- **Bloqueio da velocidade pela roda:** prefix em `Player.ChangeSpeed` (como o `PlayerChangeSpeedPatch` do StancesAndMobility), com saída rápida por `IsYourPlayer`. **Ligado uma vez no `Awake`** (PA-01-01: alvo pequeno), inerte sem a mecânica ligada; única exceção ao princípio "patches só na sessão".
 - **Bloqueio do apoio ativo (PM-07):** mecânica própria `ActiveMountBlockFeature` (chave própria, padrão TRL R1), prefix em `Player.TryMountWeapon`.
 - **Ponto público:** `HandlingApi` (`Api/HandlingApi.cs`) com `ApiVersion`, `Posture` e o evento `PostureChanged`.
 
@@ -111,9 +111,9 @@ Sync (F12, chave geral, valores, fim da sessão) ─► StancesFeature.On/OnDisa
 
 ## 7. Riscos e dependências
 
-- **Inline do JIT** em `Player.ChangeSpeed` (método pequeno): o patch pode não rodar. O StancesAndMobility tem o mesmo patch, em uso; confirmar no teste T-002.
+- **Inline do JIT** em `Player.ChangeSpeed` (método pequeno): por isso o patch liga no `Awake`, como no StancesAndMobility (PA-01-01); confirmar no teste T-002-02.
 - **Hideout:** o `HideoutPlayer` tem `MovementContext` e `ProceduralWeaponAnimation`; se algo faltar, o `OnEnable` falha, a mecânica fica desligada na sessão e o log avisa.
-- **Mecânica ligando em cima da escada** (valores do servidor chegando tarde): a trava de escada só nasce no próximo `Init`. Raro e sem dano (a pose só existe no H-003).
+- **Mecânica ligando em cima da escada:** leitura única do componente no `OnEnable` (PA-01-10).
 - **StancesAndMobility instalado** com a roda dele ligada: os dois reagem ao Alt + roda (guia de convivência).
 - **Ordem no `Sync`:** `ActiveMountBlockFeature` vem depois da `StancesFeature`; o patch dele lê `StancesFeature.CurrentOwner` e deixa passar quando é nulo.
 
@@ -143,8 +143,18 @@ Sync (F12, chave geral, valores, fim da sessão) ─► StancesFeature.On/OnDisa
 | 10 | Skill EFT como lever — AP-10 | N/A | Nenhuma |
 | 11 | Pacote FIKA próprio — AP-11 | N/A | Nenhum pacote (H-007) |
 
+## Revisão 01 aplicada (2026-12-14)
+
+Os 13 pontos da [review 01](002-dono-postura-teclas-03-spec-tech-review-01.md) entraram no código, versão 0.3.1. Mudanças que alteram esta spec:
+- `ChangeSpeedPatch` sai da lista de patches da mecânica e liga no `Plugin.Awake` (PA-01-01).
+- Base (`Core/Feature.cs`, `Core/HandlingPatch.cs`, `Core/ThrottledLog.cs`): `OnEnabled` depois de ligado, trava de reentrada, alvo conferido antes de ligar, desligar à prova de falha por patch, limite de log por item e contexto (PA-01-02, 04, 05, 07, 08).
+- Escada resolvida pelo plugin carregado e lida uma vez ao ligar (PA-01-06, 10).
+- `HandlingApi.ApiVersion` passa a ser propriedade (PA-01-03).
+- Só a entrada de teclas é medida no cronômetro (PA-01-12).
+
 ## Histórico
 
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada; código escrito e compilado como stubs (0.3.0) |
+| 2026-12-14 | Review 01 aplicada (PA-01-01 a PA-01-13), 0.3.1 |

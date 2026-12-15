@@ -12,6 +12,7 @@ internal sealed class ActiveMountBlockFeature : Feature
     internal override string Id => "Bloqueio do apoio nas posturas";
     internal override bool ToggleOn => Plugin.Cfg.StancesEnabled.Value && Plugin.Cfg.BlockActiveMountInStance.Value;
     internal override ItemLog Log => ItemLog.Stances;
+    internal override bool Measured => false;   // R-12: não tem trabalho por quadro para medir
 
     internal ActiveMountBlockFeature() { Patches.Add(new TryMountWeaponPatch()); }
 }

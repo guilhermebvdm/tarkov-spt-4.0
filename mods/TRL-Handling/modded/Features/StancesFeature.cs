@@ -33,7 +33,7 @@ internal sealed class StancesFeature : Feature
     {
         Patches.Add(new MountingDataPatch());
         Patches.Add(new BipodUsedPatch());
-        Patches.Add(new ChangeSpeedPatch());
+        // ChangeSpeedPatch fica ligado desde o Awake (H-002 R-01: alvo pequeno, risco de inline se ligado tarde).
     }
 
     protected override void OnEnable(HandlingSession session)
@@ -65,18 +65,22 @@ internal sealed class StancesFeature : Feature
             owner.SetLock(PostureLock.Mount, pwa.IsMountedState);
             owner.SetLock(PostureLock.Bipod, pwa.IsBipodUsed);
         }
-        owner.SetLock(PostureLock.Stationary, _mc.IsStationaryWeaponInHands);
-
-        // Postura inicial: a primeira vez que a mecânica liga nesta raid (não no hideout).
-        if (session.Kind == SessionKind.Raid && !session.StartPostureDone)
-        {
-            session.StartPostureDone = true;
-            if (Plugin.Cfg.StartInLowReady.Value) owner.Request(PostureOwner.LowReady, PostureChangeReason.Start);
-        }
+        owner.SetLock(PostureLock.Stationary, player.HandsController != null && _mc.IsStationaryWeaponInHands);
+        // H-002 R-10: ligando com o jogador já na escada (valores tarde, F12), leitura única do componente.
+        if (LadderPatches.ControllerType != null && player.GetComponent(LadderPatches.ControllerType) != null)
+            owner.SetLock(PostureLock.Ladder, true);
 
         _inputGo = new GameObject("TRL-Handling.StanceInput");
         UnityEngine.Object.DontDestroyOnLoad(_inputGo);   // vida controlada por esta mecânica
         _inputGo.AddComponent<StanceInput>().Init(this, owner);
+    }
+
+    /// <summary>Postura inicial: a primeira vez que a mecânica liga nesta raid (não no hideout), já ligada (R-07).</summary>
+    protected override void OnEnabled(HandlingSession session)
+    {
+        if (session.Kind != SessionKind.Raid || session.StartPostureDone) return;
+        session.StartPostureDone = true;
+        if (Plugin.Cfg.StartInLowReady.Value) CurrentOwner?.Request(PostureOwner.LowReady, PostureChangeReason.Start);
     }
 
     protected override void OnDisable()
@@ -107,7 +111,8 @@ internal sealed class StancesFeature : Feature
         try
         {
             // Arma fixa: calculada pela arma nas mãos (ref: Assembly-CSharp/EFT/MovementContext.cs:1446).
-            if (CurrentOwner != null && _mc != null) CurrentOwner.SetLock(PostureLock.Stationary, _mc.IsStationaryWeaponInHands);
+            // R-09: mãos nulas (morte) com arma fixa gravada fariam IsStationaryWeaponInHands lançar.
+            if (CurrentOwner != null && _mc != null) CurrentOwner.SetLock(PostureLock.Stationary, newHands != null && _mc.IsStationaryWeaponInHands);
         }
         catch (Exception ex) { ThrottledLog.Error(Log, "evento de troca de mãos", ex); }
     }
@@ -137,6 +142,7 @@ internal sealed class StanceInput : MonoBehaviour
 
     private void Tick()
     {
+        if (!ReferenceEquals(StancesFeature.CurrentOwner, _owner)) return;   // R-02/R-13: componente de uma ligação antiga
         HandlingConfig cfg = Plugin.Cfg;
         int dedicated = -1;
         if (Down(cfg.Stance0Hotkey.Value)) dedicated = 0;          // menor número vence (corner case da spec)
@@ -157,9 +163,10 @@ internal sealed class StanceInput : MonoBehaviour
             _lastScroll = Time.unscaledTime;
         }
 
-        if (!CanUseKeys(out string why))
+        KeyBlock block = CanUseKeys();
+        if (block != KeyBlock.None)
         {
-            if (ItemLog.Stances.On) ItemLog.Stances.Debug("Tecla de postura ignorada: " + why + ".");
+            if (ItemLog.Stances.On) ItemLog.Stances.Debug("Tecla de postura ignorada: " + BlockName(block) + ".");
             return;
         }
 
@@ -175,17 +182,29 @@ internal sealed class StanceInput : MonoBehaviour
 
     private static bool Down(KeyCode k) => k != KeyCode.None && Input.GetKeyDown(k);
 
-    private bool CanUseKeys(out string why)
+    private enum KeyBlock { None, NotAlive, Locked, Prone, NoFirearm, Aiming }
+
+    // R-11: retorna um código; o texto só é montado com o log de depuração ligado.
+    private KeyBlock CanUseKeys()
     {
         Player? p = _feature.LocalPlayer;
-        why = string.Empty;
-        if (p == null || p.HealthController == null || !p.HealthController.IsAlive) { why = "sem jogador vivo"; return false; }
-        if (_owner.Locked) { why = "trava ativa (" + _owner.Locks + ")"; return false; }
-        if (p.IsInPronePose) { why = "deitado"; return false; }
-        if (!(p.HandsController is Player.FirearmController fc) || fc.Weapon == null) { why = "sem arma de fogo nas mãos"; return false; }
-        if (fc.IsAiming) { why = "mirando"; return false; }
-        return true;
+        if (p == null || p.HealthController == null || !p.HealthController.IsAlive) return KeyBlock.NotAlive;
+        if (_owner.Locked) return KeyBlock.Locked;
+        if (p.IsInPronePose) return KeyBlock.Prone;
+        if (!(p.HandsController is Player.FirearmController fc) || fc.Weapon == null) return KeyBlock.NoFirearm;
+        if (fc.IsAiming) return KeyBlock.Aiming;
+        return KeyBlock.None;
     }
+
+    private string BlockName(KeyBlock b) => b switch
+    {
+        KeyBlock.NotAlive => "sem jogador vivo",
+        KeyBlock.Locked => "trava ativa (" + _owner.Locks + ")",
+        KeyBlock.Prone => "deitado",
+        KeyBlock.NoFirearm => "sem arma de fogo nas mãos",
+        KeyBlock.Aiming => "mirando",
+        _ => "—",
+    };
 
     /// <summary>Linear: Stance 1 (topo) ↔ 0 (centro) ↔ 2 (fundo); da 3, para cima vai à 1 e para baixo à 2.</summary>
     private static int Linear(int current, bool up)

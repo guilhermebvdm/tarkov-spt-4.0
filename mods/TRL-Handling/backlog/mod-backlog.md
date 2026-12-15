@@ -6,7 +6,7 @@
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
 | 001 | Base do mod | Identidade TRL, patches ligados só na raid e no hideout, estado da raid num objeto só, cronômetro de custo e convivência com o F12 do StancesAndMobility. | [001-base-mod/](./001-base-mod/) | 🟡 |
-| 002 | Dono da postura e teclas | Estado único da postura (0 a 3) com pedidos por motivo e prioridade, teclas e roda do mouse, travas por evento (deitar, apoiar, arma fixa, escada), evento de troca e ponto público. | [002-dono-postura-teclas/](./002-dono-postura-teclas/) | ⚪ |
+| 002 | Dono da postura e teclas | Estado único da postura (0 a 3) com pedidos por motivo e prioridade, teclas e roda do mouse, travas por evento (deitar, apoiar, arma fixa, escada), evento de troca e ponto público. | [002-dono-postura-teclas/](./002-dono-postura-teclas/) | 🟡 |
 | 034 | Parte de servidor | Servidor SPT próprio guarda e envia ao cliente os valores essenciais (curvas, posições-base, limites); sem resposta, as mecânicas ficam desligadas. | [034-parte-servidor/](./034-parte-servidor/) | 🟡 |
 
 ## Legenda

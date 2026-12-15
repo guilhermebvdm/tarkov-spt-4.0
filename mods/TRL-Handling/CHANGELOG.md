@@ -1,5 +1,9 @@
 # Changelog — TRL-Handling
 
+## 0.3.1 — 2026-12-14
+
+- Revisão técnica do H-002 aplicada: patch da velocidade pela roda ligado desde o carregamento; desligar recurso à prova de falha por patch; `HandlingApi.ApiVersion` lida da DLL instalada; escada resolvida sem varrer assemblies e lida ao ligar; limite de log por item e contexto.
+
 ## 0.3.0 — 2026-12-14
 
 - Dono da postura (item H-002): postura da arma do jogador local (Stance 0 a 3) num lugar só, com teclas dedicadas, tecla de ciclo e Alt + roda (Linear ou Cycle); travas por evento ao deitar, apoiar, abrir o bipé, usar arma fixa e (com o Climbable Ladders) subir escada; Low Ready no início da raid; bloqueio do apoio ativo nas Stances 1 a 3; ponto público `HandlingApi` (postura e evento de troca). A arma ainda não se move: a pose entra no H-003.

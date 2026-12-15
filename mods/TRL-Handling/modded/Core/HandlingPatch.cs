@@ -1,3 +1,4 @@
+using System.Reflection;
 using SPT.Reflection.Patching;
 
 namespace TarkovRedLine.Handling.Core;
@@ -9,4 +10,7 @@ namespace TarkovRedLine.Handling.Core;
 internal abstract class HandlingPatch : ModulePatch
 {
     protected HandlingPatch(string name) : base("com.trl.handling." + name) { }
+
+    /// <summary>H-002 R-04: o alvo, para conferir antes de ligar (alvo nulo = ausente nesta build).</summary>
+    internal MethodBase? ResolveTarget() => GetTargetMethod();
 }

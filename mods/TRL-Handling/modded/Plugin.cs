@@ -14,7 +14,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.handling";
     public const string Name = "TRL-Handling";
-    public const string Version = "0.3.0";
+    public const string Version = "0.3.1";
 
     internal static Plugin Instance = null!;   // dono das corrotinas do mod (pedido de valores, H-034)
     internal static ManualLogSource Log = null!;
@@ -54,6 +54,8 @@ public sealed class Plugin : BaseUnityPlugin
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;   // F12 no meio da sessão liga ou desliga na hora
 
         SessionPatches.EnableAll();   // só os patches de ciclo; cada um falha sozinho
+        try { new ChangeSpeedPatch().Enable(); }   // H-002 R-01: exceção ao "só na sessão" (alvo pequeno); inerte fora dela
+        catch (Exception ex) { ItemLog.Stances.Error("Patch de velocidade pela roda indisponível: " + ex.Message); }
         ItemLog.Base.Info($"{Version} carregado; 0 recursos ligados (fora da sessão).");
     }
 }
