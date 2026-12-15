@@ -5,7 +5,7 @@
 
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
-| 010 | Parte de servidor | Parte de servidor SPT própria do TRL-Mobility: guarda valores e curvas essenciais e os envia ao cliente; sem resposta, o mod fica desligado e o jogo segue normal (reanálise D13). Posição no backlog a decidir. | [010-parte-servidor/](./010-parte-servidor/) | ⚪ |
+| 010 | Parte de servidor | Parte de servidor SPT própria do TRL-Mobility: guarda curvas, valores-base, valores de fábrica e o mínimo e máximo de cada ajuste, e os envia ao cliente; sem resposta, o mod fica desligado e o jogo segue normal. No F12 o jogador liga e desliga (sem depender do servidor) e ajusta por deslocamento ou multiplicador sobre a base (reanálise D13). Posição no backlog a decidir. | [010-parte-servidor/](./010-parte-servidor/) | ⚪ |
 | 009 | Agachar e inclinar | Porta o C9: velocidade de agachar/levantar; velocidade de inclinar Q/E pelo `MaxTiltStep` do jogador (o valor antigo só vale para a inclinação lenta, ver reanálise §5.5). | [009-agachar-inclinar/](./009-agachar-inclinar/) | ⚪ |
 | 008 | Mão ocupada em prone | Porta o C8: bloqueia o movimento deitado enquanto uma ação de mão roda (checar carregador/câmara), com chave no F12. | [008-mao-ocupada-prone/](./008-mao-ocupada-prone/) | ⚪ |
 | 007 | Prender a respiração e oxigênio | Porta C10–C12: dreno extra de oxigênio pelo canal nativo, áudio de respiração e barra de oxigênio no HUD nativo abaixo da stamina de corrida (D8). | [007-prender-respiracao-oxigenio/](./007-prender-respiracao-oxigenio/) | ⚪ |
