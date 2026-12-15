@@ -50,9 +50,9 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
 
-- **Entra no bônus? Sim** — decisão do Claude pelo critério da §4 do padrão (regra do Guilherme de 2026-12-14 22:44: o agente decide e registra; ele pode mudar). Motivo: andar e correr mais devagar são base do mod, mudam muito o jeito de jogar e deixam o jogo mais difícil.
+- **Entra no bônus? Sim** — decisão do agente pelo critério da §4 do padrão (regra do Guilherme de 2026-12-14 22:44: o agente decide e registra; ele pode mudar), confirmada pela sessão BodyCamera às 22:46; o Guilherme já tinha citado "andar mais devagar" como exemplo de mecânica difícil. Motivo: andar e correr mais devagar são base do mod, mudam muito o jeito de jogar e deixam o jogo mais difícil.
 - **`mechanics[].id`:** `walk-speed` (andar) e `sprint-speed` (correr), um por multiplicador.
-- **Condição proposta para o mod de bônus:** o ajuste do F12 vai até ×2, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga; a decidir no desenho do mod de bônus.
+- **Condição proposta para o mod de bônus:** o ajuste do F12 vai até ×2, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga. Registrado como questão aberta na §5 do padrão; fica para o desenho do mod de bônus, sem mudança no 003 agora.
 - Nada implementado (o aviso ao servidor entra em `Feature.SetActive`, §9 da reanálise).
 
 ## Fora de escopo
