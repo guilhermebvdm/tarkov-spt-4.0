@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <OutputType>Library</OutputType>
+    <RootNamespace>TarkovRedLine.Mobility.Server</RootNamespace>
+    <AssemblyName>TRL-Mobility.Server</AssemblyName>
+    <!-- Keep in sync with MobilityServerMetadata.Version and the client Plugin.Version. -->
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same package line as mods/CustomClasses/modded/Server (SPT 4.0.13 server). -->
+    <PackageReference Include="SPTarkov.Server.Core" Version="4.0.2" />
+    <PackageReference Include="SPTarkov.DI" Version="4.0.2" />
+    <PackageReference Include="SPTarkov.Common" Version="4.0.2" />
+  </ItemGroup>
+
+</Project>

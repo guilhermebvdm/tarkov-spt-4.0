@@ -53,6 +53,7 @@ internal sealed class DebugOverlay : MonoBehaviour
         _nextText = Time.unscaledTime + 0.25f;
         _sb.Length = 0;
         _sb.Append("TRL-Mobility ").Append(Plugin.Version).Append('\n');
+        _sb.Append("Server values: ").Append(EssentialValues.State).Append('\n');
         double total = 0;
         for (int i = 0; i < CostMeter.Count; i++)
         {

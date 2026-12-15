@@ -13,7 +13,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -39,6 +39,8 @@ public sealed class Plugin : BaseUnityPlugin
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;
 
         SessionPatches.EnableAll();
+        EssentialValues.Init();
+        EssentialValues.RequestIfNeeded();   // async: never blocks the boot
         Log.LogInfo($"[TRL-Mobility] {Version} loaded; 0 features on (outside a session).");
     }
 }

@@ -13,5 +13,10 @@ internal sealed class DevTestFeature : Feature
     protected override void OnEnable(MobilitySession session)
     {
         if (Plugin.Cfg.DevTestFails.Value) throw new InvalidOperationException("test failure requested in F12");
+        // Channel check of item 010: read one value and one curve from the server answer.
+        if (EssentialValues.TryGet("devtest.sample", out EssentialValue v) && EssentialValues.TryGetCurve("devtest.curve", out double[][] c))
+            Plugin.Log.LogInfo($"[TRL-Mobility] Dev test: devtest.sample = {v.Apply(v.Factory)} (base {v.Base}, {v.Mode}), devtest.curve has {c.Length} points.");
+        else
+            Plugin.Log.LogWarning("[TRL-Mobility] Dev test: server answer has no devtest.sample/devtest.curve.");
     }
 }

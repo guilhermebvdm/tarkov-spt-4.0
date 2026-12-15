@@ -20,8 +20,10 @@ internal static class SessionLifecycle
         }
 
         Current = new MobilitySession(kind, world, ++_serial);
+        EssentialValues.RequestIfNeeded();   // retry while the server has not answered (async)
         bool hasPlayer = Current.TryResolvePlayer();
         Plugin.Log.LogInfo($"[TRL-Mobility] Session {Current.Serial} ({kind}) started; local player: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "not yet")}.");
+        Plugin.Log.LogInfo($"[TRL-Mobility] Essential values: {EssentialValues.State}.");
         if (!hasPlayer) WaitForPlayer(world);
         Sync();
     }
@@ -42,6 +44,7 @@ internal static class SessionLifecycle
     {
         MobilitySession? s = Current;
         List<Feature> features = Plugin.Features;
+        bool values = EssentialValues.Ready;
         bool master = Plugin.Cfg.MasterEnabled.Value;
         int on = 0, mechanicsOn = 0;
         for (int i = 0; i < features.Count; i++)
@@ -50,6 +53,7 @@ internal static class SessionLifecycle
             bool want = s != null
                         && f.ToggleOn
                         && (!f.IsMechanic || master)
+                        && (!f.NeedsServerValues || values)
                         && (!f.NeedsLocalPlayer || s.TryResolvePlayer());
             f.SetActive(want, s);
             if (f.IsActive) { on++; if (f.IsMechanic) mechanicsOn++; }
