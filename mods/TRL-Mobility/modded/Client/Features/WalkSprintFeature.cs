@@ -11,7 +11,8 @@ namespace TarkovRedLine.Mobility.Features;
 /// Item 003 (C3 of StancesAndMobility, redone): walk and sprint speed multipliers, per character.
 /// General speed x0.8 for walking and sprinting; the game's weight influence stays the game's own (user, 2026-12-14
 /// 23:42): weight and armor limits are fractions of MaxSpeed, and the sprint target already counts the weight before
-/// the multiplier, so heavy / light keeps the same ratio with the mod on and off.
+/// the multiplier, so heavy / light keeps the same ratio with the mod on and off. Limits the game sets as absolute
+/// values (aiming, broken leg, swamp, barbed wire) are not multiplied, so in those states the speed is the game's (R-22).
 /// From reading the game code, not measured yet (item 002 measures it in the final test):
 /// - Walk: every walking speed is capped by MovementContext.MaxSpeed (SetCharacterMovementSpeed clamps to it,
 ///   MovementContext.cs:2375; the weight and armor limits are fractions of it, :1957 and Player.cs:30283).
@@ -20,8 +21,8 @@ namespace TarkovRedLine.Mobility.Features;
 ///   (SprintAcceleration, :2544-2551, called every frame in the sprint state, SprintStateClass.cs:75).
 ///   StateSprintSpeedLimit is recomputed only when a speed limit changes (method_4, :1798-1806); a postfix there
 ///   multiplies it for the chosen characters, so nothing runs per frame for sprint. The old mod's postfix on
-///   the SprintSpeed getter did not act (reanalysis finding 5); bots set SprintSpeed directly (BotMover.cs:843,
-///   :922) but the ramp clamps it to the target in the same state (not verified in game).
+///   the SprintSpeed getter did not act (reanalysis finding 5). Bots also write SprintSpeed directly
+///   (BotMover.cs:843, :922); BotSprintPatch scales that write.
 /// </summary>
 internal static class WalkSprint
 {
@@ -33,8 +34,16 @@ internal static class WalkSprint
     internal static ItemLog Log = null!;
     internal static int Slot;
 
+    /// <summary>Speed limit left by the last jump of each character; see JumpEndPatch.</summary>
+    internal static readonly Dictionary<MovementContext, float> JumpFall = new Dictionary<MovementContext, float>();
 
     internal static bool Applies(MovementContext mc) => ReferenceEquals(mc, Own) || (Bots.Count > 0 && Bots.ContainsKey(mc));
+
+    /// <summary>Sprint multiplier on top of the limit the game just computed. A jump's limit already has the walk multiplier.</summary>
+    internal static float SprintFactor(MovementContext mc) =>
+        JumpFall.Count > 0 && JumpFall.TryGetValue(mc, out float jump)
+        && mc.SpeedLimits.TryGetValue(Player.ESpeedLimit.Fall, out float fall) && fall == jump
+            ? SprintMult / WalkMult : SprintMult;
 
     internal static bool Refresh()
     {
@@ -56,10 +65,10 @@ internal static class WalkSprint
     /// </summary>
     internal static void Recompute(MovementContext? mc, Player? p)
     {
-        if (mc == null) return;
+        if (mc == null || !Alive(p)) return;   // dead or gone: nothing to restore (review R-26)
         try
         {
-            if (p != null && p.Physical != null)
+            if (p!.Physical != null)
             {
                 float walkSpeedLimit = p.Physical.WalkSpeedLimit;
                 mc.RemoveStateSpeedLimit(Player.ESpeedLimit.Weight);
@@ -71,6 +80,8 @@ internal static class WalkSprint
         }
         catch (Exception ex) { ThrottledLog.Error(Log, "speed limits recompute", ex); }
     }
+
+    private static bool Alive(Player? p) => p != null && p.HealthController != null && p.HealthController.IsAlive;
 
     internal static void RecomputeAll()
     {
@@ -84,8 +95,8 @@ internal static class WalkSprint
     {
         List<MovementContext>? dead = null;
         foreach (KeyValuePair<MovementContext, Player> kv in Bots)
-            if (kv.Value == null || kv.Value.HealthController == null || !kv.Value.HealthController.IsAlive) (dead ??= new List<MovementContext>()).Add(kv.Key);
-        if (dead != null) for (int i = 0; i < dead.Count; i++) Bots.Remove(dead[i]);
+            if (!Alive(kv.Value)) (dead ??= new List<MovementContext>()).Add(kv.Key);
+        if (dead != null) for (int i = 0; i < dead.Count; i++) { Bots.Remove(dead[i]); JumpFall.Remove(dead[i]); }
     }
 }
 
@@ -125,6 +136,7 @@ internal sealed class WalkSprintFeature : Feature
         Player? p = WalkSprint.OwnPlayer;
         WalkSprint.Own = null;
         WalkSprint.OwnPlayer = null;
+        if (mc != null) WalkSprint.JumpFall.Remove(mc);
         WalkSprint.Recompute(mc, p);   // with Own cleared, the limits come back to the game's
         if (_holdMax) { SpeedPatches.MaxSpeed.Release(); _holdMax = false; }
         if (_holdLimits) { SpeedPatches.SpeedLimits.Release(); _holdLimits = false; }
@@ -136,7 +148,7 @@ internal sealed class BotWalkSprintFeature : Feature
 {
     internal static BotWalkSprintFeature? Instance;
     private GameWorld? _world;
-    private bool _holdMax, _holdLimits;
+    private bool _holdMax, _holdLimits, _holdSprint;
 
     internal BotWalkSprintFeature() : base(ItemLog.For("M-003", "Walk & Sprint")) { Instance = this; }
 
@@ -149,6 +161,7 @@ internal sealed class BotWalkSprintFeature : Feature
         if (!WalkSprint.Refresh()) throw new InvalidOperationException("server answer has no walk.speed/sprint.speed (older TRL-Mobility-Server?)");
         SpeedPatches.MaxSpeed.Acquire(); _holdMax = true;          // one flag per set (review R-05)
         SpeedPatches.SpeedLimits.Acquire(); _holdLimits = true;
+        SpeedPatches.BotSprint.Acquire(); _holdSprint = true;
         _world = session.World;
         List<Player> list = _world.AllAlivePlayersList;
         for (int i = 0; i < list.Count; i++) TryAdd(list[i]);
@@ -162,7 +175,8 @@ internal sealed class BotWalkSprintFeature : Feature
         _world = null;
         var gone = new List<KeyValuePair<MovementContext, Player>>(WalkSprint.Bots);
         WalkSprint.Bots.Clear();
-        for (int i = 0; i < gone.Count; i++) WalkSprint.Recompute(gone[i].Key, gone[i].Value);
+        for (int i = 0; i < gone.Count; i++) { WalkSprint.JumpFall.Remove(gone[i].Key); WalkSprint.Recompute(gone[i].Key, gone[i].Value); }
+        if (_holdSprint) { SpeedPatches.BotSprint.Release(); _holdSprint = false; }
         if (_holdMax) { SpeedPatches.MaxSpeed.Release(); _holdMax = false; }
         if (_holdLimits) { SpeedPatches.SpeedLimits.Release(); _holdLimits = false; }
     }

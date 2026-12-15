@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.12.1",
+        Version = "0.12.2",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -26,8 +26,8 @@ public static class EssentialsCatalog
             // so x1.0 is what players have today; the player can raise it up to x5.
             ["lean.speed"] = new() { Base = 1.0, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 1.0, AdjustMax = 5.0 },
             // Item 003 (user, 2026-12-14 23:42): general speed x0.8, walk and sprint; the game's weight influence stays
-            // native on top. Final x0.1..x2.0 (the old F12 range).
-            ["walk.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
+            // native on top. Final: walk x0.1..x1.4 (above that the game's own cap of 1 cuts it), sprint x0.1..x2.0.
+            ["walk.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 1.75 },
             ["sprint.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
             // Item 004 (old mod defaults). Speed x1.25 (final x1..x2, the old range); pose threshold 0.5 (final 0.1..1);
             // stamina surcharge 0/s (final 0..30/s).

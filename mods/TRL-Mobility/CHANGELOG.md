@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.12.2 — 2026-12-14
+
+- Item 003: correr logo depois de pular não recebe mais o multiplicador duas vezes; a velocidade de corrida que a IA grava nos bots também recebe o ×0,8; `Walk Speed Adjust` vai até 1,75.
+
 ## 0.12.1 — 2026-12-14
 
 - Item 003: andar e correr em ×0,8 da velocidade geral, com o peso influenciando como no jogo, por cima. Desfaz a regra "vale a menor redução" da 0.12.0. Ligado por padrão para o jogador e para os bots.

@@ -40,7 +40,7 @@ Refaz os C10, C11 e C12 do TRL-StancesAndMobility: gasto extra de oxigênio ao p
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4. Decisões do Claude pelo critério (regra do Guilherme de 2026-12-14 22:44; ele pode mudar):
 
-- **Gasto de oxigênio: entra.** Prender a respiração dura menos, o que deixa mirar de longe mais difícil. `mechanics[].id`: `hold-breath-oxygen`.
+- **Gasto de oxigênio (`Oxygen Drain`): entra.** `mechanics[].id`: `hold-breath-oxygen`. Motivo: prender a respiração dura menos, o que deixa o tiro de longe mais difícil e muda o momento de atirar. Conta só com a chave ligada e o gasto extra final acima de 0, porque o ajuste do F12 pode zerá-lo e aí o jogo fica o normal.
 - **Som e barra: fora.** São imersão e informação na tela, não dificuldade.
 
 ## Fora de escopo
@@ -52,3 +52,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): oxigênio no fim, som com o BodyCamera, barra em resoluções diferentes |
+| 2026-12-14 | Bônus: motivo e condição de contagem do `hold-breath-oxygen` (só com gasto extra acima de 0) |

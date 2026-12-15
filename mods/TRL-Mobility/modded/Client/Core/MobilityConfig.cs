@@ -89,15 +89,15 @@ internal sealed class MobilityConfig
                 null, new ConfigurationManagerAttributes { Order = 50 }));
         WalkSpeedAdjust = cfg.Bind(WalkSection, "Walk Speed Adjust", 1f,
             new ConfigDescription(
-                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. O servidor limita o resultado.",
-                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 49 }));
+                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo; 1,75 = o máximo que o jogo aceita. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.125f, 1.75f), new ConfigurationManagerAttributes { Order = 49 }));
         SprintSpeedAdjust = cfg.Bind(WalkSection, "Sprint Speed Adjust", 1f,
             new ConfigDescription(
                 "Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. O servidor limita o resultado.",
-                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 48 }));
+                new AcceptableValueRange<float>(0.125f, 2.5f), new ConfigurationManagerAttributes { Order = 48 }));
         WalkSprintBotsToo = cfg.Bind(WalkSection, "Bots Too (Host/Headless)", true,
             new ConfigDescription(
-                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
+                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Só age com \"Walk & Sprint Speed\" ligada. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
         CrouchRunOn = cfg.Bind(WalkSection, "Crouch Run", false,
@@ -149,7 +149,7 @@ internal sealed class MobilityConfig
                 new AcceptableValueRange<float>(-0.6f, 0.2f), new ConfigurationManagerAttributes { Order = 48 }));
         InertiaBotsToo = cfg.Bind(InertiaSection, "Bots Too (Host/Headless)", false,
             new ConfigDescription(
-                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina recebem a mesma inércia. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
+                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina recebem a mesma inércia. Só age com \"Body Inertia\" ligada. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
         OxygenDrainOn = cfg.Bind(BreathSection, "Oxygen Drain", true,

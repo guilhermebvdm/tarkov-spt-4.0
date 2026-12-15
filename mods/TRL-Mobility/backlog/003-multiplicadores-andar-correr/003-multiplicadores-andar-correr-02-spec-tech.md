@@ -22,6 +22,8 @@ Descartado: postfix no getter `SprintSpeed` (não age, achado 5); prefixo no set
 | Alvo (Assembly) | Tipo | Motivo |
 |---|---|---|
 | `EFT/MovementContext.cs:910` getter `MaxSpeed` | Postfix | Andar |
+| `EFT/MovementContext.cs:1639` `OnJumpEnd()` | Prefix + Postfix | Marca o limite deixado pelo pulo, que já tem o multiplicador de andar (R-21) |
+| `BotMover.cs:846` `method_16()` | Postfix | Bots: a IA grava 2 na velocidade de corrida; passa a 2 × o multiplicador (R-23) |
 | `EFT/MovementContext.cs:1798` `method_4()` (recalcula os limites) | Postfix | Correr |
 
 Overrides (AP-03): `MaxSpeed` não é virtual; `method_4` não é virtual. O `ObservedMovementContext` do FIKA herda os dois, mas as cópias de rede ficam fora do filtro.
@@ -31,12 +33,12 @@ Overrides (AP-03): `MaxSpeed` não é virtual; `method_4` não é virtual. O `Ob
 | Seção | Nome (EN) | Tipo | Padrão | Faixa | Tooltip (pt-BR) |
 |---|---|---|---|---|---|
 | `4. Walk & Sprint` | `Walk & Sprint Speed` | bool | `true` | — | Muda a velocidade de andar e de correr do seu personagem. Texto atual no [PROPRIEDADES.md](../../PROPRIEDADES.md). |
-| `4. Walk & Sprint` | `Walk Speed Adjust` | float | `1` | 0,1–2,5 | Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. |
+| `4. Walk & Sprint` | `Walk Speed Adjust` | float | `1` | 0,125–1,75 | Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. |
 | `4. Walk & Sprint` | `Sprint Speed Adjust` | float | `1` | 0,1–2,5 | Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base. O servidor limita o resultado. |
 | `4. Walk & Sprint` | `Bots Too (Host/Headless)` | bool | `true` | — | Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Nunca muda o personagem de outro jogador; no convidado, não faz nada. |
 | `9. Debug` | `Debug Log M-003 (Walk & Sprint)` | bool | `false` | — | Linhas de depuração do item 003. |
 
-Servidor: `walk.speed` e `sprint.speed` base 0,8 (ajuste 0,125–2,5, final ×0,1 a ×2,0).
+Servidor: `walk.speed` base 0,8 (ajuste 0,125–1,75, final ×0,1 a ×1,4); `sprint.speed` base 0,8 (ajuste 0,125–2,5, final ×0,1 a ×2,0).
 
 ## 4. Arquivos do mod
 
@@ -73,3 +75,4 @@ Servidor: `walk.speed` e `sprint.speed` base 0,8 (ajuste 0,125–2,5, final ×0,
 | 2026-12-14 | Spec técnica criada junto com o código |
 | 2026-12-14 | Andar passa de postfix em `MaxSpeed` para entrada em `SpeedLimits`; correr ×0,9 (0.12.0) |
 | 2026-12-14 | Volta o postfix em `MaxSpeed`, com ×0,8; correr ×0,8; segundo caminho do peso (0.12.1) |
+| 2026-12-14 | Patches do pulo e da corrida dos bots; faixa do andar (revisão 03, 0.12.2) |

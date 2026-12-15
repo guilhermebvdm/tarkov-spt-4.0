@@ -29,7 +29,7 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 ## Comportamento desejado
 
 - Seção `4. Walk & Sprint` no F12: `Walk & Sprint Speed` (ligada), `Walk Speed Adjust` e `Sprint Speed Adjust` (1 = a base do servidor), `Bots Too (Host/Headless)` (ligada).
-- Bases no servidor (regra 10): andar ×0,8 e correr ×0,8; resultado final limitado a ×0,1 a ×2,0 (a faixa do mod antigo).
+- Bases no servidor (regra 10): andar ×0,8 e correr ×0,8; resultado final limitado a ×0,1 a ×1,4 no andar (acima disso o próprio jogo corta) e a ×0,1 a ×2,0 no correr.
 - **O peso influencia como no jogo, por cima dos 80%.** Os limites de peso e de colete são frações da velocidade máxima, e a corrida já conta o peso antes do multiplicador. A razão entre o personagem pesado e o leve é a mesma com o Mobility ligado e desligado (leitura do código; a linha 003-6 da lista de testes confere). Com força no nível 0:
 
 | Peso | Andar no jogo | Andar com o Mobility | Correr no jogo | Correr com o Mobility |
@@ -40,6 +40,8 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 | 50 kg | 67% | 53% | 84% | 67% |
 
 - **Há um segundo caminho do peso no andar, fora da lista de limites:** um teto em metros por segundo que o jogo aplica ao corpo (`GClass2175`, ligado na raid e no hideout). Ele só corta o que passar dele; não multiplica com os 80%.
+- **Onde os 80% não agem:** mirando, com perna quebrada, no pântano e no arame, o jogo usa um limite fixo. Se ele já for menor que os 80%, a velocidade fica a do jogo, como no mod antigo. O Guilherme decide depois do teste se quer reduzir também ali.
+- **Som dos passos no FIKA:** quem anda no máximo é ouvido pelos outros como quem anda a 80% no jogo normal, ou seja, mais baixo. Também fica para ele decidir depois do teste.
 - **Postura do TRL-Handling (H-026):** soma por cima, porque é calculada sobre a velocidade máxima já reduzida: 72% na Stance 0, 76% na Stance 1 e 80% nas Stances 2 e 3 (Guilherme, 2026-12-14 23:44).
 - Ajustes valem na hora, também no meio da raid.
 
@@ -65,7 +67,7 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 
 - **Entra no bônus? Sim** — decisão do agente pelo critério da §4 do padrão (regra do Guilherme de 2026-12-14 22:44: o agente decide e registra; ele pode mudar), confirmada pela sessão BodyCamera às 22:46; o Guilherme já tinha citado "andar mais devagar" como exemplo de mecânica difícil. Motivo: andar e correr mais devagar são base do mod, mudam muito o jeito de jogar e deixam o jogo mais difícil.
 - **`mechanics[].id`:** `walk-speed` (andar) e `sprint-speed` (correr), um por multiplicador.
-- **Condição proposta para o mod de bônus:** o ajuste do F12 vai até ×2, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga. Registrado como questão aberta na §5 do padrão; fica para o desenho do mod de bônus, sem mudança no 003 agora.
+- **Condição proposta para o mod de bônus:** o ajuste do F12 passa de ×1, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga. Registrado como questão aberta na §5 do padrão; fica para o desenho do mod de bônus, sem mudança no 003 agora.
 - Nada implementado (o aviso ao servidor entra em `Feature.SetActive`, §9 da reanálise).
 
 ## Fora de escopo
@@ -82,3 +84,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | 2026-12-14 | Bônus: entra (`walk-speed`, `sprint-speed`), decisão do Claude pelo critério (22:45) |
 | 2026-12-14 | Novo desenho (23:39): andar como mais um limite do jogo (vale o menor), correr ×0,9 no lugar de ×0,8 |
 | 2026-12-14 | Decisão final (23:42): andar e correr ×0,8, peso nativo por cima; volta o multiplicador (0.12.1) |
+| 2026-12-14 | Revisão 03: limites fixos e som dos passos registrados; faixa do andar até ×1,4 (0.12.2) |
