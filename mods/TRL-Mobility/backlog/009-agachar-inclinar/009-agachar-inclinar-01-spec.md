@@ -58,8 +58,8 @@ Leitura registrada (da sessão BodyCamera, confirmada no código abaixo):
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
 
-- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:33; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: com os padrões (agachar ×1,5, inclinar ×1,0) as duas chaves deixam o jogo igual ou mais fácil que o vanilla, então não parecem candidatas; ficariam candidatas só se o jogador baixasse a velocidade abaixo do vanilla, o que hoje o limite do servidor (×1 a ×5) não permite.
-- **`mechanics[].id` propostos, se entrarem:** `crouch-speed` (chave `Faster Crouch & Prone`) e `lean-speed` (chave `Faster Lean (Q/E)`). A chave `Bots Too` não entra (não é do jogador).
+- **Entra no bônus? Não.** Guilherme, 2026-12-14 22:39, por chamada de voz na sessão BodyCamera, à pergunta se agachar, deitar e inclinar mais rápido ficam fora do bônus: "Sim, fora do bônus".
+- Sem `mechanics[].id`; não avisa o servidor. Vale para as duas chaves (`Faster Crouch & Prone`, `Faster Lean (Q/E)`) e para `Bots Too`.
 
 ## Fora de escopo
 
@@ -72,3 +72,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 |---|---|
 | 2026-12-14 | Spec funcional criada com a decisão do Guilherme (22:20), com revisão inline (`/review-spec`): FIKA, headless, bots novos e mortos, convivência |
 | 2026-12-14 | Seção Bônus (padrão `trl-mechanic-usage-registry.md`); pergunta ao Guilherme pendente |
+| 2026-12-14 | Bônus: não entra (Guilherme, 22:39) |
