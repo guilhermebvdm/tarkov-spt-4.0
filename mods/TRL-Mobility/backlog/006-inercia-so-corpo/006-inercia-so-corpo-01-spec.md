@@ -1,21 +1,57 @@
 # 006 — Inércia só no corpo
 
 **Mod:** TRL-Mobility
-**Status:** Em progresso — código 0.10.0 compilado; **padrão aguardando o Guilherme** (pergunta enviada em 2026-12-14 22:58)
+**Status:** Em progresso (**padrão da chave e da força aguardando o Guilherme**)
 **Criado:** 2026-12-14
 
 ## Visão geral
 
-Refaz o C5 do StancesAndMobility (reanálise §5.3). A inércia antiga nunca chegou ao personagem do jogador nem aos bots (achado 1), então hoje o jogo roda com a inércia normal. O 006 deixa o corpo mais pesado (arrancada, freada, troca de direção, inclinar, pular) sem mexer na velocidade de virar a arma. Ajuste sem saturar: `Lerp(inércia do jogo, 1, força)`.
+Refaz o C5 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) §5.3): deixa o corpo mais pesado (arrancada, freada, troca de direção, inclinar e pular), sem mexer na velocidade de virar a arma, que é do TRL-Handling.
 
-## Pendente
+## Comportamento atual
 
-- Padrão (chave e força base): desligada, leve 0,3 ou média 0,5. Hoje o código está com a chave desligada e a força 0,3 provisória.
-- Bônus: entra pelo critério da R5 (deixa o jogo mais difícil), contando só com a chave ligada; `mechanics[].id` proposto `body-inertia`.
-- Spec técnica, revisão, as-built e linhas na lista de teste: a fazer.
+- A inércia ×3,0 do StancesAndMobility nunca chegou ao personagem do jogador nem aos bots (achado 1, por leitura do código). Hoje o jogo roda com a inércia normal; qualquer padrão ligado é uma sensação nova.
+
+## Comportamento desejado
+
+- Seção `5. Inertia`: `Body Inertia` (chave), `Inertia Strength Adjust` (soma à força base do servidor), `Bots Too (Host/Headless)`.
+- Força de 0 a 1 que leva a inércia do jogo em direção ao máximo do jogo: 0 = a do jogo, 1 = sempre o máximo. Nunca passa do máximo (o ×3 antigo passaria, achado 2).
+- Próprio personagem pela chave dele; bots pela chave `Bots Too` de quem os simula (desenho do 003 e do 009); personagem de outro jogador nunca.
+- Com "Use Inertia" desligado no FIKA, o personagem fica sem a inércia do Mobility.
+
+## Padrão (decisão do Guilherme, pendente)
+
+Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca foi testado como ele sente em jogo), ligada com força leve 0,3, ou ligada com força média 0,5. Até a resposta, o código fica com a chave **desligada** (o jogo como ele joga hoje) e força base 0,3, usada só por quem ligar a chave.
+
+## Critérios de aceite
+
+- [ ] Chave ligada: arrancada, freada e troca de direção ficam visivelmente mais lentas; com `Debug Log M-006`, linha com a inércia antes e depois.
+- [ ] Virar a arma para os lados: igual ao jogo, com a chave ligada ou desligada.
+- [ ] Desligar no meio da raid: volta à inércia do jogo na hora.
+- [ ] Trocar de equipamento com a chave ligada: a inércia é recalculada com o peso novo.
+- [ ] **Fika/multiplayer:** cada jogador com a própria chave; bots pela `Bots Too` de quem os simula; com "Use Inertia" desligado no FIKA, nada muda e o log diz isso.
+- [ ] **Estado entre raids:** ao fim da sessão, volta ao do jogo; na raid seguinte, aplica de novo.
+
+## Corner cases
+
+- [ ] Elite de força e skill: a força do ajuste se aplica sobre a inércia que o jogo calculou.
+- [ ] Bot que nasce no meio da raid recebe a inércia.
+- [ ] StancesAndMobility junto: o ajuste dele não chega a estes personagens; não há conflito.
+
+## Bônus (registro de uso)
+
+Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
+
+- **Entra no bônus? Sim** — decisão do Claude pelo critério (regra do Guilherme de 2026-12-14 22:44; ele pode mudar). Motivo: base do mod, muda muito o movimento e deixa o jogo mais difícil. Conta só com a chave ligada.
+- **`mechanics[].id`:** `body-inertia`.
+
+## Fora de escopo
+
+- [ ] Velocidade de virar a arma (TRL-Handling).
+- [ ] Curva global de aceleração do jogo (`MovementAccelerationRange`), que todo personagem regrava.
 
 ## Histórico
 
 | Data | Evento |
 |---|---|
-| 2026-12-14 | Esboço da spec com o código 0.10.0; padrão pendente |
+| 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): arma intocada, FIKA sem inércia, padrão pendente |

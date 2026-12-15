@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.10.1",
+        Version = "0.11.0",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -41,6 +41,8 @@ public static class EssentialsCatalog
             // Item 006. Strength toward the game's maximum inertia: Lerp(game, 1, strength), final 0..1.
             // BASE PENDING the user's decision (asked 2026-12-14 22:58); 0.3 provisional.
             ["inertia.strength"] = new() { Base = 0.3, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -0.3, AdjustMax = 0.7 },
+            // Item 007. Extra oxygen drain while breath is held: 5/s (old mod default), final 0..50/s.
+            ["breath.oxygen"] = new() { Base = 5.0, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -5.0, AdjustMax = 45.0 },
         },
         Curves = new Dictionary<string, double[][]>
         {

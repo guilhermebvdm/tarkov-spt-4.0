@@ -15,7 +15,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.10.1";
+    public const string Version = "0.11.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -50,6 +50,9 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new ProneRunFeature());
         Features.Add(new InertiaFeature());
         Features.Add(new BotInertiaFeature());
+        Features.Add(new OxygenDrainFeature());
+        Features.Add(new BreathAudioFeature());
+        Features.Add(new OxygenBarFeature());
         Cfg.InertiaStrengthAdjust.SettingChanged += (_, __) =>
         {
             if (InertiaFeature.Instance?.IsActive != true && BotInertiaFeature.Instance?.IsActive != true) return;

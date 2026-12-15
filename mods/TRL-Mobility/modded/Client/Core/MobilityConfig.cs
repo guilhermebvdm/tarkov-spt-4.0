@@ -10,6 +10,7 @@ internal sealed class MobilityConfig
     internal const string ProneSection = "3. Prone";
     internal const string WalkSection = "4. Walk & Sprint";
     internal const string InertiaSection = "5. Inertia";
+    internal const string BreathSection = "6. Hold Breath";
     internal const string DebugSection = "9. Debug";
 
     internal readonly ConfigEntry<bool> MasterEnabled;
@@ -34,6 +35,13 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<bool> InertiaOn;
     internal readonly ConfigEntry<float> InertiaStrengthAdjust;
     internal readonly ConfigEntry<bool> InertiaBotsToo;
+    internal readonly ConfigEntry<bool> OxygenDrainOn;
+    internal readonly ConfigEntry<float> OxygenDrainAdjust;
+    internal readonly ConfigEntry<bool> BreathAudioOn;
+    internal readonly ConfigEntry<float> BreathInVolume;
+    internal readonly ConfigEntry<float> BreathOutVolume;
+    internal readonly ConfigEntry<float> HeartbeatVolume;
+    internal readonly ConfigEntry<bool> OxygenBarOn;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
@@ -139,6 +147,29 @@ internal sealed class MobilityConfig
                 "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina recebem a mesma inércia. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
+        OxygenDrainOn = cfg.Bind(BreathSection, "Oxygen Drain", true,
+            new ConfigDescription(
+                "Prender a respiração gasta oxigênio mais rápido (base: 5 por segundo a mais que o jogo, como no StancesAndMobility). Vale só para o seu personagem.",
+                null, new ConfigurationManagerAttributes { Order = 50 }));
+        OxygenDrainAdjust = cfg.Bind(BreathSection, "Oxygen Drain Adjust", 0f,
+            new ConfigDescription(
+                "Soma ao gasto extra base enviado pelo servidor (5 por segundo). 0 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(-5f, 45f), new ConfigurationManagerAttributes { Order = 49 }));
+        BreathAudioOn = cfg.Bind(BreathSection, "Breath Audio", true,
+            new ConfigDescription(
+                "Som de inspirar ao prender a respiração, de expirar ao soltar e batimento do coração enquanto está presa. Só o som, no seu jogo.",
+                null, new ConfigurationManagerAttributes { Order = 40 }));
+        BreathInVolume = cfg.Bind(BreathSection, "Breath In Volume", 0.05f,
+            new ConfigDescription("Volume do som de inspirar.", new AcceptableValueRange<float>(0f, 1f), new ConfigurationManagerAttributes { Order = 39 }));
+        BreathOutVolume = cfg.Bind(BreathSection, "Breath Out Volume", 0.05f,
+            new ConfigDescription("Volume do som de expirar.", new AcceptableValueRange<float>(0f, 1f), new ConfigurationManagerAttributes { Order = 38 }));
+        HeartbeatVolume = cfg.Bind(BreathSection, "Heartbeat Volume", 0.05f,
+            new ConfigDescription("Volume do batimento do coração.", new AcceptableValueRange<float>(0f, 1f), new ConfigurationManagerAttributes { Order = 37 }));
+        OxygenBarOn = cfg.Bind(BreathSection, "Oxygen Bar", false,
+            new ConfigDescription(
+                "Mostra uma barra de oxigênio no HUD do jogo, logo abaixo da barra de stamina de corrida, enquanto a respiração está presa. Desligada por padrão, como no StancesAndMobility.",
+                null, new ConfigurationManagerAttributes { Order = 30 }));
+
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
@@ -167,6 +198,9 @@ internal sealed class MobilityConfig
         ProneRunOn.SettingChanged += OnToggleChanged;
         InertiaOn.SettingChanged += OnToggleChanged;
         InertiaBotsToo.SettingChanged += OnToggleChanged;
+        OxygenDrainOn.SettingChanged += OnToggleChanged;
+        BreathAudioOn.SettingChanged += OnToggleChanged;
+        OxygenBarOn.SettingChanged += OnToggleChanged;
         WalkSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         SprintSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         FasterPose.SettingChanged += OnPoseKeyChanged;

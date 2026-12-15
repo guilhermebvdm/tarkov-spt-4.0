@@ -24,7 +24,7 @@ O log do jogo fica em `BepInEx/LogOutput.log`, na pasta do jogo. Cada linha do m
 Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[M-009\]"
 ```
 
-Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-003 andar e correr, M-004 correr agachado, M-005 rastejar rápido, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
+Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-003 andar e correr, M-004 correr agachado, M-005 rastejar rápido, M-006 inércia, M-007 respiração, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
 
 ## 001 — Esqueleto ([as-built](../backlog/001-esqueleto-mod/001-esqueleto-mod-05-asbuild.md))
 
@@ -108,6 +108,31 @@ Ligar `Prone Run` (desligada por padrão). StancesAndMobility fora ou com `Enabl
 | 005-6 | Raid solo sem FIKA instalado (se possível) | O mod carrega e o rastejo rápido funciona; nenhum erro de FIKA no log |
 | 005-7 | Correr em pé (modo alternar), deitar e rastejar sem apertar nada | Rastejo normal; acelera só ao apertar correr deitado |
 
+## 006 — Inércia só no corpo ([as-built](../backlog/006-inercia-so-corpo/006-inercia-so-corpo-05-asbuild.md))
+
+Chave `Body Inertia` **desligada até o Guilherme escolher o padrão**: ligar para testar.
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 006-1 | Com a chave ligada: arrancar, frear, trocar de direção, pular, inclinar | Corpo mais pesado que com a chave desligada; com `Debug Log M-006`, `inertia X -> Y` |
+| 006-2 | Virar a arma rápido para os lados, com a chave ligada e desligada | Igual nos dois |
+| 006-3 | Desligar no meio da raid; trocar mochila pesada por leve | Volta na hora; o peso novo muda a inércia |
+| 006-4 | `Inertia Strength Adjust` em 0,7 (força 1) | Muito pesado, como se estivesse no peso máximo |
+| 006-5 | FIKA com "Use Inertia" desligado | Nada muda; o log diz que a inércia do FIKA está desligada |
+
+## 007 — Respiração e oxigênio ([as-built](../backlog/007-prender-respiracao-oxigenio/007-prender-respiracao-oxigenio-05-asbuild.md))
+
+StancesAndMobility fora ou com o dreno de oxigênio, o áudio e a barra dele desligados.
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 007-1 | Mirar e prender a respiração até o fim | O oxigênio cai mais rápido que com `Oxygen Drain` desligada; acabando, solta sozinho |
+| 007-2 | Soltar e esperar | O oxigênio recupera na velocidade normal |
+| 007-3 | Ouvir (com o BodyCamera ligado) | Inspirar, batimento, expirar; nada em dobro; no fim do oxigênio, o batimento para |
+| 007-4 | `Oxygen Bar` ligada; prender a respiração em duas resoluções | Barra logo abaixo da stamina de corrida, alinhada; some ao soltar. **Mandar o log**: a linha `Oxygen bar: copy of ...` diz qual objeto foi copiado |
+| 007-5 | Morrer com a respiração presa | Batimento e barra param |
+| 007-6 | Desligar `Enable Mod (Global)` com a respiração presa | Gasto, som e barra param |
+
 ## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
 
 Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multiplier` e `Lean Speed Multiplier` dele em 1,0 (senão as velocidades se multiplicam).
@@ -138,3 +163,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Item 004 |
 | 2026-12-14 | Claude | Item 005 |
 | 2026-12-14 | Claude | Linhas 004-6 e 005-7 (review 02) |
+| 2026-12-14 | Claude | Itens 006 e 007 |

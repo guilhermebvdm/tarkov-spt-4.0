@@ -41,6 +41,24 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 | `Prone Run Stamina Adjust` | float | `0` | Soma ao gasto base; final 0 a 30 por segundo. |
 | `Prone Slow Crawl Floor Adjust` | float | `0` | Soma ao limite mínimo do rastejo lento pela rodinha (base 0,4); final 0,1 a 1. |
 
+## 5. Inertia
+
+| Nome (EN) | Tipo | Padrão | Efeito |
+|---|---|---|---|
+| `Body Inertia` | bool | `false` | Deixa o corpo mais pesado (arrancada, freada, direção, inclinar, pular); a arma fica a do jogo. Padrão aguardando o Guilherme. |
+| `Inertia Strength Adjust` | float | `0` | Soma à força base 0,3; final 0 (jogo) a 1 (máximo do jogo). |
+| `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots. |
+
+## 6. Hold Breath
+
+| Nome (EN) | Tipo | Padrão | Efeito |
+|---|---|---|---|
+| `Oxygen Drain` | bool | `true` | Prender a respiração gasta 5 de oxigênio a mais por segundo. |
+| `Oxygen Drain Adjust` | float | `0` | Soma à base; final 0 a 50 por segundo. |
+| `Breath Audio` | bool | `true` | Som de inspirar, expirar e batimento. |
+| `Breath In Volume` / `Breath Out Volume` / `Heartbeat Volume` | float | `0.05` | Volumes, 0 a 1. |
+| `Oxygen Bar` | bool | `false` | Barra de oxigênio no HUD do jogo, abaixo da stamina de corrida, com a respiração presa. |
+
 ## 9. Debug
 
 | Nome (EN) | Tipo | Padrão | Efeito |

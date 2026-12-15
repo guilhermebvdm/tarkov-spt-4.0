@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.11.0 — 2026-12-14
+
+- Item 007: prender a respiração: gasto extra de oxigênio (5 por segundo), sons de inspirar, expirar e batimento, e barra de oxigênio no HUD do jogo (desligada por padrão).
+
 ## 0.10.1 — 2026-12-14
 
 - Review independente dos itens 003 a 005: limites de peso e colete recalculados quando o andar muda; correr agachado para quando o jogo desliga a corrida; rastejar rápido só com aperto deitado e volta ao normal na morte; pacote só pelo gerenciador de rede vivo; bots mortos saem dos conjuntos.
