@@ -472,7 +472,7 @@ um interruptor no StancesAndMobility (exige sua autorização, porque a sessão 
 
 ## 6. Itens de backlog propostos
 
-Ordem: base → parte de servidor (H-034, D-18) → postura e movimento → resto → Manual Chambering por último (decisão de 14/12/2026). Cada item passa
+Ordem: base → parte de servidor (H-034, D-18) → postura e movimento → resto → Manual Chambering → erro de manuseio sob estresse (H-036) e destravar a arma completo (H-037) (decisões de 14/12/2026). Cada item passa
 pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, review, código, code review).
 
 | Item | Título | Cobre | Depende de |
@@ -512,6 +512,8 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-022 | Alimentação adiada, só se o H-012 provar o FIKA | MC-18 | H-012, H-017 |
 | H-023 | Correções de defeitos do jogo, só jogador local e dentro do interruptor | MC-26, 27, 29 | H-001 |
 | H-024 | Pane forçada só em build de desenvolvimento | DB-01, PL-14 | H-001 |
+| H-036 | (Depois) Erro de manuseio sob estresse: sob estresse ou adrenalina, errar o encaixe do carregador na recarga, errar o buraco ao inserir o cartucho na escopeta, a mão escapar ao puxar o ferrolho do bolt-action (o ferrolho não cicla e é preciso repetir). Por script sobre as animações originais (desviar mão e carregador, atrasar o evento de encaixe). **Começa por estudo de viabilidade só de leitura:** onde dá para desviar a animação; se precisa ajuste por arma; como os outros jogadores veem o erro no FIKA. Gatilho de estresse em aberto (dor, tremor ou concussão do jogo base). Ideia livre, implementação própria: não usar nem abrir arquivos do jogo Bodycam. Bots nunca executam. Bônus: candidato (R5), decidir na spec (Guilherme, 22:56 a 23:20 de 14/12/2026) | ideia nova | H-013, H-015, H-017 |
+| H-037 | (Depois) Destravar a arma completo: depois de inspecionar e arrancar a cápsula, puxar o ferrolho umas duas vezes seguidas para conferir o mecanismo e olhar dentro da câmara para ver se não ficou outra munição presa. Estende por script a sequência de animações existente. **Começa por estudo de viabilidade.** Bots nunca executam. Bônus: candidato (R5), decidir na spec (Guilherme, 22:56 a 23:20 de 14/12/2026) | ideia nova | H-013, H-021 |
 
 Descartados sem item: MOV-11, NET-05, PL-10, MC-09, MC-10, MC-13.
 
@@ -563,3 +565,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | Princípio 10 aponta para o padrão `docs/technical/trl-mechanic-usage-registry.md` (pergunta do bônus em cada spec de mecânica, 22:28); ícones próprios do apoio passivo como requisito do H-010 e do PM-05 (22:31) |
 | 2026-12-14 | Claude | Bônus: postura entra (`posture`), bloqueio do apoio fora, Manual Chambering entra e pesa mais (Guilherme, 22:44 e 22:45); a decisão por critério passa para cada spec (R5) |
 | 2026-12-14 | Claude | §4.6: bots nunca executam o Manual Chambering (Guilherme, 22:50), com critério de aceite para H-012 a H-023 |
+| 2026-12-14 | Claude | Itens futuros H-036 (erro de manuseio sob estresse) e H-037 (destravar a arma completo), depois do Manual Chambering (Guilherme, 22:56 a 23:20) |
