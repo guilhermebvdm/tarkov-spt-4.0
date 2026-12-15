@@ -52,15 +52,25 @@ internal static class Inertia
     /// <summary>Makes the game recompute the weight values (with the postfix on, the adjusted ones; off, the game's).</summary>
     internal static void Recompute(PlayerPhysicalClass? ph)
     {
-        if (ph == null) return;
+        if (ph == null || !Alive(ph)) return;   // a dead character already dropped its weight values: the call would throw (review R-13)
         try { ph.OnWeightUpdated(); }
         catch (Exception ex) { ThrottledLog.Error(Log, "inertia recompute", ex); }
     }
 
+    internal static bool Alive(PlayerPhysicalClass ph)
+    {
+        Player? p = ph.Player_0;
+        return p != null && p.HealthController != null && p.HealthController.IsAlive;
+    }
+
+    internal static void PruneDead() => Bots.RemoveWhere(x => !Alive(x));
+
+    /// <summary>Own last: each weight update rewrites the game's one global acceleration curve (review R-15).</summary>
     internal static void RecomputeAll()
     {
-        Recompute(Own);
+        PruneDead();
         foreach (PlayerPhysicalClass ph in Bots) Recompute(ph);
+        Recompute(Own);
     }
 
     internal static void Apply(PlayerPhysicalClass ph)
@@ -127,6 +137,7 @@ internal sealed class BotInertiaFeature : Feature
 {
     internal static BotInertiaFeature? Instance;
     private GameWorld? _world;
+    private MobilitySession? _session;
     private bool _holding;
 
     internal BotInertiaFeature() : base(ItemLog.For("M-006", "Inertia")) { Instance = this; }
@@ -140,9 +151,11 @@ internal sealed class BotInertiaFeature : Feature
         if (!Inertia.Refresh()) throw new InvalidOperationException("server answer has no inertia.strength (older TRL-Mobility-Server?)");
         Inertia.Patch.Acquire();
         _holding = true;
+        _session = session;
         _world = session.World;
         List<Player> list = _world.AllAlivePlayersList;
         for (int i = 0; i < list.Count; i++) TryAdd(list[i]);
+        Inertia.Recompute(session.LocalPlayer?.Physical as PlayerPhysicalClass);   // own last (review R-15)
         _world.OnPersonAdd += OnPersonAdd;
         Log.Info($"Bots simulated here: {Inertia.Bots.Count} now; new bots get the same inertia.");
     }
@@ -154,6 +167,8 @@ internal sealed class BotInertiaFeature : Feature
         var gone = new List<PlayerPhysicalClass>(Inertia.Bots);
         Inertia.Bots.Clear();
         for (int i = 0; i < gone.Count; i++) Inertia.Recompute(gone[i]);
+        Inertia.Recompute(_session?.LocalPlayer?.Physical as PlayerPhysicalClass);   // own last (review R-15)
+        _session = null;
         if (_holding) { Inertia.Patch.Release(); _holding = false; }
     }
 
@@ -167,7 +182,7 @@ internal sealed class BotInertiaFeature : Feature
     {
         if (p == null || !SimulatedBots.IsHere(p) || p.Physical is not PlayerPhysicalClass ph) return;
         if (Inertia.Bots.Contains(ph)) return;
-        if (Inertia.Bots.Count >= 64) Inertia.Bots.RemoveWhere(x => x.Player_0 == null || x.Player_0.HealthController == null || !x.Player_0.HealthController.IsAlive);
+        if (Inertia.Bots.Count >= 64) Inertia.PruneDead();
         Inertia.Bots.Add(ph);
         Inertia.Recompute(ph);
     }

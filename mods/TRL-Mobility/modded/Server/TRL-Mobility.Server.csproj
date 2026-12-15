@@ -9,7 +9,7 @@
     <RootNamespace>TarkovRedLine.Mobility.Server</RootNamespace>
     <AssemblyName>TRL-Mobility.Server</AssemblyName>
     <!-- Keep in sync with MobilityServerMetadata.Version and the client Plugin.Version. -->
-    <Version>0.11.0</Version>
+    <Version>0.11.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

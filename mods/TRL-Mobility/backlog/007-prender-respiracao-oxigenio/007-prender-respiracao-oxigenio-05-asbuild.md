@@ -5,7 +5,7 @@
 **Spec técnica:** [007-prender-respiracao-oxigenio-02-spec-tech.md](007-prender-respiracao-oxigenio-02-spec-tech.md)
 **Build inicial:** 2026-12-14
 
-Build: 0.11.0 (cliente 590.336 bytes, com os sons embutidos). **Não instalado. Não testado em jogo.** Roteiro: [docs/02-teste-em-jogo.md](../../docs/02-teste-em-jogo.md), linhas 007-1 a 007-6. Log: `[TRL-Mobility][M-007]`.
+Build: 0.11.0 (cliente 590.336 bytes, com os sons embutidos). **Não instalado. Não testado em jogo.** Roteiro: [docs/02-teste-em-jogo.md](../../docs/02-teste-em-jogo.md), linhas 007-1 a 007-8. Log: `[TRL-Mobility][M-007]`.
 
 ## Arquivos alterados (build inicial)
 
@@ -20,6 +20,7 @@ Build: 0.11.0 (cliente 590.336 bytes, com os sons embutidos). **Não instalado. 
 
 | Data | Mudança |
 |---|---|
+| 2026-12-14 | 0.11.1: correções da [review 01](007-prender-respiracao-oxigenio-03-spec-tech-review-01.md) (R-11, R-12, R-14, R-16 a R-19) |
 
 ## Histórico
 

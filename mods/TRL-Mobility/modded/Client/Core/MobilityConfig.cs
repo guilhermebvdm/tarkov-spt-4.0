@@ -136,7 +136,7 @@ internal sealed class MobilityConfig
         // Item 006. DEFAULT PENDING the user's decision (asked 2026-12-14 22:58): off until he answers.
         InertiaOn = cfg.Bind(InertiaSection, "Body Inertia", false,
             new ConfigDescription(
-                "Deixa o corpo do seu personagem mais pesado: arrancada, freada, troca de direção, inclinar e pular ficam mais lentos, mais ainda com muito peso. A velocidade de virar a arma fica a do jogo. Se \"Use Inertia\" estiver desligado no FIKA, não faz nada.",
+                "Deixa o corpo do seu personagem mais pesado: arrancada, freada, troca de direção, inclinar e pular ficam mais lentos. Quem está leve sente mais a diferença; no peso máximo do jogo não muda nada. A velocidade de virar a arma fica a do jogo. Se \"Use Inertia\" estiver desligado no FIKA, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 50 }));
         InertiaStrengthAdjust = cfg.Bind(InertiaSection, "Inertia Strength Adjust", 0f,
             new ConfigDescription(

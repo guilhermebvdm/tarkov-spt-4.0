@@ -139,6 +139,7 @@ Chave `Body Inertia` **desligada até o Guilherme escolher o padrão**: ligar pa
 | 006-3 | Desligar no meio da raid; trocar mochila pesada por leve | Volta na hora; o peso novo muda a inércia |
 | 006-4 | `Inertia Strength Adjust` em 0,7 (força 1) | Muito pesado, como se estivesse no peso máximo |
 | 006-5 | FIKA com "Use Inertia" desligado | Nada muda; o log diz que a inércia do FIKA está desligada |
+| 006-6 | Com a chave ligada, morrer e terminar a raid | Nenhuma linha `inertia recompute` no log |
 
 ## 007 — Respiração e oxigênio ([as-built](../backlog/007-prender-respiracao-oxigenio/007-prender-respiracao-oxigenio-05-asbuild.md))
 
@@ -150,8 +151,10 @@ StancesAndMobility fora ou com o dreno de oxigênio, o áudio e a barra dele des
 | 007-2 | Soltar e esperar | O oxigênio recupera na velocidade normal |
 | 007-3 | Ouvir (com o BodyCamera ligado) | Inspirar, batimento, expirar; nada em dobro; no fim do oxigênio, o batimento para |
 | 007-4 | `Oxygen Bar` ligada; prender a respiração em duas resoluções | Barra logo abaixo da stamina de corrida, alinhada; some ao soltar. **Mandar o log**: a linha `Oxygen bar: copy of ...` diz qual objeto foi copiado |
-| 007-5 | Morrer com a respiração presa | Batimento e barra param |
+| 007-5 | Morrer com a respiração presa (no FIKA, ficar assistindo aos amigos) | Batimento e barra param na morte, sem som de expirar |
 | 007-6 | Desligar `Enable Mod (Global)` com a respiração presa | Gasto, som e barra param |
+| 007-7 | Entrar no hideout, sair e entrar numa raid sem fechar o jogo | Os três sons tocam na raid |
+| 007-8 | `Oxygen Bar` ligada, stamina do jogo em "Autohide": mirar parado por 5 s e só então prender a respiração | A barra aparece, mesmo com a de stamina apagada |
 
 ## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
 
@@ -185,3 +188,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Linhas 004-6 e 005-7 (review 02) |
 | 2026-12-14 | Claude | Itens 006 e 007 |
 | 2026-12-14 | Claude | 002-6 a 002-10: separar velocidade máxima, arrancada e bot, com e sem o mod antigo; chave geral do Mobility desligada nas medições do 002 |
+| 2026-12-14 | Claude | 006-6, 007-5, 007-7 e 007-8 (review 01 dos itens 006 e 007) |

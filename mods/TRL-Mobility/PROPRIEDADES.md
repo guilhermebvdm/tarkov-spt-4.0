@@ -45,7 +45,7 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 
 | Nome (EN) | Tipo | Padrão | Efeito |
 |---|---|---|---|
-| `Body Inertia` | bool | `false` | Deixa o corpo mais pesado (arrancada, freada, direção, inclinar, pular); a arma fica a do jogo. Padrão aguardando o Guilherme. |
+| `Body Inertia` | bool | `false` | Deixa o corpo mais pesado (arrancada, freada, direção, inclinar, pular); a arma fica a do jogo. Quem está leve sente mais; no peso máximo do jogo, nada muda. Padrão aguardando o Guilherme. |
 | `Inertia Strength Adjust` | float | `0` | Soma à força base 0,3; final 0 (jogo) a 1 (máximo do jogo). |
 | `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots. |
 

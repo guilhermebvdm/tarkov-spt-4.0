@@ -2,8 +2,11 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
+using BepInEx.Bootstrap;
+using Comfort.Common;
 using EFT;
 using EFT.UI;
+using EFT.UI.Settings;
 using HarmonyLib;
 using SPT.Reflection.Patching;
 using TarkovRedLine.Mobility.Core;
@@ -26,26 +29,61 @@ internal static class Breath
     internal static bool Holding;
     internal static event Action<bool>? Changed;
     internal static readonly SharedPatchSet Patch = new SharedPatchSet(new HoldBreathPatch(), new OxygenExpiredPatch());
+    internal static readonly bool OldModLoaded = Chainloader.PluginInfos.ContainsKey("com.trl.stancesandmobility");
+    /// <summary>True from the own character's death to the end of the session.</summary>
+    internal static bool Dead;
     private static int _users;
+    private static Player? _player;
 
     /// <summary>Every breath feature takes the patches and the own character through here.</summary>
-    internal static void Join(PlayerPhysicalClass ph)
+    internal static void Join(PlayerPhysicalClass ph, Player player)
     {
         Patch.Acquire();
         _users++;
+        if (!ReferenceEquals(_player, player))
+        {
+            Unwatch();
+            _player = player;
+            player.OnPlayerDeadOrUnspawn += OnDead;
+        }
         Own = ph;
-        Holding = ph.HoldingBreath;
+        Dead = player.HealthController == null || !player.HealthController.IsAlive;
+        Holding = !Dead && ph.HoldingBreath;
     }
 
     internal static void Leave()
     {
         Patch.Release();
-        if (--_users <= 0) { _users = 0; Own = null; Holding = false; }   // no stale character kept between raids
+        if (--_users > 0) return;
+        _users = 0;   // last one out: no stale character kept between raids
+        Unwatch();
+        Own = null;
+        Holding = false;
+        Dead = false;
+    }
+
+    private static void Unwatch()
+    {
+        if (_player is not null) _player.OnPlayerDeadOrUnspawn -= OnDead;
+        _player = null;
+    }
+
+    /// <summary>
+    /// The game does not release the breath on death (Player.OnDead never calls HoldBreath) and stops updating the
+    /// oxygen, so nothing else would end the heartbeat and the bar while the player watches the others (review R-11).
+    /// </summary>
+    private static void OnDead(Player p)
+    {
+        Dead = true;
+        if (!Holding) return;
+        Holding = false;
+        try { Changed?.Invoke(false); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "breath on death", ex); }
     }
 
     internal static void OnHoldBreath(PlayerPhysicalClass ph)
     {
-        bool now = ph.HoldingBreath;
+        bool now = !Dead && ph.HoldingBreath;
         if (now == Holding) return;
         Holding = now;
         Changed?.Invoke(now);
@@ -80,7 +118,7 @@ internal sealed class OxygenDrainFeature : Feature
     {
         if (!Refresh()) throw new InvalidOperationException("server answer has no breath.oxygen (older TRL-Mobility-Server?)");
         if (session.LocalPlayer!.Physical is not PlayerPhysicalClass ph) throw new InvalidOperationException("own character has no PlayerPhysicalClass");
-        Breath.Join(ph);
+        Breath.Join(ph, session.LocalPlayer!);
         _holding = true;
         // Delta is read by Oxygen.Process every frame the consumption is in the list (GClass774.cs:304-330). It reads
         // the game's own state, so it is 0 as soon as breath is not held, even before the release reaches us; a
@@ -92,6 +130,8 @@ internal sealed class OxygenDrainFeature : Feature
         };
         Breath.Changed += OnChanged;
         if (Breath.Holding) OnChanged(true);
+        if (Breath.OldModLoaded)
+            Log.Warn("TRL-StancesAndMobility is loaded: its extra oxygen drain adds to this one; set its \"Oxygen Drain / sec\" to 0 to use only TRL-Mobility.");
         Log.Info($"Own character: extra oxygen drain {_extra:F1}/s while holding breath.");
     }
 
@@ -127,8 +167,11 @@ internal sealed class OxygenDrainFeature : Feature
 /// </summary>
 internal sealed class BreathAudioFeature : Feature
 {
-    private static AudioClip? _in, _out, _heart;
-    private static bool _loading;
+    private static readonly string[] Files = { "breath_in.ogg", "breath_out.ogg", "heartbeat.ogg" };
+    private const int In = 0, Out = 1, Heart = 2;
+    private readonly AudioClip?[] _clips = new AudioClip?[3];
+    private bool _loading;
+    private int _loads;   // tries in this session: a file that always fails is not retried on every breath
     private GameObject? _go;
     private AudioSource? _one, _loop;
     private bool _holding;
@@ -142,7 +185,7 @@ internal sealed class BreathAudioFeature : Feature
     protected override void OnEnable(MobilitySession session)
     {
         if (session.LocalPlayer!.Physical is not PlayerPhysicalClass ph) throw new InvalidOperationException("own character has no PlayerPhysicalClass");
-        Breath.Join(ph);
+        Breath.Join(ph, session.LocalPlayer!);
         _holding = true;
         _go = new GameObject("TRL-Mobility Breath Audio");
         _one = _go.AddComponent<AudioSource>();
@@ -152,8 +195,12 @@ internal sealed class BreathAudioFeature : Feature
         _loop.spatialBlend = 0f;
         _loop.playOnAwake = false;
         _loop.loop = true;
-        if (_in == null && !_loading && Plugin.Instance != null) Plugin.Instance.StartCoroutine(Load(Log));
+        _loads = 0;
+        EnsureClips();
         Breath.Changed += OnChanged;
+        if (Breath.Holding) StartHeartbeat();
+        if (Breath.OldModLoaded)
+            Log.Warn("TRL-StancesAndMobility is loaded: with its breath audio on, every sound plays twice; turn \"Enable Custom Breath Audio\" off there.");
         Log.Info("Breath audio on.");
     }
 
@@ -168,33 +215,58 @@ internal sealed class BreathAudioFeature : Feature
     private void OnChanged(bool holding)
     {
         if (_one == null || _loop == null) return;
-        AudioClip? clip = holding ? _in : _out;
-        if (clip != null)
+        EnsureClips();
+        AudioClip? clip = _clips[holding ? In : Out];
+        if (Usable(clip) && !Breath.Dead)   // no breath-out on death
         {
             _one.volume = holding ? Plugin.Cfg.BreathInVolume.Value : Plugin.Cfg.BreathOutVolume.Value;
             _one.PlayOneShot(clip);
         }
-        if (holding && _heart != null)
-        {
-            _loop.clip = _heart;
-            _loop.volume = Plugin.Cfg.HeartbeatVolume.Value;
-            _loop.Play();
-        }
-        else if (!holding && _loop.isPlaying) _loop.Stop();
-        if (Log.On) Log.Debug($"Breath {(holding ? "in" : "out")}; clips loaded: {_in != null}.");
+        if (holding) StartHeartbeat();
+        else if (_loop.isPlaying) _loop.Stop();
+        if (Log.On) Log.Debug($"Breath {(holding ? "in" : Breath.Dead ? "ended by death" : "out")}; clips usable: {Usable(_clips[In])}/{Usable(_clips[Out])}/{Usable(_clips[Heart])}.");
     }
 
-    private static IEnumerator Load(ItemLog log)
+    private void StartHeartbeat()
+    {
+        if (_loop == null || _loop.isPlaying || !Usable(_clips[Heart])) return;
+        _loop.clip = _clips[Heart];
+        _loop.volume = Plugin.Cfg.HeartbeatVolume.Value;
+        _loop.Play();
+    }
+
+    // The old mod saw a clip survive a scene change as a live reference with length 0 (its memory/sessions.md:236),
+    // so "not null" is not enough (review R-12).
+    private static bool Usable(AudioClip? c) => c != null && c.length > 0f;
+
+    private void EnsureClips()
+    {
+        if (_loading || _loads >= 3 || Plugin.Instance == null) return;
+        for (int i = 0; i < _clips.Length; i++)
+            if (!Usable(_clips[i])) { Plugin.Instance.StartCoroutine(Load()); return; }
+    }
+
+    private IEnumerator Load()
     {
         _loading = true;
-        string dir = Path.Combine(BepInEx.Paths.CachePath, "TRL-Mobility");
-        AudioClip? a = null, b = null, c = null;
-        yield return LoadOne(dir, "breath_in.ogg", log, x => a = x);
-        yield return LoadOne(dir, "breath_out.ogg", log, x => b = x);
-        yield return LoadOne(dir, "heartbeat.ogg", log, x => c = x);
-        _in = a; _out = b; _heart = c;
-        _loading = false;
-        log.Info($"Breath audio loaded: in {a != null}, out {b != null}, heartbeat {c != null}.");
+        _loads++;
+        try
+        {
+            string dir = Path.Combine(BepInEx.Paths.CachePath, "TRL-Mobility");
+            for (int i = 0; i < _clips.Length; i++)
+            {
+                if (Usable(_clips[i])) continue;
+                if (_clips[i] != null) UnityEngine.Object.Destroy(_clips[i]);
+                _clips[i] = null;
+                int slot = i;
+                // Driven here, not by Unity: an exception inside reaches the finally below (review R-17).
+                IEnumerator one = LoadOne(dir, Files[i], Log, x => _clips[slot] = x);
+                while (one.MoveNext()) yield return one.Current;
+            }
+            Log.Info($"Breath audio loaded: in {Usable(_clips[In])}, out {Usable(_clips[Out])}, heartbeat {Usable(_clips[Heart])}.");
+            if (Breath.Holding) StartHeartbeat();   // breath was held while loading (review R-16)
+        }
+        finally { _loading = false; }
     }
 
     private static IEnumerator LoadOne(string dir, string name, ItemLog log, Action<AudioClip?> done)
@@ -225,13 +297,16 @@ internal sealed class BreathAudioFeature : Feature
 /// <summary>
 /// C12 (decision D8): oxygen bar inside the game's own HUD, below the sprint stamina bar. The game's stance panel
 /// (EFT.UI.BattleStancePanel) fills _sprintFillImage with Stamina.NormalValue every frame (BattleStancePanel.cs:133).
-/// The bar is a copy of the sprint bar's own object (the parent of _sprintFillImage), placed right below it under
+/// The bar is a copy of the sprint bar's own object (the parent of _sprintFillImage when it holds only that bar, else
+/// the image alone), placed right below it under
 /// the same parent, shown only while breath is held. NOT verified in game: which object holds the sprint bar's
 /// frame, and whether the copy lines up; the log lists the copied object, its parent and its size for the test.
 /// </summary>
 internal sealed class OxygenBarFeature : Feature
 {
     private static readonly AccessTools.FieldRef<BattleStancePanel, Image> SprintFill = AccessTools.FieldRefAccess<BattleStancePanel, Image>("_sprintFillImage");
+    private static readonly AccessTools.FieldRef<BattleStancePanel, Image> HandsFill = AccessTools.FieldRefAccess<BattleStancePanel, Image>("_handsFillImage");
+    private static readonly AccessTools.FieldRef<BattleStancePanel, Sprite> NormalSprite = AccessTools.FieldRefAccess<BattleStancePanel, Sprite>("_defaultFillSprite");
     private GameObject? _bar;
     private OxygenBarFill? _fill;
     private bool _holding;
@@ -248,7 +323,13 @@ internal sealed class OxygenBarFeature : Feature
         BattleStancePanel? panel = UnityEngine.Object.FindObjectOfType<BattleStancePanel>(true);
         Image? sprint = panel != null ? SprintFill(panel) : null;
         if (sprint == null) throw new InvalidOperationException("game HUD stance panel or its sprint bar not found");
-        Transform src = sprint.transform.parent != null ? sprint.transform.parent : sprint.transform;
+        // Copy the bar's own object; if the parent is the panel itself or also holds the arm bar, copy only the image
+        // (the panel's script would run again inside the copy; review R-19).
+        Transform src = sprint.transform;
+        Transform? parent = src.parent;
+        Image? hands = HandsFill(panel!);
+        if (parent != null && parent.GetComponentInChildren<BattleStancePanel>(true) == null && (hands == null || !hands.transform.IsChildOf(parent)))
+            src = parent;
         _bar = UnityEngine.Object.Instantiate(src.gameObject, src.parent, false);
         _bar.name = "TRL-Mobility Oxygen Bar";
         _bar.transform.SetSiblingIndex(src.GetSiblingIndex() + 1);
@@ -263,11 +344,20 @@ internal sealed class OxygenBarFeature : Feature
             fill = t != null ? t.GetComponent<Image>() : null;
         }
         if (fill == null) { UnityEngine.Object.Destroy(_bar); _bar = null; throw new InvalidOperationException("copied bar has no fill image"); }
+        if (NormalSprite(panel!) != null) fill.sprite = NormalSprite(panel!);   // not the "exhausted" one the source may show now
+        // The panel fades itself out 3 s after the last stamina change (BattleUIComponentAnimation), and oxygen does not
+        // bring it back: the copy has its own visibility (review R-14). "Never" in the game settings still hides it.
+        CanvasGroup group = _bar.GetComponent<CanvasGroup>();
+        if (group == null) group = _bar.AddComponent<CanvasGroup>();
+        group.ignoreParentGroups = true;
+        group.alpha = 1f;
+        group.interactable = false;
+        group.blocksRaycasts = false;
         _fill = _bar.AddComponent<OxygenBarFill>();
         _fill.Init(fill, ph);
-        _bar.SetActive(ph.HoldingBreath);
-        Breath.Join(ph);
+        Breath.Join(ph, session.LocalPlayer!);
         _holding = true;
+        OnChanged(Breath.Holding);
         Breath.Changed += OnChanged;
         Log.Info($"Oxygen bar: copy of '{src.name}' under '{(src.parent != null ? src.parent.name : "-")}', size {(src is RectTransform rs ? rs.rect.size.ToString() : "?")}.");
     }
@@ -282,8 +372,11 @@ internal sealed class OxygenBarFeature : Feature
 
     private void OnChanged(bool holding)
     {
-        if (_bar != null) _bar.SetActive(holding);
+        if (_bar != null) _bar.SetActive(holding && !HudStaminaHidden());
     }
+
+    // ref: Assembly-CSharp/EFT.UI/BattleUIScreen-2.cs:171 (the game's own stamina visibility setting)
+    private static bool HudStaminaHidden() => Singleton<SharedGameSettingsClass>.Instance.Game.Settings.StaminaVisibility == EVisibilityMode.Never;
 }
 
 /// <summary>Updates the copied fill while the bar is shown (it is inactive, so it costs nothing, otherwise).</summary>

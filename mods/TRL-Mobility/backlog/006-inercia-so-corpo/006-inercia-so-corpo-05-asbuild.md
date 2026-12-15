@@ -19,6 +19,7 @@ Build: 0.10.0 (código) e 0.10.1. **Não instalado. Não testado em jogo. Padrã
 
 | Data | Mudança |
 |---|---|
+| 2026-12-14 | 0.11.1: correções da [review 01](006-inercia-so-corpo-03-spec-tech-review-01.md) (R-13, R-15 e R-20) |
 
 ## Histórico
 

@@ -23,6 +23,8 @@ Refaz o C5 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca foi testado como ele sente em jogo), ligada com força leve 0,3, ou ligada com força média 0,5. Até a resposta, o código fica com a chave **desligada** (o jogo como ele joga hoje) e força base 0,3, usada só por quem ligar a chave.
 
+**Para a escolha:** a força pesa mais em quem está leve. Com 0,3, a inércia 0 vira 0,30; a inércia 1 (peso máximo do jogo) continua 1. Se a ideia for que o peso da carga é que deixe o corpo mais lento, a conta precisa ser outra.
+
 ## Critérios de aceite
 
 - [ ] Chave ligada: arrancada, freada e troca de direção ficam visivelmente mais lentas; com `Debug Log M-006`, linha com a inércia antes e depois.

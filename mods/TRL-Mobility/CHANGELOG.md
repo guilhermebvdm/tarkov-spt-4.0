@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.11.1 — 2026-12-14
+
+- Review independente dos itens 006 e 007: a morte encerra o batimento, o gasto e a barra; sons recarregados quando chegam vazios à raid; barra de oxigênio aparece mesmo com o painel de stamina apagado; inércia não recalcula personagem morto; aviso quando o StancesAndMobility está junto.
+
 ## 0.11.0 — 2026-12-14
 
 - Item 007: prender a respiração: gasto extra de oxigênio (5 por segundo), sons de inspirar, expirar e batimento, e barra de oxigênio no HUD do jogo (desligada por padrão).
