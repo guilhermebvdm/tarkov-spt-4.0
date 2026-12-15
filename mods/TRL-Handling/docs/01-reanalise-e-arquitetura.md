@@ -226,7 +226,7 @@ Divergência a decidir (D-9): a spec do item 008 pede High Ready na ação; o c�
 | PM-01 | Detecta a arma encostada com 3 linhas de teste (topo, esquerda, direita), a 10 Hz no jogador local | `SAM/Patches/PassiveMountDetectPatch.cs:25-98` (postfix de `FirearmController.method_11`) | **Manter a ideia.** Hoje lê um campo por reflexão **antes** de saber se é o jogador local, para todo jogador armado a cada quadro (`:41`) |
 | PM-02 | Reduz o recuo enquanto apoiado | `SAM/Patches/PassiveMountBuffPatches.cs:18-35` (prefix de `NewRecoilShotEffect.AddRecoilForce`) | **Manter com filtro de dono.** ✅ Não filtra o jogador: com o local apoiado, qualquer chamada de recuo é reduzida. 🔶 Se bots e observados passam por esse método, o recuo deles cai junto |
 | PM-03 | Reduz o balanço de respiração apoiado | `:38-58` | **Manter** |
-| PM-05 | Ícone direcional, com tempo de soltura conferido a cada quadro, inclusive no menu, em posição fixa de tela | `SAM/PassiveMountUI.cs:45-76` | **Reescrever**: mostrar e esconder na mudança, ancorado |
+| PM-05 | Ícone direcional, com tempo de soltura conferido a cada quadro, inclusive no menu, em posição fixa de tela | `SAM/PassiveMountUI.cs:45-76` | **Reescrever**: mostrar e esconder na mudança, ancorado. **Ícones novos:** `mounting.png`, `mountingleft.png` e `mountingright.png` (`SAM/Resources/`) são o desenho de `mods/RealismMod/Client/Realism/icons/mounting*.png` ampliado; o H-010 desenha ícones próprios do zero (proposta em SVG exportado para PNG, aprovada pelo Guilherme antes de usar) |
 | PM-07 | Bloqueia o apoio ativo (tecla) nas Stances 1 a 3 sem mira | `SAM/Patches/BlockActiveMountPatch.cs:17-41` | **Manter** (item 015) |
 
 ### 4.6 Manual Chambering (MC)
@@ -390,23 +390,15 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
      própria em disco, com risco de perder as últimas linhas num fechamento forçado do jogo, e separaria eventos que
      precisam ser lidos juntos;
    - entra no código junto do H-034 (complemento da base); cada item seguinte já nasce com o próprio ID e chave.
-10. **Requisito futuro: registro de uso das mecânicas por partida** (aprovado pelo Guilherme às 22:24 de 14/12/2026,
-   "Eu quero sim"; vale também para o TRL-Mobility). Um mod futuro dará bônus (por exemplo, XP por partida) a quem
-   usa mecânicas que deixam o jogo mais difícil (postura, ferrolho manual). Para isso:
-   - o mod precisa dizer **quais mecânicas deste jogador estiveram ligadas, e por quanto tempo, nesta partida**,
-     mecânica por mecânica, e não só "o mod está ativo"; sem chave nova por mecânica;
-   - a fonte confiável é a **parte de servidor** (H-034), não a palavra do cliente: o cliente avisa ao servidor cada
-     vez que liga ou desliga uma mecânica durante a raid, com o horário, e o servidor guarda por partida. Editar o
-     arquivo de configuração só na hora de reportar não engana;
-   - **regra do bônus** (decidida às 22:26 de 14/12/2026, "Sim, concordo"): o bônus de cada mecânica é proporcional
-     ao tempo de uso na raid; abaixo de um mínimo de uso (por exemplo 50%), o bônus daquela mecânica é zero. O valor
-     exato do mínimo fica para o desenho do mod de bônus. A regra usa o registro de liga e desliga com horário;
-   - **anotado para depois:** quem desliga só nos momentos de combate não é pego pela regra do tempo; uma saída é dar
-     mais peso ao tempo em combate (exigiria registrar também quando o jogador está em combate);
-   - **porta aberta desde já:** o estado de cada mecânica muda num ponto único, `Feature.TurnOn`/`TurnOff`
-     (`modded/Core/Feature.cs`), que é onde o aviso ao servidor entra depois. Toda mecânica é um `Feature`; nenhuma
-     liga ou desliga patch por fora dele. Nada do aviso nem do registro é implementado agora;
-   - item: H-035 (futuro).
+10. **Registro de uso das mecânicas por partida, para o bônus** (requisito futuro, aprovado pelo Guilherme às 22:24 de
+   14/12/2026; regra do bônus às 22:26). Segue o padrão único de todos os mods TRL,
+   [docs/technical/trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md) (decisões R1
+   a R6, formato do registro e pendências). O que vale para o TRL-Handling:
+   - o ponto único de mudança é `Feature.TurnOn`/`TurnOff` (`modded/Core/Feature.cs`), marcado no código; nenhuma
+     mecânica liga ou desliga patch por fora dele;
+   - o aviso ao servidor e o registro por partida ficam na parte de servidor do H-034, no item H-035; nada implementado;
+   - **a spec funcional de cada item de mecânica pergunta ao Guilherme se ela entra no bônus** e registra a resposta
+     (R5, 22:28 de 14/12/2026).
 
 ### 5.2 Motor de movimento
 
@@ -473,7 +465,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 |---|---|---|---|
 | H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
 | H-034 | Parte de servidor SPT própria: guarda e envia ao cliente as curvas de postura e os valores finais das posições; sem resposta, o mod fica desligado e o jogo segue normal; o editor do H-005 grava por ela. F12 e interruptores do jogador ficam no cliente; ajuste fino é deslocamento sobre a base, limitado pelo mínimo e máximo do servidor. | §5.1 item 8, D-17, D-18 | H-001 |
-| H-035 | (Futuro) Registro de uso das mecânicas por partida: aviso do cliente ao servidor a cada liga e desliga de mecânica na raid, com horário; o servidor guarda por partida para o mod de bônus. Regra decidida (22:26): bônus proporcional ao tempo de uso, zero abaixo de um mínimo (ex.: 50%); peso maior ao tempo em combate anotado para depois | §5.1 item 10 | H-034 |
+| H-035 | (Futuro) Registro de uso das mecânicas por partida, no padrão [trl-mechanic-usage-registry.md](../../../docs/technical/trl-mechanic-usage-registry.md): aviso do cliente à parte de servidor a cada liga e desliga de mecânica que entra no bônus, com horário; o servidor guarda por partida | §5.1 item 10 | H-034 |
 | H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
 | H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002, H-034 |
 | H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003, H-034 |
@@ -482,7 +474,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-007 | Sincronização FIKA da postura: registro por evento, sequência, estado pendente por jogador, reenvio para quem entra no meio, observado avalia as curvas | NET-01 a 08 | H-004 |
 | H-008 | Tiro a partir de postura e postura de ação (depois de a ação ser aceita) | SNAP-01 a 04, ACT-01 a 08 | H-002 |
 | H-009 | Corrida tática por postura | MOV-09 | H-002 |
-| H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
+| H-010 | Apoio passivo da arma, com filtro de dono no recuo. **Ícones próprios** do indicador de apoio, desenhados do zero (os do StancesAndMobility são o desenho do Realism; pedido do Guilherme às 22:31 de 14/12/2026, D-1); o desenho é proposto e aprovado por ele antes de usar | PM-01 a 06, 08 | H-002 |
 | H-011 | Checar câmara (painel) e painel de munição com dono único: revela pelo progresso da animação, cancela a revelação pendente quando a checagem termina, vale para arma fixa | CC-01, MD-01, MCI-07, MCI-08 | H-001 |
 | H-027 | Prova em raid FIKA (2 jogadores + headless): sem correção, o observador descarta a recarga feita durante a checagem; com a correção no receptor, o inventário fica igual em todas as máquinas; medir a ordem de chegada do sinal "recarga interrompida" × recarga do FIKA | §4.9 | H-001 |
 | H-028 | Interromper a checagem do carregador com R (manual): operação própria só no próprio personagem, janela de recarga, recarga normal e rápida, vigia de 2,5 s do jogo preservado, velocidade restaurada no fim, interruptor por jogador | MCI-01 a 04, 11; DEF-01 a 04 | H-001, H-013 |
@@ -554,3 +546,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | §5.1 item 9: log de depuração por item (Guilherme, 22:12); prefixo num arquivo só em vez de arquivo por item |
 | 2026-12-14 | Claude | §5.1 item 10: requisito futuro de registro de uso das mecânicas por partida (Guilherme, 22:24); item H-035 (futuro); ponto único de mudança em `Feature.TurnOn`/`TurnOff` |
 | 2026-12-14 | Claude | Regra do bônus do H-035 decidida (Guilherme, 22:26): proporcional ao tempo, zero abaixo de um mínimo; peso do combate anotado |
+| 2026-12-14 | Claude | Princípio 10 aponta para o padrão `docs/technical/trl-mechanic-usage-registry.md` (pergunta do bônus em cada spec de mecânica, 22:28); ícones próprios do apoio passivo como requisito do H-010 e do PM-05 (22:31) |

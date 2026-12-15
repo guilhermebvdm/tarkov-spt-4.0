@@ -50,6 +50,11 @@ Enquanto uma trava está ativa, a postura fica na Stance 0 e todo pedido de prio
 
 **Evento de troca e ponto público.** Toda troca dispara um evento com a postura anterior, a nova e o motivo, na thread principal. Uma classe pública do TRL-Handling expõe a versão do ponto público, a postura atual (0 quando a mecânica está desligada ou fora da sessão) e o evento. É o ponto que o CustomClasses e mods futuros usam por dependência passiva (§5.1 item 7). Um assinante que lança erro não derruba os outros nem a troca.
 
+**Bônus de uso** ([padrão TRL](../../../../docs/technical/trl-mechanic-usage-registry.md), R5). Mecânicas deste item com interruptor próprio: `Enable Stances` (a postura) e `Block Active Mount In Stance` (o bloqueio do apoio nas posturas).
+<!-- review: pergunta ao Guilherme feita em 14/12/2026 — cada uma entra no bônus? Resposta pendente. -->
+- `Enable Stances`: **pendente** (pergunta feita ao Guilherme).
+- `Block Active Mount In Stance`: **pendente** (pergunta feita ao Guilherme).
+
 **Termos criados neste item**
 
 **Dono da postura** — o lugar único que guarda a postura do jogador local e decide cada troca.
