@@ -14,6 +14,15 @@ authors: [Guilherme, Claude]
 
 ---
 
+**Decisão do Guilherme (22:50 de 14/12/2026, por chamada de voz): bots nunca executam o Manual Chambering.** "O
+manual chambering, o bot não pode executar, é só apenas jogadores." Vale para todos os itens H-012 a H-023:
+- a mecânica age só no personagem do jogador humano local (cada jogador no próprio cliente); não existe chave do host
+  ou do headless para ligar em bots (diferente do "Bots Too" do TRL-Mobility);
+- nenhum patch do Manual Chambering muda a arma de um bot: nem câmara vazia, nem ciclo manual, nem as correções do
+  jogo (MC-26, MC-27 e MC-29, que hoje agem sem filtro e mudam bots no host);
+- critério de aceite obrigatório em toda spec desses itens: com o mod ligado no host e no headless, o bot dispara e
+  recarrega igual ao jogo original.
+
 Leitura feita por subagente em 14/12/2026 sobre `mods/TRL-StancesAndMobility/modded/` (v2.29.1); o Claude conferiu
 por amostra 5 afirmações de alto impacto, todas corretas. `MCP` = `Patches/ManualChamberingPatches.cs`.
 
@@ -82,3 +91,4 @@ jogador** = age em bots, peers, host e headless. **Fora do interruptor** = age c
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação a partir da leitura do subagente, conferida por amostra |
+| 2026-12-14 | Claude | Decisão: bots nunca executam o Manual Chambering (Guilherme, 22:50); MC-26, 27 e 29 deixam de mudar bots no host |

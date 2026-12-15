@@ -235,6 +235,15 @@ Divergência a decidir (D-9): a spec do item 008 pede High Ready na ação; o c�
 em `mods/TRL-StancesAndMobility/memory/sessions.md:1188-1191`). O `modded/` atual é a v2.29.1: muda 17 linhas, só para
 o interruptor geral valer sobre as sub-opções. A v2.29.1 não tem teste em raid registrado.
 
+**Decisão do Guilherme (22:50 de 14/12/2026, por chamada de voz): bots nunca executam o Manual Chambering.** "O
+manual chambering, o bot não pode executar, é só apenas jogadores." Vale para todos os itens H-012 a H-023:
+- a mecânica age só no personagem do jogador humano local (cada jogador no próprio cliente); não existe chave do host
+  ou do headless para ligar em bots (diferente do "Bots Too" do TRL-Mobility);
+- nenhum patch do Manual Chambering muda a arma de um bot: nem câmara vazia, nem ciclo manual, nem as correções do
+  jogo (MC-26, MC-27 e MC-29, que hoje agem sem filtro e mudam bots no host);
+- critério de aceite obrigatório em toda spec desses itens: com o mod ligado no host e no headless, o bot dispara e
+  recarrega igual ao jogo original.
+
 Resumo dos 36 comportamentos; a tabela completa está no
 [anexo 01a](./01a-anexo-manual-chambering.md), com os mesmos IDs:
 
@@ -553,3 +562,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | Regra do bônus do H-035 decidida (Guilherme, 22:26): proporcional ao tempo, zero abaixo de um mínimo; peso do combate anotado |
 | 2026-12-14 | Claude | Princípio 10 aponta para o padrão `docs/technical/trl-mechanic-usage-registry.md` (pergunta do bônus em cada spec de mecânica, 22:28); ícones próprios do apoio passivo como requisito do H-010 e do PM-05 (22:31) |
 | 2026-12-14 | Claude | Bônus: postura entra (`posture`), bloqueio do apoio fora, Manual Chambering entra e pesa mais (Guilherme, 22:44 e 22:45); a decisão por critério passa para cada spec (R5) |
+| 2026-12-14 | Claude | §4.6: bots nunca executam o Manual Chambering (Guilherme, 22:50), com critério de aceite para H-012 a H-023 |
