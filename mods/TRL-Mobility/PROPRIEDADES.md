@@ -36,6 +36,10 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 | `Crouch Run Speed Adjust` | float | `1` | Multiplica a base; final ×1 a ×2. |
 | `Crouch Run Pose Threshold Adjust` | float | `0` | Soma ao nível de postura base 0,5; final 0,1 a 1. |
 | `Crouch Run Stamina Surcharge` | float | `0` | Gasto extra de stamina por segundo; final 0 a 30. |
+| `Prone Run` | bool | `false` | Segurar correr deitado rasteja mais rápido (base ×1,25), gastando stamina (base 8/s). Só o seu personagem. |
+| `Prone Run Speed Adjust` | float | `1` | Multiplica a base; final ×1 a ×2. |
+| `Prone Run Stamina Adjust` | float | `0` | Soma ao gasto base; final 0 a 30 por segundo. |
+| `Prone Slow Crawl Floor Adjust` | float | `0` | Soma ao limite mínimo do rastejo lento pela rodinha (base 0,4); final 0,1 a 1. |
 
 ## 9. Debug
 

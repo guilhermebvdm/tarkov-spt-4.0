@@ -21,6 +21,11 @@ internal static class SessionLifecycle
 
         Current = new MobilitySession(kind, world, ++_serial);
         Plugin.RequestServerValues();   // retry while the server has not answered (async)
+        if (Features.ProneRun.FikaLoaded)  // item 005: receivers need the packet whatever their own toggles
+        {
+            try { Features.ProneRun.NetEnsureRegistered(); }
+            catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "prone run packet at session start", ex); }
+        }
         bool hasPlayer = Current.TryResolvePlayer();
         ItemLog.Base.Info($"Session {Current.Serial} ({kind}) started; local player: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "not yet")}.");
         ItemLog.Base.Info($"Essential values: {EssentialValues.State}.");

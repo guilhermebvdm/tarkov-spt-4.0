@@ -26,6 +26,10 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<float> CrouchRunSpeedAdjust;
     internal readonly ConfigEntry<float> CrouchRunPoseAdjust;
     internal readonly ConfigEntry<float> CrouchRunStaminaAdjust;
+    internal readonly ConfigEntry<bool> ProneRunOn;
+    internal readonly ConfigEntry<float> ProneRunSpeedAdjust;
+    internal readonly ConfigEntry<float> ProneRunStaminaAdjust;
+    internal readonly ConfigEntry<float> ProneRunFloorAdjust;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
@@ -100,6 +104,23 @@ internal sealed class MobilityConfig
                 "Gasto extra de stamina por segundo ao correr agachado, somado ao gasto normal de corrida. 0 = só o gasto do jogo. O servidor limita o resultado.",
                 new AcceptableValueRange<float>(0f, 30f), new ConfigurationManagerAttributes { Order = 17 }));
 
+        ProneRunOn = cfg.Bind(WalkSection, "Prone Run", false,
+            new ConfigDescription(
+                "Segurar a tecla de correr deitado faz o personagem rastejar mais rápido, gastando stamina (o jogo não gasta stamina rastejando). Acaba a stamina, volta ao rastejo normal. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem; os outros jogadores veem as pernas no ritmo certo.",
+                null, new ConfigurationManagerAttributes { Order = 10 }));
+        ProneRunSpeedAdjust = cfg.Bind(WalkSection, "Prone Run Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de rastejar rápido enviada pelo servidor (×1,25). 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.5f, 2f), new ConfigurationManagerAttributes { Order = 9 }));
+        ProneRunStaminaAdjust = cfg.Bind(WalkSection, "Prone Run Stamina Adjust", 0f,
+            new ConfigDescription(
+                "Soma ao gasto base de stamina por segundo ao rastejar rápido (8). 0 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(-8f, 22f), new ConfigurationManagerAttributes { Order = 8 }));
+        ProneRunFloorAdjust = cfg.Bind(WalkSection, "Prone Slow Crawl Floor Adjust", 0f,
+            new ConfigDescription(
+                "Com a chave ligada, a rodinha do mouse também deixa o rastejo normal mais lento. Isto soma ao limite mínimo base dessa lentidão (0,4 = 40% do normal). 0 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(-0.3f, 0.6f), new ConfigurationManagerAttributes { Order = 7 }));
+
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
@@ -125,6 +146,7 @@ internal sealed class MobilityConfig
         WalkSprint.SettingChanged += OnToggleChanged;
         WalkSprintBotsToo.SettingChanged += OnToggleChanged;
         CrouchRunOn.SettingChanged += OnToggleChanged;
+        ProneRunOn.SettingChanged += OnToggleChanged;
         WalkSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         SprintSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         FasterPose.SettingChanged += OnPoseKeyChanged;

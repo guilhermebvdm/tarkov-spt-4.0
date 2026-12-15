@@ -9,11 +9,12 @@ using TarkovRedLine.Mobility.Patches;
 namespace TarkovRedLine.Mobility;
 
 [BepInPlugin(Guid, Name, Version)]
+[BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]   // FIKA loads first, so the check in item 005 sees it
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.8.0";
+    public const string Version = "0.9.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -45,6 +46,12 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new WalkSprintFeature());
         Features.Add(new BotWalkSprintFeature());
         Features.Add(new CrouchRunFeature());
+        Features.Add(new ProneRunFeature());
+        if (ProneRun.FikaLoaded)
+        {
+            try { ProneRun.NetInit(); }
+            catch (Exception ex) { Log.LogError($"[TRL-Mobility][M-005] FIKA packet setup failed: {ex}"); }
+        }
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;
         Cfg.PoseKeysChanged += OnPoseKeysChanged;
         Cfg.PoseAdjustChanged += OnPoseAdjustChanged;

@@ -1,5 +1,10 @@
 # Changelog — TRL-Mobility
 
+## 0.9.0 — 2026-12-14
+
+- Item 005: `Prone Run` (desligada por padrão): rastejar rápido ×1,25 com gasto de stamina; pacote próprio do FIKA para os outros verem as pernas no ritmo certo.
+- Dependência fraca do FIKA (carrega depois dele).
+
 ## 0.8.0 — 2026-12-14
 
 - Item 004: `Crouch Run` (desligada por padrão): correr agachado sem levantar, ×1,25.
