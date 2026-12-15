@@ -34,8 +34,10 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 | D1 | A stamina de braço (15 cenários: postura, mira, apoio, prender a respiração) fica no Mobility ou no WeaponHandling? | ✅ **WeaponHandling** (Guilherme, 2026-12-14). Sai do Mobility o C1 inteiro, inclusive os cenários de prender a respiração. |
 | D2 | Como o Mobility lê a postura do WeaponHandling (§6)? | ➖ **Não se aplica mais ao Mobility**: com D1 e D7, o Mobility não lê nada do WeaponHandling. Continua valendo para o CustomClasses ler o gancho de stamina de braço do WeaponHandling; decisão daquela sessão. |
 | D3 | O gancho `ExternalHandsDrainMult` que o CustomClasses usa (perks Steady Arms/Tireless Arms). | ➡️ Vai com a stamina de braço para o WeaponHandling. O Guilherme não quer reflection; o mecanismo segue a resposta da D2. |
-| D4 | Rastejar rápido entra na primeira versão? Com ou sem pacote próprio? | ✅ **Sim, na primeira versão, SEM pacote próprio** (Guilherme, 2026-12-14; a primeira resposta foi "com o pacote FIKA" e foi revista depois do limite do §5.1.1). Resposta por chamada de voz na sessão BodyCamera, relatada por ela: "Pode manter assim então". Ele aceitou o efeito em quem não tem o TRL-Mobility: o corpo de quem rasteja rápido anda na velocidade real e as pernas mexem no ritmo normal, como se deslizasse, sem erro. |
-| D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Item 002 de §8. |
+| D4 | Rastejar rápido entra na primeira versão? Com ou sem pacote próprio? | ✅ **Sim, na primeira versão, COM pacote próprio** (revisão final, 2026-12-14 ~21:05). Histórico: (1) "com o pacote FIKA"; (2) sem pacote, por causa do limite do §5.1.1, resposta por voz "Pode manter assim então"; (3) com a D10 (mod obrigatório para todos) o motivo de ficar sem pacote deixou de existir: a sessão BodyCamera recomendou voltar ao pacote próprio, para as pernas aparecerem certas para todos, e o Guilherme **não fez objeção** (não houve frase explícita de aprovação). |
+| D5 | Velocidade e inércia valem para quem? | ✅ **Para todos, como hoje** (Guilherme, 2026-12-14), **depois de medir** se hoje chega mesmo aos bots: os amigos relatam bots correndo rápido, e os achados 5 e 6 indicam que a corrida não chega a eles. Com a D10, o headless terá o Mobility, então o efeito em bots passa a depender só da mecânica, não da instalação. Item 002 de §8. |
+| D10 | O TRL-Mobility é obrigatório para quem está na raid? | ✅ **Sim, obrigatório para todos**: host/headless e todos os jogadores, pela lista de mods obrigatórios do FIKA (Guilherme, 2026-12-14, entre 21:02 e 21:05, por voz na sessão BodyCamera: "Sim. Obriga" e "a obrigatoriedade das 2 sessões é válida, já está confirmada"). As mecânicas continuam opcionais por jogador: "todos os jogadores que tiver na raid precisam usar esse mod, mas não obrigatoriamente usarão as mecânicas". |
+| D11 | Por que a velocidade de inclinar (Q/E) nunca mudou? | 🔎 Causa achada (§5.5); proposta no item 009. |
 | D6 | Tempo máximo de processamento que o Mobility pode gastar em cada quadro da raid (a 60 FPS, cada quadro tem 16,7 ms para o jogo inteiro). | ✅ **0,05 ms por quadro** em raid e no hideout, medido pelo cronômetro da tela de depuração; zero fora da raid (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Com duas regras pedidas junto: guardar o que já buscou em vez de procurar de novo a cada quadro (regra 9) e rodar só dentro da sessão de jogo (regra 1). |
 | D9 | O mod funciona no hideout? | ✅ **Sim, na raid e no hideout**, vale para o TRL-Mobility e o TRL-WeaponHandling (Guilherme, 2026-12-14 20:49, por chamada de voz na sessão BodyCamera: "tanto um mod quanto o outro que a gente vai construir, eles precisam funcionar em RAID e também no Hideout"). A meta da D6 vale também no hideout. |
 | D8 | Como fica a barra de oxigênio (C12)? | ✅ **Parte do HUD nativo do jogo**, junto das barras de stamina de corrida e de braço, como se fosse original, **abaixo da barra de stamina de corrida** (Guilherme, 2026-12-14, por chamada de voz na sessão BodyCamera). Motivo: a barra atual é desenhada por cima da tela e sai do lugar conforme a resolução. ⚠️ Não conferido se o HUD nativo permite; verificar na spec técnica do item 007 e avisar se não der. |
@@ -53,9 +55,9 @@ Veredito: ✅ manter como está · 🔧 manter com correção · ♻️ refazer 
 | C4 | Bloqueio de troca de velocidade com Ctrl+roda | `PlayerChangeSpeedPatch` (mesmo arquivo) | Impede a roda do mouse de mudar a velocidade quando o modificador de troca de postura está pressionado | É regra da tecla de postura | ❌ no Mobility → vai para o **WeaponHandling** (dono das teclas) |
 | C5 | Inércia | `Patches/PhysicalInertiaPatch.cs` | Multiplica `Inertia` e `WalkSpeedLimit` | Não roda no jogador local (achado 1); saturaria (achado 2); também muda `WeaponFlipSpeed` (`MovementContext.cs:1937`) | ♻️ ⚠️ Ver §5.3 |
 | C6 | Correr agachado | `Patches/CrouchRunPatch.cs` (199 linhas) | Segurar correr agachado mantém a postura e acelera; sobretaxa de stamina opcional | `Traverse.Create` a cada leitura de `MaxSpeed` (aloca memória, vários por quadro, por jogador); braços abaixados não resolvidos (limitação do Animator) | 🔧 Mesma lógica, com filtro por referência e dentro do postfix único de C3 |
-| C7 | Rastejar rápido | `Patches/ProneRunPatch.cs` (450 linhas), `Networking/ProneRunSpeedSyncPacket.cs` | Acelera o rastejo mudando `Animator.speed` (alavanca global do Animator) e sincroniza no FIKA | Piso e reset obrigatórios; status 🟡; pendências P-17.1, P-17.2, P-17.4; `Traverse` a cada leitura de `MaxSpeed` | 🔧 Primeira versão, sem pacote próprio (D4, §5.1.1) |
+| C7 | Rastejar rápido | `Patches/ProneRunPatch.cs` (450 linhas), `Networking/ProneRunSpeedSyncPacket.cs` | Acelera o rastejo mudando `Animator.speed` (alavanca global do Animator) e sincroniza no FIKA | Piso e reset obrigatórios; status 🟡; pendências P-17.1, P-17.2, P-17.4; `Traverse` a cada leitura de `MaxSpeed` | 🔧 Primeira versão, com pacote próprio (D4, D10) |
 | C8 | Bloquear movimento em prone com a mão ocupada | `Patches/ProneHandsBusyMovementBlockPatch.cs` | Zera o movimento em prone enquanto a animação de mão roda (checar carregador, câmara) | Prefix em `MovementState.ApplyMotion`, chamado para todo jogador a cada quadro; `Traverse` para bots deitados; sem chave de desligar | 🔧 Filtro por referência antes de qualquer outra leitura; chave no F12 |
-| C9 | Velocidade de agachar e inclinar | `Plugin.ApplyMovementSpeeds` (`Plugin.cs:1762`) | Grava `EFTHardSettings.POSE_CHANGING_SPEED` e `TILT_CHANGING_SPEED` | Configuração global do jogo: vale para bots; se o StancesAndMobility e o Mobility gravarem valores diferentes, vence o último | ✅ Mudança só no momento da raid; registrar que é global |
+| C9 | Velocidade de agachar e inclinar | `Plugin.ApplyMovementSpeeds` (`Plugin.cs:1762`) | Grava `EFTHardSettings.POSE_CHANGING_SPEED` e `TILT_CHANGING_SPEED` | Configuração global do jogo: vale para bots; se o StancesAndMobility e o Mobility gravarem valores diferentes, vence o último. **A parte de inclinar nunca funcionou para Q/E** (§5.5) | 🔧 Agachar: mantém. Inclinar: refazer pelo §5.5 |
 | C10 | Dreno extra de oxigênio ao prender a respiração | Dentro do patch de rotação da **arma** (`Patches/ApplyComplexRotationPatch.cs:272-287`) | Tira `Oxygen Drain / sec × dt` a cada quadro com a respiração presa | Lógica de corpo escondida num patch de arma | ♻️ ⚠️ Canal nativo de consumo no `Oxygen`, ligado e desligado pelo `HoldBreath`; sem código por quadro. O dreno de **braço** ao prender a respiração vai com o C1 para o WeaponHandling |
 | C11 | Áudio de inspirar, expirar e batimento | `Patches/HoldBreathPatch.cs` (227 linhas) | Postfix em `PlayerPhysicalClass.HoldBreath`; OGG carregado no início da raid | `GameObject` com `DontDestroyOnLoad` nunca destruído; log a cada troca; o BodyCamera também tem respiração própria (`BodyCamBreath`), possível som duplicado | 🔧 Conferir com o BodyCamera antes de portar |
 | C12 | Barra de oxigênio | `UI/OxygenUI.cs` | Barra branca ao prender a respiração | `OnGUI` ativo também no menu; `SetPixel`+`Apply` (envio de textura à GPU) duas vezes por chamada, e o `OnGUI` roda várias vezes por quadro; posição fixa em pixels, sai do lugar conforme a resolução | ♻️ Barra dentro do HUD nativo, abaixo da stamina de corrida (D8) |
@@ -73,7 +75,7 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 4. **Filtro por referência** em todo patch de método chamado para todos os jogadores. Nenhum `Traverse`/reflection no caminho quente.
 5. **Orçamento medido** (D6): cronômetro de depuração em cada patch quente, ligado por chave, com média e pico na tela de depuração.
 6. **Independente do WeaponHandling e em harmonia com o BodyCamera**: o Mobility não muda nada que o BodyCamera muda (câmera, movimento da arma, `WeaponFlipSpeed`).
-7. **Dependência passiva** (princípio do Guilherme para todos os mods TRL, 2026-12-14): cada mod funciona sozinho e só muda de comportamento se o outro estiver instalado. Quando houver ligação, é dependência fraca no BepInEx e uma classe de ligação tocada só depois de conferir que o outro plugin carregou, sem reflection.
+7. **Dependência passiva entre mods** (princípio do Guilherme, 2026-12-14; alcance revisto pela D10): o Mobility funciona sem o WeaponHandling e sem qualquer outro mod TRL; quando houver ligação, é dependência fraca no BepInEx e uma classe de ligação tocada só depois de conferir que o outro plugin carregou, sem reflection. **Entre jogadores a regra não vale mais**: o Mobility é obrigatório para todos na raid (D10).
 8. **Tudo opcional por jogador** (mesmo princípio): cada chave do F12 vale só para o próprio personagem; quem desliga continua vendo os amigos usarem a mecânica, e a config de um jogador nunca decide o personagem de outro.
 9. **Guardar o que já buscou** (D6): referência ao jogador, componentes e valores de config ficam guardados no início da raid ou quando mudam; nenhuma busca repetida a cada quadro.
 
@@ -81,7 +83,7 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 
 Um pacote de tipo que o receptor não registrou lança `ParseException` (`references/fika-plugin/Fika.Core/Networking/LiteNetLib/Utils/NetPacketProcessor.cs:84-89`), e o host lê todo pacote, inclusive os que só repassa aos outros (`references/fika-plugin/Fika.Core/Networking/FikaServer.cs:929-941`). Conferi as duas linhas no código; não conferi o que acontece com a sessão depois da exceção. Consequência: o pacote do rastejar rápido (C7) quebra a regra 7 se algum jogador ou o headless não tiver o Mobility.
 
-Decisão para o item 005 (D4): **rastejar rápido sem pacote**. A posição do jogador já chega acelerada aos outros pela rede do próprio jogo (registrado no as-built do item 018 do StancesAndMobility). Quem tem o Mobility vê um jogador deitado andando mais rápido que o rastejo normal e acelera as pernas dele localmente; quem não tem vê a posição certa com as pernas no ritmo normal. ⚠️ Hipótese: precisa provar que dá para medir a velocidade do jogador observado com precisão suficiente. Se não der, a alternativa é exigir o Mobility em todos pela lista de mods obrigatórios do FIKA, o que contraria a regra 7.
+Decisão para o item 005 (D4, revisão final): **rastejar rápido com pacote próprio**. Com a D10 todos na raid têm o Mobility, então o pacote não lança erro em ninguém e as pernas aparecem certas para todos. A versão sem pacote (pernas aceleradas localmente por quem vê) fica registrada como alternativa caso a D10 seja revertida.
 
 ### 5.2 Patches previstos
 
@@ -131,6 +133,20 @@ O Mobility não tem rotina própria por quadro (nem `Update`). Sobram três caso
 
 Todo o resto reage a evento: tecla de correr, entrada e saída do prone, `HoldBreath`, mudança de peso, início e fim da raid. O orçamento da D6 serve para medir esses quatro casos.
 
+### 5.5 Por que a velocidade de inclinar nunca funcionou (D11)
+
+Leitura do código do jogo (`references/eft-decompiled/Assembly-CSharp/EFT/MovementContext.cs`); ⚠️ não testado em jogo.
+
+- O jogo tem dois tipos de inclinação (`Player.LeanType`, `EFT/Player.cs:1578`): **normal**, das teclas Q/E (`Player.method_3`, `Player.cs:25669`), e **lenta**, da inclinação gradual (`Player.SlowLean`, `Player.cs:25687`) e da arma apoiada (`IdleWeaponMountingStateClass.cs:98`).
+- `TILT_CHANGING_SPEED`, o valor que o StancesAndMobility multiplica, só é usado no caminho da inclinação **lenta** (`MovementContext.method_14`, linha 2733).
+- A inclinação **normal** passa por outro caminho (`MovementContext.method_15`, linhas 2741-2765): a cada quadro a velocidade sobe de `TiltInertia` até um teto (`Single_2`, curva `TiltInertiaMaxSpeed` sobre a inércia do corpo), e o passo é `MaxTiltStep × essa velocidade` (`Single_1`, linha 762; aplicado em `method_16`, linha 2770). `TILT_CHANGING_SPEED` não aparece nesse caminho. Por isso mudar o valor nunca teve efeito em Q/E.
+
+Proposta para o item 009:
+- **Velocidade de Q/E**: multiplicar `MovementContext.MaxTiltStep` (padrão 25) do jogador local. É um campo do próprio jogador, que o jogo **nunca regrava** (só aparece na declaração, linha 369, e em duas leituras): basta gravar uma vez no início da sessão de jogo, sem patch e sem nada por quadro. Vale só para o próprio personagem (regra 8); os outros jogadores veem a inclinação pela rede.
+- **Aceleração de Q/E** (quanto demora para chegar na velocidade máxima): depende de `TiltInertia`, que vem da inércia do corpo; fica com o item 006.
+- **Inclinação lenta**: `TILT_CHANGING_SPEED` continua valendo para ela; como é configuração global do jogo, decidir na spec se o Mobility ainda mexe nisso.
+- Observação: o aumento de `TiltInertia` é somado **por quadro**, não por tempo, então com FPS alto o lean acelera mais rápido. Comportamento do jogo, não do mod.
+
 ## 6. Relação com o TRL-WeaponHandling
 
 Com D1 e D7, **o Mobility não lê nada do WeaponHandling**: postura, stamina de braço e limite de velocidade por postura ficam todos lá. O Mobility funciona igual com ou sem ele, e não há contrato entre os dois.
@@ -161,11 +177,11 @@ Pontos de convivência a respeitar:
 | 002 | Medir velocidade de bots e jogador | Tela de depuração mostra velocidade real (m/s) e `MaxSpeed`/`SprintSpeed` do jogador e do bot mais próximo; medir solo e FIKA, com e sem o StancesAndMobility, e conferir a lista de mods do headless. Responde à D5 antes de portar o C3 | 001 |
 | 003 | Velocidade | C3 (multiplicadores de andar e correr) refeito pelo resultado do 002 | 002 |
 | 004 | Correr agachado | C6 | 003 |
-| 005 | Rastejar rápido | C7 sem pacote próprio (D4, §5.1.1) | 003, 004 |
+| 005 | Rastejar rápido | C7 com pacote próprio (D4, D10) | 003, 004 |
 | 006 | Inércia só no corpo | Prova de conceito §5.3, depois C5 | 001 |
 | 007 | Prender a respiração | C10, C11, C12 com a barra no HUD nativo (D8; conferir com o `BodyCamBreath`) | 001 |
 | 008 | Mão ocupada em prone | C8 | 001 |
-| 009 | Agachar e inclinar | C9 | 001 |
+| 009 | Agachar e inclinar | C9; velocidade de inclinar Q/E pelo §5.5 | 001 |
 
 Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog e só com sua autorização.
 
@@ -174,6 +190,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | D10 (mod obrigatório para todos), regra 7 restrita a mods, D4 revisão final com pacote próprio, D11 e §5.5 (causa do lean) |
 | 2026-12-14 | Claude | D9: o mod funciona na raid e no hideout; regra 1 e D6 ajustadas |
 | 2026-12-14 | Claude | D6 aprovada com as regras 1 e 9; D8 (barra de oxigênio no HUD nativo); documento aprovado pelo Guilherme por chamada de voz na sessão BodyCamera: "Pode aprovar o documento" |
 | 2026-12-14 | Claude | D4 revista: rastejar rápido sem pacote próprio, com o efeito aceito em quem não tem o mod |
