@@ -24,6 +24,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - **No início da raid**, o mod guarda a referência ao jogador local e os valores de configuração em uso, e liga só os recursos que estão ativos no F12.
 - **No fim da raid** (sair, morrer, MIA, sair pelo menu, fim da sessão FIKA, sair do hideout), o mod desliga todos os recursos e descarta tudo o que guardou.
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora; mudança fora da raid fica guardada e vale na próxima raid.
+- **Chave geral "TRL-Mobility ligado"** no topo do F12 ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D12), acima da chave de cada mecânica. Desligada, desliga de uma vez todas as mecânicas do próprio personagem, mesmo as que estão ligadas individualmente; religada, volta ao que cada chave individual indica. O que serve para ver os outros jogadores usarem as mecânicas continua ligado.
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso único no log e não impede os demais.
 - **Tela de depuração única**, desligada por padrão. Ligada, mostra para cada recurso o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligada, não existe na cena e não desenha nada.
 - **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-WeaponHandling e BodyCamera, e no solo sem FIKA. No FIKA, o mod é obrigatório para todos na raid (D10), mas cada mecânica é opcional por jogador.
@@ -34,6 +35,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - [ ] No menu, o log do mod informa 0 recursos ligados; ao entrar na raid ou no hideout, informa quais recursos ligou; ao sair, volta a informar 0. Confirmado no menu, no hideout, numa raid e no menu depois de cada um.
 - [ ] Com a tela de depuração ligada em raid e no hideout, ela mostra custo médio e pico por recurso e o total em ms por quadro; com ela desligada, nada aparece na tela e ela não consta como objeto ativo da cena.
 - [ ] Desligar um recurso no F12 no meio da raid faz o log informar o desligamento no mesmo instante; religar informa o religamento.
+- [ ] Desligar a chave geral no meio da raid faz o log informar que todas as mecânicas do próprio personagem foram desligadas, mesmo com as chaves individuais ligadas; religar volta exatamente às mecânicas cujas chaves individuais estão ligadas. Num FIKA com dois jogadores, quem desligou a chave geral continua vendo o outro usar as mecânicas.
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um único aviso no log, e os outros recursos ligam normalmente.
 - [ ] **Fika/multiplayer:** o TRL-Mobility consta na lista de mods obrigatórios do FIKA ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D10): raid FIKA com host/headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador de mecânicas todas desligadas no F12. O esqueleto ainda não registra nem envia pacote de rede (o primeiro pacote vem no item 005).
 - [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu, e com hideout → raid e raid → hideout. Alt-F4 encerra o processo e não deixa estado para trás.
@@ -67,3 +69,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
 | 2026-12-14 | Hideout passa a contar como sessão de jogo (D9) |
 | 2026-12-14 | FIKA: mod obrigatório para todos na raid (D10) |
+| 2026-12-14 | Chave geral "TRL-Mobility ligado" (D12) |
