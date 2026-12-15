@@ -22,12 +22,14 @@ Mesma arquitetura da base do TRL-Handling (`mods/TRL-Handling/backlog/001-base-m
 O `Awake` registra a configuração primeiro; se falhar, o mod fica desligado no boot inteiro e o jogo segue vanilla. Depois liga **só os cinco patches de ciclo**, que disparam por evento e nunca por quadro:
 
 - **Início da raid:** postfix em `GameWorld.OnGameStarted` ([GameWorld.cs:2584](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2584)). Nenhum override no Assembly (busca por `override void OnGameStarted` vazia no Assembly e no FIKA). O mod ignora `NarrateGameWorld` ([NarrateGameWorld.cs:1](../../../../references/eft-decompiled/Assembly-CSharp/NarrateGameWorld.cs#L1), cenas de comerciante) e `HideoutGameWorld` ([HideoutGameWorld.cs:3](../../../../references/eft-decompiled/Assembly-CSharp/HideoutGameWorld.cs#L3)).
-- **Fim da raid:** prefix em `GameWorld.OnDestroy` ([GameWorld.cs:2111](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111)). Os dois overrides chamam a base: [ClientGameWorld.cs:219-223](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L219) e [ClientNetworkGameWorld.cs:61-65](../../../../references/eft-decompiled/Assembly-CSharp/ClientNetworkGameWorld.cs#L61). A destruição do mundo acontece em todos os jeitos de sair (extração, morte, MIA, menu, fim da sessão FIKA, desconexão), por isso `BaseLocalGame.Stop` não é usado.
+- **Fim da raid:** prefix em `GameWorld.Dispose` ([GameWorld.cs:2115](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115)), que o jogo registra para descarte antes do trecho que destrói o objeto do mundo ([TarkovApplication.cs:2734-2740](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L2734)); assim os jogadores ainda existem quando a sessão termina (ordem de descarte ⚠️ não verificada em jogo). Overrides chamam a base: [ClientGameWorld.cs:324-328](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L324), `references/fika-plugin/Fika.Core/Main/ClientClasses/FikaClientGameWorld.cs:121-123`, `references/fika-plugin/Fika.Core/Main/HostClasses/FikaHostGameWorld.cs:109-111`. Prefix em `GameWorld.OnDestroy` ([GameWorld.cs:2111](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111)) fica como sinal de reserva (overrides chamam a base: [ClientGameWorld.cs:219-223](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L219), [ClientNetworkGameWorld.cs:61-65](../../../../references/eft-decompiled/Assembly-CSharp/ClientNetworkGameWorld.cs#L61)). Achado trazido pela sessão TRL-Handling e conferido aqui. A destruição do mundo acontece em todos os jeitos de sair (extração, morte, MIA, menu, fim da sessão FIKA, desconexão), por isso `BaseLocalGame.Stop` não é usado.
 - **Hideout:** a sessão segue a tela, não o mundo, porque o mundo do hideout continua carregado no menu. Controle do hideout = tipo aninhado de `TarkovApplication` (`GClass2301` nesta build; `HideoutControllerAccess`, [TarkovApplication.cs:1308](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L1308)), achado pelos métodos públicos `HideHideout` + `UnloadHideout`.
   - **Abrir:** postfix em `method_10` ([TarkovApplication.cs:467-477](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467)), chamado em `:213`; recria o `Singleton<GameWorld>` em `:469` e a câmera do jogador.
   - **Fechar:** postfix em `HideHideout` (`:461-465`).
   - **Descarregar:** prefix em `UnloadHideout` (`:415`, `async`; o prefix roda antes do primeiro `await`).
 - **Jogador local:** `GameWorld.MainPlayer` ([GameWorld.cs:572](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L572)), gravado em `RegisterPlayer` ([GameWorld.cs:2260](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2260), atribuição em `:2277` quando `IsYourPlayer`). Se não existir no início da sessão (entrada tardia no FIKA), o mod assina `GameWorld.OnPersonAdd` ([GameWorld.cs:991](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L991), disparado em `:2305`, depois da atribuição) **só enquanto espera**, e sincroniza quando o jogador local chega. No hideout o jogador é `HideoutPlayer` com `IsYourPlayer = true` ([HideoutPlayer.cs:325](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutPlayer.cs#L325)).
+
+**Identificador de cada patch no Harmony:** o `ModulePatch` do SPT usa o nome curto da classe como identificador, e `Disable()` remove todos os patches do alvo com esse identificador (`SPT.Reflection.Patching.ModulePatch`, construtor `new Harmony(name ?? GetType().Name)` e `Disable`, lidos na DLL instalada). Dois mods com uma classe de patch de mesmo nome (o TRL-Handling também tem `RaidStartPatch`) desligariam o patch um do outro. Todo patch do TRL-Mobility herda de `MobilityPatch`, que usa `com.trl.mobility.<Nome>`. Achado trazido pela sessão TRL-Handling e conferido aqui.
 
 Os recursos ligam e desligam os próprios patches com `ModulePatch.Enable()`/`Disable()`, no modelo do `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:471-588`).
 
@@ -38,7 +40,8 @@ Os recursos ligam e desligam os próprios patches com `ModulePatch.Enable()`/`Di
 | Alvo (Assembly) | Tipo | Motivo |
 |---|---|---|
 | [`EFT/GameWorld.cs:2584`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2584) `GameWorld.OnGameStarted` | Postfix | Início da sessão de raid |
-| [`EFT/GameWorld.cs:2111`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111) `GameWorld.OnDestroy` | Prefix | Fim da sessão (raid e hideout), antes de o mundo sumir |
+| [`EFT/GameWorld.cs:2115`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115) `GameWorld.Dispose` | Prefix | Fim da sessão de raid, com os jogadores ainda existindo |
+| [`EFT/GameWorld.cs:2111`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111) `GameWorld.OnDestroy` | Prefix | Sinal de reserva do fim (o `End` é idempotente) |
 | [`EFT/TarkovApplication.cs:467`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467) `GClass2301.method_10` | Postfix | Início da sessão de hideout |
 | [`EFT/TarkovApplication.cs:461`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L461) `GClass2301.HideHideout` | Postfix | Fim da sessão de hideout (mundo continua carregado) |
 | [`EFT/TarkovApplication.cs:415`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L415) `GClass2301.UnloadHideout` | Prefix | Fim da sessão de hideout antes de ir para a raid |
@@ -74,11 +77,11 @@ Nenhum nome usa os caracteres proibidos pelo BepInEx (`= \n \t \ " ' [ ]`, confe
 | `modded/Core/ThrottledLog.cs` | CRIAR | Log de erro com limite de repetição |
 | `modded/Features/DebugOverlayFeature.cs` | CRIAR | Recurso da tela de depuração + componente criado e destruído com ele |
 | `modded/Features/DevTestFeature.cs` | CRIAR | Recurso de teste |
-| `modded/Patches/SessionPatches.cs` | CRIAR | Os cinco patches de ciclo da §2 |
+| `modded/Patches/SessionPatches.cs` | CRIAR | Base `MobilityPatch` (identificador único no Harmony) e os seis patches de ciclo da §2 |
 
 ## 5. Stubs de código
 
-Os stubs são o próprio código em `mods/TRL-Mobility/modded/`, compilado com `/compile-mod TRL-Mobility` (sem `--install`) em 2026-12-14 21:57: `TRL-Mobility.dll` 0.1.0, 19.456 bytes, 0 avisos, 0 erros. Trechos centrais:
+Os stubs são o próprio código em `mods/TRL-Mobility/modded/`, compilado com `/compile-mod TRL-Mobility` (sem `--install`) em 2026-12-14 22:00: `TRL-Mobility.dll` 0.1.0, 19.968 bytes, 0 avisos, 0 erros. Trechos centrais:
 
 ```csharp
 // modded/Core/SessionLifecycle.cs (decisão de cada recurso)
@@ -114,11 +117,11 @@ private static void Prefix(GameWorld __instance)
 ## 6. Fluxo de dados
 
 ```
-Boot:    Plugin.Awake → MobilityConfig (falhou? mod desligado) → registra recursos → liga só os 5 patches de ciclo
+Boot:    Plugin.Awake → MobilityConfig (falhou? mod desligado) → registra recursos → liga só os 6 patches de ciclo
 Raid:    GameWorld.OnGameStarted (GameWorld.cs:2584) → RaidStartPatch → SessionLifecycle.Begin(Raid)
            → MobilitySession (jogador: GameWorld.cs:572; ausente? assina OnPersonAdd :991)
            → Sync → para cada recurso: sessão? chave própria? chave geral (se mecânica)? jogador? → SetActive
-         fim (qualquer jeito): GameWorld.OnDestroy (:2111) → End → Sync desliga tudo → CostMeter.Reset
+         fim (qualquer jeito): GameWorld.Dispose (:2115), reserva GameWorld.OnDestroy (:2111) → End → Sync desliga tudo → CostMeter.Reset
 Hideout: abrir → method_10 (TarkovApplication.cs:467) → Begin(Hideout) → Sync
          fechar → HideHideout (:461) → End   |   ir para a raid → UnloadHideout (:415) → End (se ainda aberta)
 F12:     SettingChanged de qualquer das quatro chaves → Sync (liga ou desliga só a diferença)
@@ -149,9 +152,9 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → D
 
 | # | Check | Status | Evidência / razão |
 |---|---|---|---|
-| 1 | Lifecycle de raid: start hook + stop hooks idempotentes — AP-01 | ✅ | Início `GameWorld.cs:2584` e hideout `TarkovApplication.cs:467`; fim `GameWorld.cs:2111`, `:461`, `:415`; `End` idempotente (`SessionLifecycle.End`). `BaseLocalGame.Stop` não usado: a destruição do mundo cobre todos os jeitos de sair (§1) |
+| 1 | Lifecycle de raid: start hook + stop hooks idempotentes — AP-01 | ✅ | Início `GameWorld.cs:2584` e hideout `TarkovApplication.cs:467`; fim `GameWorld.cs:2115` (reserva `:2111`), `:461`, `:415`; `End` idempotente (`SessionLifecycle.End`). `BaseLocalGame.Stop` não usado: a destruição do mundo cobre todos os jeitos de sair (§1) |
 | 2 | Filtro MainPlayer/Fika em todo patch que reage a ação de player — AP-02 | ✅ | Nenhum patch reage a ação de jogador; jogador local por `MainPlayer` + `IsYourPlayer` (`MobilitySession.TryResolvePlayer`); `OnPersonAdd` filtra `IsYourPlayer` |
-| 3 | Alvos ofuscados/virtuais resolvidos por assinatura; overrides auditados — AP-03 | ✅ | `OnGameStarted` sem override; `OnDestroy` com dois overrides que chamam a base (§1); controle do hideout por assinatura |
+| 3 | Alvos ofuscados/virtuais resolvidos por assinatura; overrides auditados — AP-03 | ✅ | `OnGameStarted` sem override (EFT e FIKA); `Dispose` com overrides no EFT e no FIKA que chamam a base; `OnDestroy` com dois overrides que chamam a base (§1); controle do hideout por assinatura; identificador do Harmony único por mod (§1) |
 | 4 | Mudança de estado via API canônica — AP-04 | N/A | A base não muda estado do jogo |
 | 5 | Estado entre raids | ✅ | Estado num objeto só, descartado em `End`; `CostMeter.Reset`; `OnPersonAdd` desassinado em `End`; `Begin` encerra sessão anterior não terminada |
 | 6 | Semântica/defaults de cada ConfigEntry — AP-05 | ✅ | §3: quatro bools com padrão e efeito |
@@ -166,3 +169,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → D
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec`, junto com o código compilado |
+| 2026-12-14 | Fim da raid em `GameWorld.Dispose` e identificador único no Harmony (`MobilityPatch`), achados da sessão TRL-Handling conferidos no código |
