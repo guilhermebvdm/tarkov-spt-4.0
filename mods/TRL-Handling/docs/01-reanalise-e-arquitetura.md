@@ -375,6 +375,21 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
        servidor; sem a base, o ajuste não tem efeito;
      - o servidor pode mandar também o mínimo e o máximo de cada ajuste, para limitar o quanto o jogador mexe.
    - **Item:** H-034, logo depois da base (D-18 ✅, Guilherme, 22:09 de 14/12/2026).
+9. **Log de depuração por item** (pedido do Guilherme às 22:12 de 14/12/2026: "para que o log mostre referente a
+   cada parte construída, a cada item [...] quando alguma coisa quebrar, eu sei de onde veio"). Regra para todo item,
+   a partir da base:
+   - toda linha de log do mod leva o ID do item que a escreveu: `[TRL-Handling][H-NNN]`;
+   - cada item tem uma chave própria no F12, seção `9. Debug` (avançada), `Debug Log H-NNN (<nome curto>)`,
+     desligada por padrão; a chave `Debug Log (All)` liga todas;
+   - erros e avisos saem sempre, com o ID, mesmo com a depuração desligada; a linha de início e fim de sessão também;
+   - com a depuração desligada, o custo é um teste de booleano guardado em campo (atualizado pelo F12), e a mensagem
+     nem é montada (`if (Log.On) Log.Debug(...)`); nada a cada quadro sem limite de repetição;
+   - **um arquivo só, com prefixo, em vez de um arquivo por item.** Motivo: o prefixo basta para filtrar (um comando
+     no PowerShell, no roteiro de teste), e o arquivo único do BepInEx (`LogOutput.log`) mantém a ordem real entre os
+     itens, que é o que mostra qual parte disparou a outra quando algo quebra. Arquivo por item exigiria escrita
+     própria em disco, com risco de perder as últimas linhas num fechamento forçado do jogo, e separaria eventos que
+     precisam ser lidos juntos;
+   - entra no código junto do H-034 (complemento da base); cada item seguinte já nasce com o próprio ID e chave.
 
 ### 5.2 Motor de movimento
 
@@ -518,3 +533,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | D-17 ✅: parte de servidor SPT própria com os valores essenciais (Guilherme, 22:05); §5.1 item 8; item H-034; D-18 nova (posição no backlog) |
 | 2026-12-14 | Claude | D-17 complementada (Guilherme, 22:08): configuração do jogador local, ajuste fino como deslocamento sobre a base do servidor, limites vindos do servidor |
 | 2026-12-14 | Claude | D-18 ✅: H-034 logo depois da base (Guilherme, 22:09); H-034 movido para depois do H-001 no backlog; H-003 e H-004 passam a depender dele |
+| 2026-12-14 | Claude | §5.1 item 9: log de depuração por item (Guilherme, 22:12); prefixo num arquivo só em vez de arquivo por item |
