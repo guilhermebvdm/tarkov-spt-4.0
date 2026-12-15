@@ -12,7 +12,7 @@ Dois recursos de mecânica em `modded/Client/Features/PoseSpeedFeature.cs`, sem 
 - **Q/E:** `MovementContext.MaxTiltStep` (25, [MovementContext.cs:369](../../../../references/eft-decompiled/Assembly-CSharp/EFT/MovementContext.cs#L369)), que o jogo nunca regrava (§5.5 da reanálise). Guardado o original, gravado original × multiplicador, devolvido ao desligar.
 - **Multiplicadores:** `pose.speed` e `lean.speed` da parte de servidor × ajuste do F12, limitados pelo servidor (`EssentialValue.Apply`, regra 10). Mudança do ajuste: recalcula e marca os valores para recálculo (`Reapply`). Mudança das chaves de ligar: reinicia os dois recursos.
 - **Próprio personagem** (`PoseSpeedFeature`): o jogador local da sessão.
-- **Bots** (`BotPoseSpeedFeature`, `NeedsLocalPlayer = false` para valer no headless): todos de `GameWorld.AllAlivePlayersList` ([GameWorld.cs:556](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L556)) ao ligar e os novos por `GameWorld.OnPersonAdd` (:991). Bot simulado aqui = `Player.IsAI` e `MovementContext` que não é o `ObservedMovementContext` do FIKA (cópia recebida pela rede). No convidado, os bots são cópias, então nada é tocado. Lista podada de bots mortos acima de 64.
+- **Bots** (`BotPoseSpeedFeature`, `NeedsLocalPlayer = false` para valer no headless): todos de `GameWorld.AllAlivePlayersList` ([GameWorld.cs:556](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L556)) ao ligar e os novos por `GameWorld.OnPersonAdd` (:991). Bot simulado aqui = personagem que não é o próprio e cujo `MovementContext` não é o `ObservedMovementContext` do FIKA (cópia recebida pela rede). `Player.IsAI` não serve: quando o jogo avisa a entrada do personagem, a marca de IA ainda não existe (review 02, PA-02-01). No convidado, os bots são cópias, então nada é tocado. Lista podada de bots mortos acima de 64.
 
 Descartado: mudar `EFTHardSettings.POSE_CHANGING_SPEED` como o mod antigo (vale para todos os personagens, contra a regra 8 e a decisão do Guilherme).
 
@@ -75,3 +75,4 @@ Fim da sessão → Restore em todos
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada junto com o código |
+| 2026-12-14 | Detecção de bot sem `IsAI` (review 02) |

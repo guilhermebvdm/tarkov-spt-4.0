@@ -8,8 +8,8 @@ internal static class SessionLifecycle
 {
     internal static MobilitySession? Current { get; private set; }
     private static int _serial;
-    private static GameWorld? _waitingWorld;
-    private static bool _lastMaster = true;   // last "Enable Mod (Global)" value seen by Sync, for the log line   // world we subscribed OnPersonAdd on, while the local player does not exist yet
+    private static GameWorld? _waitingWorld;  // world we subscribed OnPersonAdd on, while the local player does not exist yet
+    private static bool _lastMaster = true;   // last "Enable Mod (Global)" value seen by Sync, for the log line
 
     internal static void Begin(SessionKind kind, GameWorld world)
     {

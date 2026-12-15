@@ -100,7 +100,7 @@ internal static class EssentialValues
         try
         {
             State = "requesting";
-            ItemLog.Server.Debug($"Request {Route} started.");
+            if (ItemLog.Server.On) ItemLog.Server.Debug($"Request {Route} started.");
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             string json = await RequestHandler.GetJsonAsync(Route);
             if (ItemLog.Server.On)

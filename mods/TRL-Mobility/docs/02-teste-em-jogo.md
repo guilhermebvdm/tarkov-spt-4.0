@@ -80,6 +80,7 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 009-4 | Raid solo com `Bots Too (Host/Headless)` ligada, perto de um bot que agacha ou deita | Log `[M-009] Bots simulated here: N`; o bot troca de postura mais rápido. Desligar no meio da raid: log `Off: Crouch & Lean Speed (Bots)` e o bot volta ao normal |
 | 009-5 | FIKA com headless: `Bots Too` ligada **no headless**; no anfitrião humano, desligada | Os bots usam a escolha do headless (o `.cfg` do headless decide); log do headless com `[M-009] Bots simulated here` |
 | 009-6 | FIKA com dois jogadores, um com `Faster Crouch & Prone` ligada e outro desligada | Cada um com a própria velocidade; o outro jogador vê a troca de postura na velocidade normal do jogo dele (conferido em código, ver as-built) |
+| 009-8 | Raid solo com `Bots Too` ligada: esperar bots nascerem depois do início | Com `Debug Log M-009`, uma linha `Bot ... gets the speeds.` para cada bot novo |
 | 009-7 | Sair da raid e entrar em outra | Log `Off:` dos dois recursos no fim; na raid seguinte, `On:` de novo |
 
 ## Histórico de Alterações
@@ -92,3 +93,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Como ler o log de cada item (M-NNN); item 009 |
 | 2026-12-14 | Claude | 008-5: chave do C8 no StancesAndMobility 2.30.0 |
 | 2026-12-14 | Claude | 008-5 refeito: trava do StancesAndMobility sem chave |
+| 2026-12-14 | Claude | 009-8: bots nascidos depois do início |

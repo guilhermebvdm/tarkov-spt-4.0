@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Bootstrap;
 using EFT;
 using TarkovRedLine.Mobility.Core;
 
@@ -74,8 +75,9 @@ internal static class PoseSpeed
         /// <summary>After the F12 adjustment changed: the wrapped formula reads the new value on the next evaluation.</summary>
         internal void Reapply()
         {
-            _inc?.SetDirty();
-            _dec?.SetDirty();
+            // Only while still ours: after death the game disposes the value (Func_0 = null) and a dirty read would throw.
+            if (_inc != null && ReferenceEquals(_inc.Func_0, _incWrap)) _inc.SetDirty();
+            if (_dec != null && ReferenceEquals(_dec.Func_0, _decWrap)) _dec.SetDirty();
             if (_lean && _mc != null) _mc.MaxTiltStep = _tiltOrig * LeanMult;
         }
 
@@ -100,9 +102,14 @@ internal sealed class PoseSpeedFeature : Feature
     internal override string Id => "Crouch & Lean Speed";
     internal override bool ToggleOn => Plugin.Cfg.FasterPose.Value || Plugin.Cfg.FasterLean.Value;
 
+    private static readonly bool OldModLoaded = Chainloader.PluginInfos.ContainsKey("com.trl.stancesandmobility");
+
     protected override void OnEnable(MobilitySession session)
     {
-        if (!PoseSpeed.Refresh(Log)) return;
+        // No values: fail (one warning, feature stays off) instead of reporting "On" with no effect.
+        if (!PoseSpeed.Refresh(Log)) throw new InvalidOperationException("server answer has no pose.speed/lean.speed (older TRL-Mobility-Server?)");
+        if (OldModLoaded)
+            Log.Warn("TRL-StancesAndMobility is loaded: its Crouch Speed Multiplier (whole game) multiplies with this one; set it to 1.0 to use only TRL-Mobility.");
         Player p = session.LocalPlayer!;
         _handle = new PoseSpeed.Handle(p, Plugin.Cfg.FasterPose.Value, Plugin.Cfg.FasterLean.Value);
         Log.Info($"Own character: crouch/prone {(Plugin.Cfg.FasterPose.Value ? "x" + PoseSpeed.PoseMult.ToString("F2") : "vanilla")}, lean {(Plugin.Cfg.FasterLean.Value ? "x" + PoseSpeed.LeanMult.ToString("F2") : "vanilla")}.");
@@ -132,6 +139,7 @@ internal sealed class BotPoseSpeedFeature : Feature
 {
     internal static BotPoseSpeedFeature? Instance;
     private readonly List<PoseSpeed.Handle> _handles = new List<PoseSpeed.Handle>();
+    private readonly HashSet<Player> _wrapped = new HashSet<Player>();   // never wrap a character twice
     private GameWorld? _world;
 
     internal BotPoseSpeedFeature() : base(ItemLog.For("M-009", "Crouch & Lean")) { Instance = this; }
@@ -142,7 +150,7 @@ internal sealed class BotPoseSpeedFeature : Feature
 
     protected override void OnEnable(MobilitySession session)
     {
-        if (!PoseSpeed.Refresh(Log)) return;
+        if (!PoseSpeed.Refresh(Log)) throw new InvalidOperationException("server answer has no pose.speed/lean.speed (older TRL-Mobility-Server?)");
         _world = session.World;
         List<Player> list = _world.AllAlivePlayersList;   // ref: Assembly-CSharp/EFT/GameWorld.cs:556
         for (int i = 0; i < list.Count; i++) TryAdd(list[i]);
@@ -160,6 +168,7 @@ internal sealed class BotPoseSpeedFeature : Feature
         }
         if (_handles.Count > 0 && Log.On) Log.Debug($"Restored {_handles.Count} bots.");
         _handles.Clear();
+        _wrapped.Clear();
     }
 
     private void OnPersonAdd(IPlayer person)
@@ -170,18 +179,27 @@ internal sealed class BotPoseSpeedFeature : Feature
 
     private void TryAdd(Player p)
     {
-        if (p == null || !IsSimulatedBotHere(p)) return;
-        if (_handles.Count >= 64) _handles.RemoveAll(h => h.Player == null || !h.Player.HealthController.IsAlive);
+        if (p == null || !IsSimulatedBotHere(p) || !_wrapped.Add(p)) return;
+        if (_handles.Count >= 64)
+            _handles.RemoveAll(h =>
+            {
+                bool gone = h.Player == null || h.Player.HealthController == null || !h.Player.HealthController.IsAlive;
+                if (gone && h.Player != null) _wrapped.Remove(h.Player);
+                return gone;
+            });
         _handles.Add(new PoseSpeed.Handle(p, Plugin.Cfg.FasterPose.Value, Plugin.Cfg.FasterLean.Value));
         if (Log.On) Log.Debug($"Bot {p.Profile?.Nickname ?? "?"} gets the speeds.");
     }
 
     /// <summary>
-    /// A bot this machine simulates: marked as AI (Player.IsAI, Player.cs:25135), not a human, and not a network
-    /// copy (FIKA's ObservedMovementContext, Fika.Core/Main/ObservedClasses/ObservedMovementContext.cs).
+    /// A character this machine simulates that is not its own player: in solo SPT, on a FIKA host and on the
+    /// headless, that is a bot. Human players of other machines are network copies (FIKA's ObservedMovementContext,
+    /// Fika.Core/Main/Players/ObservedPlayer.cs:732-735) and are excluded. Player.IsAI is NOT used: when
+    /// OnPersonAdd fires, AIData is not set yet (Player.cs:28697 registers inside Init; LocalPlayer.cs:95 sets AIData
+    /// after; FikaBot.cs:74-86 same), so IsAI is still false for every new bot (review 01, R-01).
     /// </summary>
     private static bool IsSimulatedBotHere(Player p) =>
-        p.IsAI && !p.IsYourPlayer && p.MovementContext != null && p.MovementContext.GetType().Name != "ObservedMovementContext";
+        !p.IsYourPlayer && p.MovementContext != null && p.MovementContext.GetType().Name != "ObservedMovementContext";
 
     internal void Reapply()
     {

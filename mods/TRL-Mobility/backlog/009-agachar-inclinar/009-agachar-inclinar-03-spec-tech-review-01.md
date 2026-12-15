@@ -13,7 +13,7 @@
 | PA-01-02 | 🟢 | `PoseSpeedFeature.cs` | Mudar a chave de agachar ou de inclinar com o recurso ligado não mudaria o que já foi aplicado | ✅ As duas chaves reiniciam os dois recursos |
 | PA-01-03 | 🟢 | `Fika.Core/Main/ObservedClasses/ObservedMovementContext.cs:261-274` | Quem assiste suaviza a postura com a velocidade do jogo dele | 📝 Registrado na spec funcional; sem pacote próprio (o 009 não precisa) |
 
-Pendente: revisão independente por subagente, junto com os próximos itens.
+Revisão independente: [review 02](009-agachar-inclinar-03-spec-tech-review-02.md).
 
 ## Histórico
 

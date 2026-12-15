@@ -1,5 +1,10 @@
 # Changelog — TRL-Mobility
 
+## 0.6.1 — 2026-12-14
+
+- Item 009: correções da revisão independente (bots que nascem depois passam a ganhar as velocidades; aviso quando o StancesAndMobility está carregado).
+- Log: um erro de um item não cala mais o de outro.
+
 ## 0.6.0 — 2026-12-14
 
 - Item 009: velocidade de agachar e deitar (base ×1,5) e de inclinar com Q/E (base ×1,0, ajustável até ×5), por personagem; chave `Bots Too (Host/Headless)` para os bots de quem os simula.
