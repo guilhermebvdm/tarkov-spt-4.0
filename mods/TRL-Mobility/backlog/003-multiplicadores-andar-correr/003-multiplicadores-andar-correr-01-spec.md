@@ -50,8 +50,10 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
 
-- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:44; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: andar e correr mais devagar deixam o jogo mais difícil; candidatos. O ajuste até ×2 permite ficar mais rápido que o jogo, o que o mod de bônus precisaria considerar.
-- **`mechanics[].id` propostos, se entrarem:** `walk-speed` e `sprint-speed`.
+- **Entra no bônus? Sim** — decisão do Claude pelo critério da §4 do padrão (regra do Guilherme de 2026-12-14 22:44: o agente decide e registra; ele pode mudar). Motivo: andar e correr mais devagar são base do mod, mudam muito o jeito de jogar e deixam o jogo mais difícil.
+- **`mechanics[].id`:** `walk-speed` (andar) e `sprint-speed` (correr), um por multiplicador.
+- **Condição proposta para o mod de bônus:** o ajuste do F12 vai até ×2, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga; a decidir no desenho do mod de bônus.
+- Nada implementado (o aviso ao servidor entra em `Feature.SetActive`, §9 da reanálise).
 
 ## Fora de escopo
 
@@ -63,3 +65,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada com a decisão "Construir já" (22:41), com revisão inline (`/review-spec`): FIKA, headless, peso/armadura, convivência |
+| 2026-12-14 | Bônus: entra (`walk-speed`, `sprint-speed`), decisão do Claude pelo critério (22:45) |
