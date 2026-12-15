@@ -6,7 +6,7 @@
 
 ## Visão geral
 
-Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) §4): velocidade máxima de andar (90% da do jogo) e de correr (90% da do jogo), sem somar com as outras reduções de andar. Vale para o próprio personagem pela chave dele e, pelo mesmo desenho do item 009, para os bots de quem os simula, por uma chave própria.
+Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) §4): velocidade máxima de andar (80% da do jogo) e de correr (80% da do jogo); o peso continua reduzindo como no jogo, por cima. Vale para o próprio personagem pela chave dele e, pelo mesmo desenho do item 009, para os bots de quem os simula, por uma chave própria.
 
 ## Decisões do Guilherme
 
@@ -29,7 +29,7 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 ## Comportamento desejado
 
 - Seção `4. Walk & Sprint` no F12: `Walk & Sprint Speed` (ligada), `Walk Speed Adjust` e `Sprint Speed Adjust` (1 = a base do servidor), `Bots Too (Host/Headless)` (ligada).
-- Bases no servidor (regra 10): andar ×0,9 e correr ×0,9. O andar final vai de ×0,1 a ×1,0 (o mod só reduz); o correr, de ×0,1 a ×2,0.
+- Bases no servidor (regra 10): andar ×0,8 e correr ×0,8; resultado final limitado a ×0,1 a ×2,0 (a faixa do mod antigo).
 - **O peso influencia como no jogo, por cima dos 80%.** Os limites de peso e de colete são frações da velocidade máxima, e a corrida já conta o peso antes do multiplicador. A razão entre o personagem pesado e o leve é a mesma com o Mobility ligado e desligado (leitura do código; a linha 003-6 da lista de testes confere). Com força no nível 0:
 
 | Peso | Andar no jogo | Andar com o Mobility | Correr no jogo | Correr com o Mobility |
@@ -45,8 +45,8 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 ## Critérios de aceite
 
-- [ ] Com `Speed Readout` (item 002), a velocidade real de andar do próprio personagem fica perto de 90% da medida com a chave desligada.
-- [ ] A velocidade real de correr fica perto de 90% da medida com a chave desligada.
+- [ ] Com `Speed Readout` (item 002), a velocidade real de andar do próprio personagem fica perto de 80% da medida com a chave desligada.
+- [ ] A velocidade real de correr fica perto de 80% da medida com a chave desligada.
 - [ ] Com `Bots Too` ligada no solo, os bots andam e correm mais devagar; desligada, voltam ao normal.
 - [ ] **Fika/multiplayer:** a chave do convidado só muda o personagem dele; a `Bots Too` do convidado não faz nada; com headless, decide o `.cfg` do headless. Os outros veem a velocidade real (a posição chega pela rede).
 - [ ] **Estado entre raids:** ao fim da sessão, os limites voltam ao do jogo; na raid seguinte, aplica de novo.
@@ -54,9 +54,7 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 ## Corner cases
 
-- [ ] Personagem pesado ou com armadura: se o limite do jogo já for menor que 90%, o andar fica igual ao do jogo.
-- [ ] Correr agachado (004) ligado: durante a corrida agachada, o limite sobe junto (90% de ×1,25), senão anularia o ganho.
-- [ ] Subir o nível de força no meio da raid: o limite continua o calculado no início (diferença menor que 1%); refaz na sessão seguinte.
+- [ ] Personagem pesado ou com colete: a mesma redução proporcional do jogo, sobre os 80%.
 - [ ] Bot que nasce no meio da raid recebe as velocidades.
 - [ ] Servidor sem `walk.speed`/`sprint.speed`: aviso único e o recurso fica desligado.
 - [ ] StancesAndMobility junto com os multiplicadores dele: os efeitos de andar se multiplicam; aviso no log; para trocar, pôr os dele em 1,0 (§7).
@@ -67,12 +65,13 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 
 - **Entra no bônus? Sim** — decisão do agente pelo critério da §4 do padrão (regra do Guilherme de 2026-12-14 22:44: o agente decide e registra; ele pode mudar), confirmada pela sessão BodyCamera às 22:46; o Guilherme já tinha citado "andar mais devagar" como exemplo de mecânica difícil. Motivo: andar e correr mais devagar são base do mod, mudam muito o jeito de jogar e deixam o jogo mais difícil.
 - **`mechanics[].id`:** `walk-speed` (andar) e `sprint-speed` (correr), um por multiplicador.
-- **Condição proposta para o mod de bônus:** o ajuste de correr vai até ×2, então o jogador pode correr mais rápido que o jogo (o de andar não passa do jogo). O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga. Registrado como questão aberta na §5 do padrão; fica para o desenho do mod de bônus, sem mudança no 003 agora.
+- **Condição proposta para o mod de bônus:** o ajuste do F12 vai até ×2, então o jogador pode ficar mais rápido que o jogo. O tempo de uso deve contar só enquanto o multiplicador final estiver abaixo de 1 (mais devagar que o jogo). Para isso, o aviso ao servidor precisa levar também o multiplicador final, além do liga/desliga. Registrado como questão aberta na §5 do padrão; fica para o desenho do mod de bônus, sem mudança no 003 agora.
 - Nada implementado (o aviso ao servidor entra em `Feature.SetActive`, §9 da reanálise).
 
 ## Fora de escopo
 
-- [ ] Correr agachado e rastejar rápido (itens 004 e 005).
+- [ ] Correr agachado e rastejar rápido (itens 004 e 005), que usam o mesmo ponto de andar.
+- [ ] Cálculo de peso do jogo: nenhum item o altera.
 - [ ] Inércia (item 006).
 
 ## Histórico
@@ -82,3 +81,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | 2026-12-14 | Spec funcional criada com a decisão "Construir já" (22:41), com revisão inline (`/review-spec`): FIKA, headless, peso/armadura, convivência |
 | 2026-12-14 | Bônus: entra (`walk-speed`, `sprint-speed`), decisão do Claude pelo critério (22:45) |
 | 2026-12-14 | Novo desenho (23:39): andar como mais um limite do jogo (vale o menor), correr ×0,9 no lugar de ×0,8 |
+| 2026-12-14 | Decisão final (23:42): andar e correr ×0,8, peso nativo por cima; volta o multiplicador (0.12.1) |

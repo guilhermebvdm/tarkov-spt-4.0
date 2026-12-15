@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.12.1 — 2026-12-14
+
+- Item 003: andar e correr em ×0,8 da velocidade geral, com o peso influenciando como no jogo, por cima. Desfaz a regra "vale a menor redução" da 0.12.0. Ligado por padrão para o jogador e para os bots.
+
 ## 0.12.0 — 2026-12-14
 
 - Item 003: o andar (90%) deixa de multiplicar com peso, armadura e postura; vale a menor redução. Correr passa de ×0,8 para ×0,9.

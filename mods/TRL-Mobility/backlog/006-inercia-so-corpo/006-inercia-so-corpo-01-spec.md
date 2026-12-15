@@ -23,18 +23,19 @@ Refaz o C5 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 - 2026-12-14 23:34, Guilherme, por chamada de voz na sessão BodyCamera: ligada por padrão; desligada, o jogo normal.
 - 2026-12-14 23:39, idem: "Faz um recomendado aí, só para a gente reduzir a velocidade, que não afete tanto, ainda mais quando tiver com peso. Tem que ser algo meio que padrão, para a gente não ficar gerando cálculo extremamente pesado." Os números são recomendação da sessão BodyCamera; ele não os escolheu.
+- 2026-12-14 23:40: "a influência do peso tem que se manter original do jogo. Eu só quero reduzir a velocidade." 23:42: "A inércia também vem como ativada." Fica **ligada** para o próprio personagem e desligada para os bots (ele não falou dos bots). A inércia do jogo, com o peso, é a entrada da conta; o mod não muda como o jogo calcula o peso.
 - **Conta:** `final = max(I, I + 0,3 × (0,7 − I))`, em que I é a inércia do jogo, que já conta o peso. O acréscimo diminui com a carga e some quando o jogo passa de 0,7 (perto de 60 kg). Calculada só quando o peso muda.
 
 Tempo da arrancada da corrida, do início até a velocidade máxima, em linha reta. Cálculo pela leitura do código, com os valores do banco de dados do SPT, força no nível 0 e velocidade inicial de corrida 0,5 (valor do código; o do arquivo do jogo não foi conferido). **Não medido em jogo.**
 
-| Peso | Inércia do jogo | Inércia nova | Tempo no jogo | Só com a inércia nova | Com a inércia e o correr ×0,9 |
+| Peso | Inércia do jogo | Inércia nova | Tempo no jogo | Com o Mobility (inércia e correr ×0,8) | Só a inércia (correr normal) |
 |---|---|---|---|---|---|
-| 20 kg | 0,15 | 0,31 | 1,17 s | 1,46 s | 1,24 s |
-| 25 kg | 0,19 | 0,34 | 1,24 s | 1,52 s | 1,30 s |
-| 28 kg | 0,22 | 0,36 | 1,26 s | 1,54 s | 1,31 s |
-| 40 kg | 0,36 | 0,46 | 1,34 s | 1,60 s | 1,34 s |
+| 20 kg | 0,15 | 0,31 | 1,17 s | 1,02 s | 1,46 s |
+| 25 kg | 0,19 | 0,34 | 1,24 s | 1,07 s | 1,52 s |
+| 28 kg | 0,22 | 0,36 | 1,26 s | 1,08 s | 1,54 s |
+| 40 kg | 0,36 | 0,46 | 1,34 s | 1,09 s | 1,60 s |
 
-A última coluna é menor que a anterior porque a velocidade máxima também é menor: ele acelera mais devagar, mas tem menos a alcançar.
+Com o Mobility, o tempo é menor porque a velocidade máxima também é menor (80%): ele ganha velocidade mais devagar, mas tem menos a alcançar. Em todos esses pesos a corrida chega à velocidade máxima. Perto de 73 kg ela não chega, como já acontece no jogo normal: ali o Mobility não acrescenta inércia.
 
 ### Histórico da decisão: a conta antiga, descartada
 
@@ -90,3 +91,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | 2026-12-14 | Padrão decidido (ligada, igual ao StancesAndMobility); conta antiga parada porque zera a aceleração da corrida acima de 28 kg |
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): arma intocada, FIKA sem inércia, padrão pendente |
 | 2026-12-14 | Conta leve com teto (23:39) no lugar da antiga; ligada por padrão, bots desligados (0.12.0) |
+| 2026-12-14 | Ligada por padrão confirmada (23:42); tabela com correr ×0,8 (0.12.1) |

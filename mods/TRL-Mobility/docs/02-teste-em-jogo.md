@@ -9,7 +9,7 @@
 
 Tudo o que foi construído e ainda não foi testado em jogo, item por item, para o teste final. O Guilherme decidiu testar só quando o mod estiver basicamente pronto (2026-12-14 22:12). Cada item acrescenta aqui o próprio roteiro quando é compilado; o roteiro detalhado fica no as-built de cada item.
 
-> ⭐ **Sensação nova: inércia do corpo (item 006).** Nunca agiu no personagem do Guilherme e agora vem **ligada**. Testar primeiro as linhas 006-1 e 006-7, com a chave `Body Inertia` ligada e desligada, e dizer se gostou do peso do corpo.
+> ⭐ **Sensação nova: inércia do corpo (item 006).** Nunca agiu no personagem do Guilherme e agora vem **ligada**. Testar primeiro as linhas 006-1 e 006-7, com a chave `Body Inertia` ligada e desligada, e dizer se gostou do peso do corpo. A redução geral de velocidade (item 003, 80%) também vem ligada.
 
 ## Preparação
 
@@ -60,7 +60,7 @@ Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`
 
 ## 002 — Medir velocidade ([as-built](../backlog/002-medir-velocidade-bots-jogador/002-medir-velocidade-bots-jogador-05-asbuild.md))
 
-Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e `Speed Readout` em todas as linhas. **Desligar `Enable Mod (Global)` do Mobility em 002-1, 002-2, 002-3 e 002-6 a 002-10**: as mecânicas do Mobility (o andar ×0,9 do item 003, por exemplo) misturariam os números. A leitura continua funcionando com a chave geral desligada.
+Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e `Speed Readout` em todas as linhas. **Desligar `Enable Mod (Global)` do Mobility em 002-1, 002-2, 002-3 e 002-6 a 002-10**: as mecânicas do Mobility (o andar ×0,8 do item 003, por exemplo) misturariam os números. A leitura continua funcionando com a chave geral desligada.
 
 | # | O que fazer | O que conferir / anotar |
 |---|---|---|
@@ -96,14 +96,14 @@ Construído pela leitura do código, sem medição: este bloco confere a leitura
 
 | # | O que fazer | O que conferir |
 |---|---|---|
-| 003-1 | Raid solo com menos de 35 kg, sem colete que reduza a velocidade: andar em linha reta com `Walk & Sprint Speed` desligada e depois ligada | Pico de Me andando ligado ≈ 90% do desligado |
-| 003-2 | O mesmo correndo | Pico de Me correndo ligado ≈ 90% do desligado. Se não mudar, a leitura do código estava errada: avisar |
-| 003-3 | `Walk Speed Adjust` em 0,5 e 1,11; `Sprint Speed Adjust` em 0,5 e 2, no meio da raid | Velocidades mudam na hora; andar em 1,11 = igual ao jogo; com `Debug Log M-003`, linha com os multiplicadores finais |
+| 003-1 | Raid solo com menos de 35 kg, sem colete que reduza a velocidade: andar em linha reta com `Walk & Sprint Speed` desligada e depois ligada | Pico de Me andando ligado ≈ 80% do desligado |
+| 003-2 | O mesmo correndo | Pico de Me correndo ligado ≈ 80% do desligado. Se não mudar, a leitura do código estava errada: avisar |
+| 003-3 | `Walk Speed Adjust` e `Sprint Speed Adjust` em 0,5 e 1,25, no meio da raid | Velocidades mudam na hora; em 1,25, iguais ao jogo; com `Debug Log M-003`, linha com os multiplicadores finais |
 | 003-4 | `Bots Too` ligada e desligada, perto de um bot correndo | Ligada, pico do bot menor; anotar os dois picos (se igual, a IA grava depois da rampa: avisar) |
 | 003-5 | FIKA com headless e um amigo: cada um com a própria chave; `Bots Too` só no headless | Cada um com a própria velocidade; bots pela escolha do headless |
-| 003-6 | Personagem com 40 kg ou mais andando, chave ligada e desligada | Mesma velocidade nos dois: o limite do peso já é menor que 90% |
-| 003-7 | Olhar o medidor de velocidade do HUD andando no máximo | As marcas acima de 90% somem, como no excesso de peso. Dizer se incomoda |
-| 003-8 | StancesAndMobility com os multiplicadores em 1,0 e o limite por postura em 80% | Andar em 80% (o menor), não em 72% |
+| 003-6 | **Peso nativo.** `Body Inertia` desligada. Medir andar e correr com 20 kg e com 50 kg (anotar o peso exato), primeiro com `Walk & Sprint Speed` desligada, depois ligada: oito números | Dividir a velocidade com 50 kg pela de 20 kg: o resultado precisa ser igual com a chave ligada e desligada, no andar e no correr. Pelo cálculo com força 0: andar ≈ 0,67, correr ≈ 0,84 |
+| 003-7 | Com o TRL-Handling instalado (limite por postura ligado), andar com menos de 35 kg em cada postura | Em relação ao jogo normal: 72% na Stance 0, 76% na Stance 1, 80% nas Stances 2 e 3 |
+| 003-8 | Primeira raid com o mod, sem mexer no F12 | `Walk & Sprint Speed`, `Bots Too` (seção 4) e `Body Inertia` já ligadas; `Bots Too` da inércia desligada |
 
 ## 004 — Correr agachado ([as-built](../backlog/004-correr-agachado/004-correr-agachado-05-asbuild.md))
 
@@ -116,7 +116,7 @@ Ligar `Crouch Run` (desligada por padrão). StancesAndMobility fora ou com `Enab
 | 004-3 | Mirando parado, segurar correr (prender a respiração) | Não acelera nem gasta stamina extra |
 | 004-4 | Correr agachado → levantar correndo → soltar → tentar agachar andando | Agacha normal; não volta a correr em pé sozinho |
 | 004-5 | `Crouch Run Stamina Surcharge` em 10 e desligar `Crouch Run` no meio de uma corrida agachada | Stamina cai mais rápido; ao desligar, braços e gasto voltam ao normal na hora |
-| 004-6 | Correndo agachado, andar de lado; e trocar de colete no meio da raid com `Walk & Sprint Speed` ligada | De lado, a aceleração para; com colete, o andar fica no menor entre 90% e o limite do colete, também depois de correr agachado |
+| 004-6 | Correndo agachado, andar de lado; e trocar de colete no meio da raid com `Walk & Sprint Speed` ligada | De lado, a aceleração para; com colete, o andar fica ≈ 80% do andar sem o mod com o mesmo colete, também depois de correr agachado |
 
 ## 005 — Rastejar rápido ([as-built](../backlog/005-rastejar-rapido/005-rastejar-rapido-05-asbuild.md))
 
@@ -195,3 +195,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | 002-6 a 002-10: separar velocidade máxima, arrancada e bot, com e sem o mod antigo; chave geral do Mobility desligada nas medições do 002 |
 | 2026-12-14 | Claude | 006-6, 007-5, 007-7 e 007-8 (review 01 dos itens 006 e 007) |
 | 2026-12-14 | Claude | Novo desenho dos itens 003 e 006 (0.12.0): 003-1 a 003-3, 003-6 a 003-8, 004-1, 004-6, 006-4, 006-7; inércia em destaque |
+| 2026-12-14 | Claude | Item 003 em 80% com peso nativo (0.12.1): 003-1 a 003-3, 003-6 a 003-8, 004-6 |
