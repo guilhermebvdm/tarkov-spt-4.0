@@ -498,7 +498,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-032 | Checagem lenta, opcional e só no próprio personagem | MCI-06 | H-028 |
 | H-033 | (Se pedido depois) Troca de carregador pelo inventário durante a checagem, com o UIFixes, sem copiar operações do jogo | MCI-09; DEF-07 | H-028 |
 | H-025 | Stamina de braço: 15 cenários, bloqueio do consumo nativo só no jogador local, F12 "Stamina Management", ponto de ligação do CustomClasses sem reflexão | §4.8 | H-002, H-010 |
-| H-026 | Limite de velocidade por postura e suspensão ao deitar (só no próprio personagem), na troca de postura em vez de conferir a cada quadro | ST-01 | H-002 |
+| H-026 | Limite de velocidade por postura e suspensão ao deitar (só no próprio personagem), na troca de postura em vez de conferir a cada quadro. **As reduções de velocidade não se multiplicam** (Guilherme, 23:39 de 14/12/2026: redução simples, "que não afete tanto, ainda mais quando tiver com peso"): usar a lista de limites do jogo (`MovementContext.AddStateSpeedLimit`) com causa própria, diferente da 9001 do StancesAndMobility e da do TRL-Mobility. O jogo aplica só o **menor** valor da lista (`MovementContext.cs:1798-1811`), então entre postura, andar do Mobility e peso (`ESpeedLimit.Weight`) vale um só. Conferir na spec se o peso também reduz a velocidade por outro caminho, fora da lista | ST-01 | H-002 |
 | H-012 | Manual Chambering, estudo FIKA: como a bala colocada à mão é replicada; regra para peers com config diferente; o que observadores e headless veem | MC-18, 30, 31, 35; NET-09 | H-001 |
 | H-013 | Camada de animador (estados resolvidos uma vez por arma, sem reflexão nem alocação por quadro) | MC-16, 20, 23 (infra) | H-001 |
 | H-014 | Câmara vazia continua vazia ao sacar e no início da raid | MC-01, 02, 33 | H-012, H-013 |
@@ -566,3 +566,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | Bônus: postura entra (`posture`), bloqueio do apoio fora, Manual Chambering entra e pesa mais (Guilherme, 22:44 e 22:45); a decisão por critério passa para cada spec (R5) |
 | 2026-12-14 | Claude | §4.6: bots nunca executam o Manual Chambering (Guilherme, 22:50), com critério de aceite para H-012 a H-023 |
 | 2026-12-14 | Claude | Itens futuros H-036 (erro de manuseio sob estresse) e H-037 (destravar a arma completo), depois do Manual Chambering (Guilherme, 22:56 a 23:20) |
+| 2026-12-14 | Claude | H-026: reduções de velocidade não se multiplicam; vale o menor limite da lista do jogo (Guilherme, 23:39) |
