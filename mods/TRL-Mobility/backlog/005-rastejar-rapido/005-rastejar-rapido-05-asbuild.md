@@ -21,6 +21,7 @@ Build: cliente 0.9.0 (67.584 bytes), servidor 0.9.0 (17.408 bytes), 0 avisos. **
 
 | Data | Mudança |
 |---|---|
+| 2026-12-14 | Review 02 aplicada (0.10.1, cliente 75.264 bytes): R-03, R-06, R-09 |
 
 ## Histórico
 

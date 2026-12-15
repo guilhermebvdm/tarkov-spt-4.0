@@ -9,12 +9,13 @@ using TarkovRedLine.Mobility.Patches;
 namespace TarkovRedLine.Mobility;
 
 [BepInPlugin(Guid, Name, Version)]
-[BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]   // FIKA loads first, so the check in item 005 sees it
+[BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("com.trl.stancesandmobility", BepInDependency.DependencyFlags.SoftDependency)]   // loads first, so the "old mod loaded" checks see it (review R-08)   // FIKA loads first, so the check in item 005 sees it
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.10.0";
+    public const string Version = "0.10.1";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -86,7 +87,7 @@ public sealed class Plugin : BaseUnityPlugin
     {
         if (WalkSprintFeature.Instance?.IsActive != true && BotWalkSprintFeature.Instance?.IsActive != true) return;
         WalkSprint.Refresh();
-        WalkSprint.MarkAllDirty();
+        WalkSprint.RecomputeAll();
     }
 
     private static void OnPoseAdjustChanged()

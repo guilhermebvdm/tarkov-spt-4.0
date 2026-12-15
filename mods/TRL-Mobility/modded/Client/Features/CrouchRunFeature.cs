@@ -51,7 +51,9 @@ internal static class CrouchRun
     /// <summary>From the shared MaxSpeed postfix, own character only. Returns the multiplier for this read.</summary>
     internal static float OnMaxSpeed(MovementContext mc)
     {
-        bool want = SprintKeyHeld && mc.PoseLevel < PoseThreshold && !mc.IsInPronePose && mc.MovementDirection.sqrMagnitude > MovementEpsilonSqr;
+        // IsSprintEnabled: the game drops sprint itself (moving sideways, PreSprintAcceleration :2529-2532) and the
+        // boost must stop with it (review R-02).
+        bool want = SprintKeyHeld && mc.IsSprintEnabled && mc.PoseLevel < PoseThreshold && !mc.IsInPronePose && mc.MovementDirection.sqrMagnitude > MovementEpsilonSqr;
         if (Time.frameCount != _lastFrame)   // effects advance once per frame, not per read of MaxSpeed
         {
             _lastFrame = Time.frameCount;
@@ -68,7 +70,10 @@ internal static class CrouchRun
         if (want != _animatorSprintOn)
         {
             _animatorSprintOn = want;
-            mc.PlayerAnimatorEnableSprint(want);   // arms lowered / sprint swing (MovementContext.cs:3832)
+            // Going prone: item 005 owns the same Animator flag from here, so it is not switched off (review R-04).
+            if (want || !mc.IsInPronePose) mc.PlayerAnimatorEnableSprint(want);   // arms lowered / sprint swing (:3832)
+            // Limits computed during the boost (weight, armor) stored the boosted MaxSpeed: compute them again (R-01).
+            if (!want) WalkSprint.Recompute(mc, OwnPlayer);
             if (Log.On) Log.Debug(want ? "Crouch run started." : "Crouch run stopped.");
         }
         // Optional surcharge on top of the native sprint drain, through the game's own consumption channel
@@ -92,12 +97,14 @@ internal static class CrouchRun
     /// <summary>Undo the per-frame effects. Must not depend on the player being alive.</summary>
     internal static void Reset()
     {
-        try { if (_animatorSprintOn) Own?.PlayerAnimatorEnableSprint(false); } catch { /* player gone */ }
+        bool wasOn = _animatorSprintOn;
+        try { if (wasOn) Own?.PlayerAnimatorEnableSprint(false); } catch { /* player gone */ }
         try { _removeSurcharge?.Invoke(); } catch { /* player gone */ }
         _removeSurcharge = null;
         _animatorSprintOn = false;
         SprintKeyHeld = false;
         _lastFrame = -1;
+        if (wasOn) WalkSprint.Recompute(Own, OwnPlayer);   // after the flag is off, MaxSpeed reads unboosted (R-01)
     }
 }
 

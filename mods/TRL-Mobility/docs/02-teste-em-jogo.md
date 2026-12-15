@@ -92,6 +92,7 @@ Ligar `Crouch Run` (desligada por padrão). StancesAndMobility fora ou com `Enab
 | 004-3 | Mirando parado, segurar correr (prender a respiração) | Não acelera nem gasta stamina extra |
 | 004-4 | Correr agachado → levantar correndo → soltar → tentar agachar andando | Agacha normal; não volta a correr em pé sozinho |
 | 004-5 | `Crouch Run Stamina Surcharge` em 10 e desligar `Crouch Run` no meio de uma corrida agachada | Stamina cai mais rápido; ao desligar, braços e gasto voltam ao normal na hora |
+| 004-6 | Correndo agachado, andar de lado; e trocar de colete no meio da raid com `Walk & Sprint Speed` ligada | De lado, a aceleração para; com colete, o andar fica ≈ 90% do andar sem o mod com o mesmo colete |
 
 ## 005 — Rastejar rápido ([as-built](../backlog/005-rastejar-rapido/005-rastejar-rapido-05-asbuild.md))
 
@@ -105,6 +106,7 @@ Ligar `Prone Run` (desligada por padrão). StancesAndMobility fora ou com `Enabl
 | 005-4 | Rodinha do mouse para baixo deitado (chave ligada), rastejar, levantar | Rastejo lento; em pé, ritmo normal |
 | 005-5 | FIKA com um amigo: um rasteja rápido, o outro olha | Pernas no ritmo da posição, sem "patinar"; ao parar, ritmo normal. No log de quem olha: `Prone run packet registered` |
 | 005-6 | Raid solo sem FIKA instalado (se possível) | O mod carrega e o rastejo rápido funciona; nenhum erro de FIKA no log |
+| 005-7 | Correr em pé (modo alternar), deitar e rastejar sem apertar nada | Rastejo normal; acelera só ao apertar correr deitado |
 
 ## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
 
@@ -135,3 +137,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Item 003 |
 | 2026-12-14 | Claude | Item 004 |
 | 2026-12-14 | Claude | Item 005 |
+| 2026-12-14 | Claude | Linhas 004-6 e 005-7 (review 02) |

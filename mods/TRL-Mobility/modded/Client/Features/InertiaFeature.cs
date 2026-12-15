@@ -166,7 +166,10 @@ internal sealed class BotInertiaFeature : Feature
     private void TryAdd(Player p)
     {
         if (p == null || !SimulatedBots.IsHere(p) || p.Physical is not PlayerPhysicalClass ph) return;
-        if (Inertia.Bots.Add(ph)) Inertia.Recompute(ph);
+        if (Inertia.Bots.Contains(ph)) return;
+        if (Inertia.Bots.Count >= 64) Inertia.Bots.RemoveWhere(x => x.Player_0 == null || x.Player_0.HealthController == null || !x.Player_0.HealthController.IsAlive);
+        Inertia.Bots.Add(ph);
+        Inertia.Recompute(ph);
     }
 }
 

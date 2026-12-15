@@ -31,7 +31,7 @@ Refaz o C7 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 ## Corner cases
 
-- [ ] Correr em pé e se jogar no chão com a tecla ainda segurada (ou alternada): o rastejo rápido começa sem apertar de novo (igual ao mod antigo; anotar se incomodar).
+- [ ] Correr em pé e se jogar no chão com a tecla ainda segurada (ou alternada): o rastejo rápido **não** começa sozinho; é preciso apertar correr deitado (review 02, R-03; o mod antigo começava sozinho).
 - [ ] Desligar a chave no meio do rastejo rápido: tudo volta ao normal na hora, também para os outros.
 - [ ] Rodinha do mouse para baixo e levantar: em pé, as animações ficam no ritmo normal (defeito de 2026-09-09 do mod antigo).
 - [ ] Mirar ou apoiar a arma deitado com a tecla segurada: acelera igual (P-17.4b do mod antigo, mantido; anotar se incomodar).

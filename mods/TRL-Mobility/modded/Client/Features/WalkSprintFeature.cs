@@ -25,12 +25,13 @@ internal static class WalkSprint
     internal static float WalkMult = 1f;
     internal static float SprintMult = 1f;
     internal static MovementContext? Own;
-    internal static readonly HashSet<MovementContext> Bots = new HashSet<MovementContext>();
+    internal static Player? OwnPlayer;
+    internal static readonly Dictionary<MovementContext, Player> Bots = new Dictionary<MovementContext, Player>();
     internal static ItemLog Log = null!;
     internal static int Slot;
 
 
-    internal static bool Applies(MovementContext mc) => ReferenceEquals(mc, Own) || (Bots.Count > 0 && Bots.Contains(mc));
+    internal static bool Applies(MovementContext mc) => ReferenceEquals(mc, Own) || (Bots.Count > 0 && Bots.ContainsKey(mc));
 
     internal static bool Refresh()
     {
@@ -42,16 +43,45 @@ internal static class WalkSprint
         return true;
     }
 
-    /// <summary>Makes the game recompute the speed limits of one character (MovementContext.method_5, :1826).</summary>
-    internal static void MarkDirty(MovementContext? mc)
+    /// <summary>
+    /// Makes the game recompute the speed limits of one character with the current multiplier (review R-01).
+    /// The weight limit (MovementContext.cs:1954-1959) and the armor limit (Player.cs:30281-30285) are stored as
+    /// fraction x MaxSpeed when they are computed, so they must be computed again whenever the multiplier changes;
+    /// method_5 (:1826) then marks the sprint limit for recompute. The weight lines are replayed here instead of
+    /// calling WeightRelatedValuesUpdated, which would also recompute the weapon's WeaponFlipSpeed from the
+    /// inertia adjusted by item 006.
+    /// </summary>
+    internal static void Recompute(MovementContext? mc, Player? p)
     {
-        try { mc?.method_5(); } catch { /* character gone */ }
+        if (mc == null) return;
+        try
+        {
+            if (p != null && p.Physical != null)
+            {
+                float walkSpeedLimit = p.Physical.WalkSpeedLimit;
+                mc.RemoveStateSpeedLimit(Player.ESpeedLimit.Weight);
+                if (walkSpeedLimit < 1f) mc.AddStateSpeedLimit(walkSpeedLimit * mc.MaxSpeed, Player.ESpeedLimit.Weight);
+                mc.UpdateCharacterControllerSpeedLimit();
+                p.RecalculateEquipmentParams();
+            }
+            mc.method_5();
+        }
+        catch (Exception ex) { ThrottledLog.Error(Log, "speed limits recompute", ex); }
     }
 
-    internal static void MarkAllDirty()
+    internal static void RecomputeAll()
     {
-        MarkDirty(Own);
-        foreach (MovementContext mc in Bots) MarkDirty(mc);
+        Recompute(Own, OwnPlayer);
+        foreach (KeyValuePair<MovementContext, Player> kv in Bots) Recompute(kv.Key, kv.Value);
+    }
+
+    /// <summary>Drops bots that died or left (review R-07); called when the set grows past a size.</summary>
+    internal static void PruneDead()
+    {
+        List<MovementContext>? dead = null;
+        foreach (KeyValuePair<MovementContext, Player> kv in Bots)
+            if (kv.Value == null || kv.Value.HealthController == null || !kv.Value.HealthController.IsAlive) (dead ??= new List<MovementContext>()).Add(kv.Key);
+        if (dead != null) for (int i = 0; i < dead.Count; i++) Bots.Remove(dead[i]);
     }
 }
 
@@ -60,7 +90,7 @@ internal sealed class WalkSprintFeature : Feature
 {
     internal static WalkSprintFeature? Instance;
     private static readonly bool OldModLoaded = Chainloader.PluginInfos.ContainsKey("com.trl.stancesandmobility");
-    private bool _holding;
+    private bool _holdMax, _holdLimits;
 
     internal WalkSprintFeature() : base(ItemLog.For("M-003", "Walk & Sprint"))
     {
@@ -77,20 +107,23 @@ internal sealed class WalkSprintFeature : Feature
         if (!WalkSprint.Refresh()) throw new InvalidOperationException("server answer has no walk.speed/sprint.speed (older TRL-Mobility-Server?)");
         if (OldModLoaded)
             Log.Warn("TRL-StancesAndMobility is loaded: its Walk/Sprint Speed Multipliers multiply with these; set them to 1.0 to use only TRL-Mobility.");
-        SpeedPatches.MaxSpeed.Acquire();
-        SpeedPatches.SpeedLimits.Acquire();
-        _holding = true;
+        SpeedPatches.MaxSpeed.Acquire(); _holdMax = true;          // one flag per set (review R-05)
+        SpeedPatches.SpeedLimits.Acquire(); _holdLimits = true;
+        WalkSprint.OwnPlayer = session.LocalPlayer;
         WalkSprint.Own = session.LocalPlayer!.MovementContext;
-        WalkSprint.MarkDirty(WalkSprint.Own);
+        WalkSprint.Recompute(WalkSprint.Own, WalkSprint.OwnPlayer);
         Log.Info($"Own character: walk x{WalkSprint.WalkMult:F2}, sprint x{WalkSprint.SprintMult:F2}.");
     }
 
     protected override void OnDisable()
     {
         MovementContext? mc = WalkSprint.Own;
+        Player? p = WalkSprint.OwnPlayer;
         WalkSprint.Own = null;
-        WalkSprint.MarkDirty(mc);   // next recompute is vanilla
-        if (_holding) { SpeedPatches.MaxSpeed.Release(); SpeedPatches.SpeedLimits.Release(); _holding = false; }
+        WalkSprint.OwnPlayer = null;
+        WalkSprint.Recompute(mc, p);   // with Own cleared, the limits come back to the game's
+        if (_holdMax) { SpeedPatches.MaxSpeed.Release(); _holdMax = false; }
+        if (_holdLimits) { SpeedPatches.SpeedLimits.Release(); _holdLimits = false; }
     }
 }
 
@@ -99,7 +132,7 @@ internal sealed class BotWalkSprintFeature : Feature
 {
     internal static BotWalkSprintFeature? Instance;
     private GameWorld? _world;
-    private bool _holding;
+    private bool _holdMax, _holdLimits;
 
     internal BotWalkSprintFeature() : base(ItemLog.For("M-003", "Walk & Sprint")) { Instance = this; }
 
@@ -110,9 +143,8 @@ internal sealed class BotWalkSprintFeature : Feature
     protected override void OnEnable(MobilitySession session)
     {
         if (!WalkSprint.Refresh()) throw new InvalidOperationException("server answer has no walk.speed/sprint.speed (older TRL-Mobility-Server?)");
-        SpeedPatches.MaxSpeed.Acquire();
-        SpeedPatches.SpeedLimits.Acquire();
-        _holding = true;
+        SpeedPatches.MaxSpeed.Acquire(); _holdMax = true;          // one flag per set (review R-05)
+        SpeedPatches.SpeedLimits.Acquire(); _holdLimits = true;
         _world = session.World;
         List<Player> list = _world.AllAlivePlayersList;
         for (int i = 0; i < list.Count; i++) TryAdd(list[i]);
@@ -124,10 +156,11 @@ internal sealed class BotWalkSprintFeature : Feature
     {
         if (_world != null) _world.OnPersonAdd -= OnPersonAdd;
         _world = null;
-        var gone = new List<MovementContext>(WalkSprint.Bots);
+        var gone = new List<KeyValuePair<MovementContext, Player>>(WalkSprint.Bots);
         WalkSprint.Bots.Clear();
-        for (int i = 0; i < gone.Count; i++) WalkSprint.MarkDirty(gone[i]);
-        if (_holding) { SpeedPatches.MaxSpeed.Release(); SpeedPatches.SpeedLimits.Release(); _holding = false; }
+        for (int i = 0; i < gone.Count; i++) WalkSprint.Recompute(gone[i].Key, gone[i].Value);
+        if (_holdMax) { SpeedPatches.MaxSpeed.Release(); _holdMax = false; }
+        if (_holdLimits) { SpeedPatches.SpeedLimits.Release(); _holdLimits = false; }
     }
 
     private void OnPersonAdd(IPlayer person)
@@ -139,9 +172,11 @@ internal sealed class BotWalkSprintFeature : Feature
     private void TryAdd(Player p)
     {
         if (p == null || !SimulatedBots.IsHere(p)) return;
-        if (WalkSprint.Bots.Add(p.MovementContext))
+        if (WalkSprint.Bots.ContainsKey(p.MovementContext)) return;
+        if (WalkSprint.Bots.Count >= 64) WalkSprint.PruneDead();
+        WalkSprint.Bots[p.MovementContext] = p;
         {
-            WalkSprint.MarkDirty(p.MovementContext);
+            WalkSprint.Recompute(p.MovementContext, p);
             if (Log.On) Log.Debug($"Bot {p.Profile?.Nickname ?? "?"} gets the speeds.");
         }
     }

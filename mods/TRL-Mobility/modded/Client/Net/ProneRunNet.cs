@@ -36,6 +36,7 @@ internal static class ProneRunNet
     internal static void EnsureRegistered()
     {
         if (Singleton<IFikaNetworkManager>.Instantiated) Register(Singleton<IFikaNetworkManager>.Instance);
+        else _registered = null;   // no live manager: drop the reference to the destroyed one
     }
 
     private static void Register(IFikaNetworkManager manager)
@@ -52,7 +53,10 @@ internal static class ProneRunNet
 
     internal static void Send(string profileId, float playback)
     {
+        // Never send through a manager FIKA already destroyed (review R-06): only through the live one.
+        if (!Singleton<IFikaNetworkManager>.Instantiated) { _registered = null; return; }
         EnsureRegistered();
+        if (!ReferenceEquals(_registered, Singleton<IFikaNetworkManager>.Instance)) return;
         if (_registered == null || string.IsNullOrEmpty(profileId)) return;
         var packet = new ProneRunSpeedPacket { ProfileId = profileId, Playback = playback };
         try { _registered.SendData(ref packet, DeliveryMethod.ReliableOrdered, true); }

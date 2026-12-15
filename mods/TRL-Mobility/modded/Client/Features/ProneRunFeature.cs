@@ -209,14 +209,25 @@ internal sealed class ProneRunFeature : Feature
         ProneRun.Reset();
         ProneRun.OwnPlayer = session.LocalPlayer;
         ProneRun.Own = session.LocalPlayer!.MovementContext;
+        _dead = session.LocalPlayer;
+        _dead.OnPlayerDeadOrUnspawn += OnDead;   // death mid-crawl: playback back to 1 (review R-09)
         Log.Info($"Own character: prone run x{ProneRun.SpeedMult:F2}{(ProneRun.FikaLoaded ? ", playback speed sent to the other players" : "")}.");
     }
 
     protected override void OnDisable()
     {
+        if (_dead != null) { _dead.OnPlayerDeadOrUnspawn -= OnDead; _dead = null; }
         ProneRun.Reset();
         ProneRun.Own = null;
         ProneRun.OwnPlayer = null;
+    }
+
+    private Player? _dead;
+
+    private void OnDead(Player p)
+    {
+        try { ProneRun.Reset(); }
+        catch (Exception ex) { ThrottledLog.Error(Log, "prone run on death", ex); }
     }
 }
 
@@ -229,7 +240,10 @@ internal sealed class ProneRunToggleSprintPatch : MobilityPatch
     [PatchPrefix]
     private static void Prefix(Player __instance)
     {
-        if (ReferenceEquals(__instance, ProneRun.OwnPlayer)) ProneRun.Held = !ProneRun.Held;
+        if (!ReferenceEquals(__instance, ProneRun.OwnPlayer)) return;
+        // Only a press while prone counts; any press out of prone clears it, so a sprint toggled while standing
+        // never starts the crawl boost later by itself (review R-03).
+        ProneRun.Held = __instance.MovementContext != null && __instance.MovementContext.IsInPronePose && !ProneRun.Held;
     }
 }
 
