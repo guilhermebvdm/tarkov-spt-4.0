@@ -187,7 +187,7 @@ Pontos de convivência a respeitar:
 | 009 | Agachar e inclinar | C9; velocidade de inclinar Q/E pelo §5.5 | 001, 010 |
 | 010 | Parte de servidor | Parte de servidor SPT própria que guarda e envia ao cliente curvas, valores-base, valores de fábrica e o mínimo e máximo de cada ajuste; sem resposta, o mod fica desligado. O jogador ajusta no F12 por deslocamento ou multiplicador sobre a base; ligar e desligar não depende do servidor (D13). Entra logo depois do 001 | 001 |
 
-**Ordem (D13):** 001 → 010 → mecânicas (003 a 009). O 002 só mede velocidade e não é mecânica, então pode andar junto com o 010 (leitura do Claude sobre "antes das mecânicas"; confirmar se o Guilherme quiser o 002 também depois do 010).
+**Ordem de construção** (escolhida pelo Claude em 2026-12-14 22:20, a pedido do Guilherme, que deixou a escolha técnica e quer testar tudo no fim): 001 → 010 → 009 → 008 → 002 → 003 → 004 → 005 → 006 → 007. Motivos: **009** primeiro porque é o menor, a causa já está achada (§5.5) e é a primeira mecânica a usar o caminho completo (valor do servidor + ajuste do F12), o que valida a base e o 010 com pouco risco; **008** em seguida, pequeno e isolado (porta o C8); **002 → 003 → 004 → 005** formam a fila da velocidade: o 002 só mede e decide como o 003 é feito, e o 004 e o 005 dependem do 003; **006** (inércia) depois da velocidade, porque a inércia muda a aceleração e a velocidade, e é o de maior risco (começa por prova de conceito); **007** por último, porque depende de conferir se a barra de oxigênio cabe no HUD nativo e não bloqueia nada. O 002 fica depois do 010 (pergunta ao Guilherme sobre andarem juntos sem resposta; como tudo é construído um por vez, a ordem resolve). Escolhas que mudam o comportamento do jogo voltam ao Guilherme antes de codar.
 
 Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog e só com sua autorização.
 
@@ -196,6 +196,7 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação: inventário, achados, arquitetura, contrato de postura e itens propostos |
+| 2026-12-14 | Claude | Ordem de construção dos itens com motivos |
 | 2026-12-14 | Claude | D13: item 010 logo depois do 001 e antes das mecânicas; dependências do §8 ajustadas |
 | 2026-12-14 | Claude | D13: configuração do jogador (ajuste local sobre a base do servidor, limites do servidor); regra 10 ajustada |
 | 2026-12-14 | Claude | D13: parte de servidor própria com os valores essenciais; regra 10; item 010 |

@@ -2,11 +2,12 @@
 
 > Índice de itens de backlog. Cada linha aponta para uma pasta `NNN-<slug>/` com a spec funcional, técnica e revisões.
 > Origem dos itens 001–009: [reanálise das partes de corpo do StancesAndMobility](../docs/01-reanalise-corpo-stancesandmobility.md) §8, aprovada em 2026-12-14. Item 010: decisão D13 da mesma reanálise.
-> **Ordem de execução:** 001 → 010 → mecânicas (003 a 009); o 002 (medição) pode andar junto com o 010. A tabela segue o número do item, não a ordem.
+> **Ordem de construção:** 001 → 010 → 009 → 008 → 002 → 003 → 004 → 005 → 006 → 007 (motivos na reanálise §8). A tabela segue o número do item, não a ordem.
+> **Teste em jogo:** lista única em [docs/02-teste-em-jogo.md](../docs/02-teste-em-jogo.md).
 
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
-| 010 | Parte de servidor | Parte de servidor SPT própria do TRL-Mobility: guarda curvas, valores-base, valores de fábrica e o mínimo e máximo de cada ajuste, e os envia ao cliente; sem resposta, o mod fica desligado e o jogo segue normal. No F12 o jogador liga e desliga (sem depender do servidor) e ajusta por deslocamento ou multiplicador sobre a base (reanálise D13). Entra logo depois do 001, antes das mecânicas. | [010-parte-servidor/](./010-parte-servidor/) | ⚪ |
+| 010 | Parte de servidor | Parte de servidor SPT própria do TRL-Mobility: guarda curvas, valores-base, valores de fábrica e o mínimo e máximo de cada ajuste, e os envia ao cliente; sem resposta, o mod fica desligado e o jogo segue normal. No F12 o jogador liga e desliga (sem depender do servidor) e ajusta por deslocamento ou multiplicador sobre a base (reanálise D13). Entra logo depois do 001, antes das mecânicas. | [010-parte-servidor/](./010-parte-servidor/) | 🟡 |
 | 009 | Agachar e inclinar | Porta o C9: velocidade de agachar/levantar; velocidade de inclinar Q/E pelo `MaxTiltStep` do jogador (o valor antigo só vale para a inclinação lenta, ver reanálise §5.5). | [009-agachar-inclinar/](./009-agachar-inclinar/) | ⚪ |
 | 008 | Mão ocupada em prone | Porta o C8: bloqueia o movimento deitado enquanto uma ação de mão roda (checar carregador/câmara), com chave no F12. | [008-mao-ocupada-prone/](./008-mao-ocupada-prone/) | ⚪ |
 | 007 | Prender a respiração e oxigênio | Porta C10–C12: dreno extra de oxigênio pelo canal nativo, áudio de respiração e barra de oxigênio no HUD nativo abaixo da stamina de corrida (D8). | [007-prender-respiracao-oxigenio/](./007-prender-respiracao-oxigenio/) | ⚪ |
