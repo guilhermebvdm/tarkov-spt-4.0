@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using TarkovRedLine.Mobility.Core;
 using UnityEngine;
@@ -43,6 +44,8 @@ internal sealed class DebugOverlay : MonoBehaviour
     private float _nextText;
     private GUIStyle? _style;
 
+    private void Awake() => useGUILayout = false;   // no layout pass per frame
+
     private void LateUpdate()
     {
         CostMeter.CloseFrame();
@@ -57,10 +60,11 @@ internal sealed class DebugOverlay : MonoBehaviour
             if (f is DebugOverlayFeature) continue;      // the overlay's own drawing cost is not part of the total
             total += CostMeter.AvgMs[i];
             _sb.Append(f.Id).Append(f.IsActive ? "" : " (off)").Append(": ")
-               .Append(CostMeter.AvgMs[i].ToString("F4")).Append(" ms (peak ")
-               .Append(CostMeter.PeakMs[i].ToString("F4")).Append(")\n");
+               .Append(CostMeter.AvgMs[i].ToString("F4", CultureInfo.InvariantCulture)).Append(" ms (peak ")
+               .Append(CostMeter.PeakMs[i].ToString("F4", CultureInfo.InvariantCulture)).Append(")\n");
         }
-        _sb.Append("Total: ").Append(total.ToString("F4")).Append(" ms / budget ").Append(CostMeter.BudgetMs.ToString("F2")).Append(" ms");
+        _sb.Append("Total: ").Append(total.ToString("F4", CultureInfo.InvariantCulture)).Append(" ms / budget ")
+           .Append(CostMeter.BudgetMs.ToString("F2", CultureInfo.InvariantCulture)).Append(" ms");
         _text = _sb.ToString();
     }
 

@@ -24,6 +24,7 @@ internal abstract class Feature
     internal void SetActive(bool want, MobilitySession? session)
     {
         if (_broken || want == IsActive) return;
+        bool turningOn = want;
         try
         {
             if (want)
@@ -44,16 +45,24 @@ internal abstract class Feature
         catch (Exception ex)
         {
             _broken = true;
+            // Disable every patch without checking IsActive: ModulePatch.Enable sets IsActive only at the end, so a
+            // failure halfway leaves a prefix applied with IsActive false. Unpatch by id is a no-op when nothing is applied.
             for (int i = 0; i < Patches.Count; i++)
             {
-                try { if (Patches[i].IsActive) Patches[i].Disable(); } catch { /* reported below */ }
+                try { Patches[i].Disable(); } catch { /* reported below */ }
             }
             try { OnDisable(); } catch { /* reported below */ }
             IsActive = false;
-            Plugin.Log.LogWarning($"[TRL-Mobility] Feature {Id} failed to turn on and stays off until the game restarts: {ex.GetType().Name}: {ex.Message}");
+            string phase = turningOn ? "turn on" : "turn off";
+            Plugin.Log.LogWarning($"[TRL-Mobility] Feature {Id} failed to {phase} and stays off until the game restarts: {ex.GetType().Name}: {ex.Message}");
         }
     }
 
     protected virtual void OnEnable(MobilitySession session) { }
+
+    /// <summary>
+    /// Must not depend on the world or the player being alive: it can run at session end, while the game is
+    /// disposing the world, or after a failure. Only undo what OnEnable did.
+    /// </summary>
     protected virtual void OnDisable() { }
 }

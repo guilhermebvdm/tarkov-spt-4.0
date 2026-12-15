@@ -14,7 +14,7 @@
 | 004 | Correr agachado | Porta o C6: correr agachado mantém a postura e acelera, com filtro por referência no postfix único de MaxSpeed. | [004-correr-agachado/](./004-correr-agachado/) | ⚪ |
 | 003 | Multiplicadores de andar e correr | Porta o C3 refeito pelo resultado da medição do item 002; um único postfix em MaxSpeed; correr num ponto que o jogo usa. | [003-multiplicadores-andar-correr/](./003-multiplicadores-andar-correr/) | ⚪ |
 | 002 | Medir velocidade de bots e jogador | Tela de depuração com velocidade real do jogador e do bot mais próximo; medir solo e FIKA, com e sem StancesAndMobility (D5). | [002-medir-velocidade-bots-jogador/](./002-medir-velocidade-bots-jogador/) | ⚪ |
-| 001 | Esqueleto do mod | Identidade TRL, ciclo de raid, patches de raid, filtro por referência, cache e tela de depuração única com cronômetro (D6). | [001-esqueleto-mod/](./001-esqueleto-mod/) | ⚪ |
+| 001 | Esqueleto do mod | Identidade TRL, ciclo de raid, patches de raid, filtro por referência, cache e tela de depuração única com cronômetro (D6). | [001-esqueleto-mod/](./001-esqueleto-mod/) | 🟡 |
 
 ## Legenda
 

@@ -25,7 +25,7 @@ O `Awake` registra a configuração primeiro; se falhar, o mod fica desligado no
 - **Fim da raid:** prefix em `GameWorld.Dispose` ([GameWorld.cs:2115](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115)), que o jogo registra para descarte antes do trecho que destrói o objeto do mundo ([TarkovApplication.cs:2734-2740](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L2734)); assim os jogadores ainda existem quando a sessão termina (ordem de descarte ⚠️ não verificada em jogo). Overrides chamam a base: [ClientGameWorld.cs:324-328](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L324), `references/fika-plugin/Fika.Core/Main/ClientClasses/FikaClientGameWorld.cs:121-123`, `references/fika-plugin/Fika.Core/Main/HostClasses/FikaHostGameWorld.cs:109-111`. Prefix em `GameWorld.OnDestroy` ([GameWorld.cs:2111](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111)) fica como sinal de reserva (overrides chamam a base: [ClientGameWorld.cs:219-223](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L219), [ClientNetworkGameWorld.cs:61-65](../../../../references/eft-decompiled/Assembly-CSharp/ClientNetworkGameWorld.cs#L61)). Achado trazido pela sessão TRL-Handling e conferido aqui. A destruição do mundo acontece em todos os jeitos de sair (extração, morte, MIA, menu, fim da sessão FIKA, desconexão), por isso `BaseLocalGame.Stop` não é usado.
 - **Hideout:** a sessão segue a tela, não o mundo, porque o mundo do hideout continua carregado no menu. Controle do hideout = tipo aninhado de `TarkovApplication` (`GClass2301` nesta build; `HideoutControllerAccess`, [TarkovApplication.cs:1308](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L1308)), achado pelos métodos públicos `HideHideout` + `UnloadHideout`.
   - **Abrir:** postfix em `method_10` ([TarkovApplication.cs:467-477](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467)), chamado em `:213`; recria o `Singleton<GameWorld>` em `:469` e a câmera do jogador.
-  - **Fechar:** postfix em `HideHideout` (`:461-465`).
+  - **Fechar:** prefix em `HideHideout` (`:461-465`).
   - **Descarregar:** prefix em `UnloadHideout` (`:415`, `async`; o prefix roda antes do primeiro `await`).
 - **Jogador local:** `GameWorld.MainPlayer` ([GameWorld.cs:572](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L572)), gravado em `RegisterPlayer` ([GameWorld.cs:2260](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2260), atribuição em `:2277` quando `IsYourPlayer`). Se não existir no início da sessão (entrada tardia no FIKA), o mod assina `GameWorld.OnPersonAdd` ([GameWorld.cs:991](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L991), disparado em `:2305`, depois da atribuição) **só enquanto espera**, e sincroniza quando o jogador local chega. No hideout o jogador é `HideoutPlayer` com `IsYourPlayer = true` ([HideoutPlayer.cs:325](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutPlayer.cs#L325)).
 
@@ -43,7 +43,7 @@ Os recursos ligam e desligam os próprios patches com `ModulePatch.Enable()`/`Di
 | [`EFT/GameWorld.cs:2115`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115) `GameWorld.Dispose` | Prefix | Fim da sessão de raid, com os jogadores ainda existindo |
 | [`EFT/GameWorld.cs:2111`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111) `GameWorld.OnDestroy` | Prefix | Sinal de reserva do fim (o `End` é idempotente) |
 | [`EFT/TarkovApplication.cs:467`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467) `GClass2301.method_10` | Postfix | Início da sessão de hideout |
-| [`EFT/TarkovApplication.cs:461`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L461) `GClass2301.HideHideout` | Postfix | Fim da sessão de hideout (mundo continua carregado) |
+| [`EFT/TarkovApplication.cs:461`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L461) `GClass2301.HideHideout` | Prefix (R-08: `ApplyChanges()` vem antes e uma exceção nele pularia um postfix) | Fim da sessão de hideout (mundo continua carregado) |
 | [`EFT/TarkovApplication.cs:415`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L415) `GClass2301.UnloadHideout` | Prefix | Fim da sessão de hideout antes de ir para a raid |
 
 Evento (sem patch): [`EFT/GameWorld.cs:991`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L991) `GameWorld.OnPersonAdd`, assinado só enquanto o jogador local não existe.
@@ -53,7 +53,7 @@ Evento (sem patch): [`EFT/GameWorld.cs:991`](../../../../references/eft-decompil
 | Seção | Nome (EN) | Tipo | Padrão | Faixa | Avançado | Tooltip (pt-BR) |
 |---|---|---|---|---|---|---|
 | `1. General` | `Enable Mod (Global)` | bool | `true` | — | — | Chave geral. Desligada, nenhuma mecânica do TRL-Mobility age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid. |
-| `9. Debug` | `Debug Overlay` | bool | `false` | — | sim | Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido. |
+| `9. Debug` | `Debug Overlay` | bool | `false` | — | — | Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido. |
 | `9. Debug` | `Dev Test Feature` | bool | `false` | — | sim | Teste de desenvolvimento: recurso vazio que liga e desliga sem efeito no jogo, para conferir o ciclo de raid e hideout no log. |
 | `9. Debug` | `Dev Test Feature Fails` | bool | `false` | — | sim | Teste de desenvolvimento: faz o recurso de teste falhar ao ligar, para conferir que a falha fica isolada e gera um único aviso no log. |
 
@@ -81,7 +81,7 @@ Nenhum nome usa os caracteres proibidos pelo BepInEx (`= \n \t \ " ' [ ]`, confe
 
 ## 5. Stubs de código
 
-Os stubs são o próprio código em `mods/TRL-Mobility/modded/`, compilado com `/compile-mod TRL-Mobility` (sem `--install`) em 2026-12-14 22:00: `TRL-Mobility.dll` 0.1.0, 19.968 bytes, 0 avisos, 0 erros. Trechos centrais:
+Os stubs são o próprio código em `mods/TRL-Mobility/modded/`, compilado com `/compile-mod TRL-Mobility` (sem `--install`) em 2026-12-14 22:06: `TRL-Mobility.dll` 0.1.0, 20.992 bytes, 0 avisos, 0 erros. Trechos centrais:
 
 ```csharp
 // modded/Core/SessionLifecycle.cs (decisão de cada recurso)
@@ -136,6 +136,8 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → D
 - **`MainPlayer` no hideout e no headless:** ⚠️ não verificado em jogo. Se o hideout não chamar `RegisterPlayer`, `MainPlayer` fica `null` e recursos que precisam do jogador ficam desligados no hideout (log "local player: not yet"). O teste do Guilherme confirma.
 - **Headless do FIKA:** a tela de depuração nunca liga (`Application.isBatchMode`). Se o headless não tiver jogador local, recursos de mecânica não ligam nele; os itens que agem em bots (002, 003) tratam isso nas próprias specs.
 - **Ordem hideout → raid:** `UnloadHideout` encerra a sessão do hideout antes de `OnGameStarted` abrir a da raid; se a ordem falhar, `Begin` encerra a anterior.
+- **Regra para os itens 002 a 009 (R-03):** a sessão termina quando o jogo descarta o mundo, não quando o jogador morre ou começa a extrair; durante a espera de saída as mecânicas continuam ligadas sobre um jogador morto ou extraindo. Cada mecânica trata isso na própria spec (por exemplo, não agir com o jogador morto). O `OnDisable` de um recurso nunca depende de mundo ou jogador vivos (comentário em `Feature.OnDisable`).
+- **Headless do FIKA (R-06):** o headless tem jogador local próprio (`references/fika-plugin/Fika.Core/Main/GameMode/CoopGame.cs:529-537`, `IsYourPlayer` em `FikaPlayer.cs:173`), então recursos de mecânica ligam nele; cada mecânica decide o que fazer ali. ⚠️ Não verificado: se o headless roda com `Application.isBatchMode` verdadeiro.
 - **TRL-StancesAndMobility e TRL-Handling:** usam os mesmos alvos de ciclo; prefix e postfix de mods diferentes convivem no Harmony. Esta base não muda mecânica nenhuma.
 - **FIKA:** nenhum pacote. A obrigatoriedade é configuração do servidor FIKA (`client.mods.required`, `references/fika-server/FikaServer/Models/Fika/Config/FikaConfigClient.cs:68-72`); o servidor rejeita mod ausente e hash diferente (`references/fika-server/FikaServer/Services/ClientService.cs:70-116`), então todos precisam da **mesma DLL**.
 - **Diferença com o TRL-Handling:** lá a chave da tela se chama `Cost Overlay` e as chaves de teste só existem com `DEBUG`; aqui `Debug Overlay` (nome aprovado pelo Guilherme) e chaves de teste na build publicada (§3). Alinhar os dois é decisão fora deste item.
@@ -170,3 +172,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → D
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec`, junto com o código compilado |
 | 2026-12-14 | Fim da raid em `GameWorld.Dispose` e identificador único no Harmony (`MobilityPatch`), achados da sessão TRL-Handling conferidos no código |
+| 2026-12-14 | Ajustes da revisão 01 (R-02, R-04, R-05, R-07, R-08, R-09) aplicados no código e na spec |

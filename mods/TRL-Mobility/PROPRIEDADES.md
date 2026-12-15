@@ -8,7 +8,7 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 |---|---|---|---|
 | `Enable Mod (Global)` | bool | `true` | Chave geral. Desligada, nenhuma mecânica do TRL-Mobility age no seu personagem, mesmo as que estão ligadas uma a uma; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid. Religada, volta ao que cada chave de mecânica indica naquele momento. |
 
-## 9. Debug (avançado)
+## 9. Debug
 
 | Nome (EN) | Tipo | Padrão | Efeito |
 |---|---|---|---|
@@ -16,4 +16,4 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 | `Dev Test Feature` | bool | `false` | Teste de desenvolvimento: recurso vazio que liga e desliga sem efeito no jogo, para conferir no log o ciclo de raid e hideout e a chave geral. |
 | `Dev Test Feature Fails` | bool | `false` | Teste de desenvolvimento: faz o recurso de teste falhar ao ligar, para conferir que a falha fica isolada e gera um único aviso no log. |
 
-As chaves da seção 9 só aparecem no F12 com "Advanced settings" marcado.
+`Debug Overlay` aparece sempre no F12; as duas chaves `Dev Test` só aparecem com "Advanced settings" marcado.

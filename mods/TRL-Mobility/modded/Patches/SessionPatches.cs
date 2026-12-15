@@ -135,11 +135,12 @@ internal sealed class HideoutHidePatch : MobilityPatch
 {
     public HideoutHidePatch() : base(nameof(HideoutHidePatch)) { }
 
-    // ref: Assembly-CSharp/EFT/TarkovApplication.cs:461
+    // ref: Assembly-CSharp/EFT/TarkovApplication.cs:461-465. Prefix, not postfix: HideHideout calls ApplyChanges() first,
+    // and an exception there would skip a postfix and leave the hideout session open.
     protected override MethodBase GetTargetMethod() => AccessTools.Method(SessionPatches.HideoutController(), "HideHideout");
 
-    [PatchPostfix]
-    private static void Postfix()
+    [PatchPrefix]
+    private static void Prefix()
     {
         try { if (SessionLifecycle.Current?.Kind == SessionKind.Hideout) SessionLifecycle.End("hideout hidden"); }
         catch (Exception ex) { ThrottledLog.Error("hideout hidden", ex); }

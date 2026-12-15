@@ -25,7 +25,7 @@ internal sealed class MobilityConfig
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
-                null, new ConfigurationManagerAttributes { Order = 30, IsAdvanced = true }));
+                null, new ConfigurationManagerAttributes { Order = 30 }));
 
         DevTest = cfg.Bind(DebugSection, "Dev Test Feature", false,
             new ConfigDescription(

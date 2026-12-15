@@ -8,7 +8,8 @@ internal static class SessionLifecycle
 {
     internal static MobilitySession? Current { get; private set; }
     private static int _serial;
-    private static GameWorld? _waitingWorld;   // world we subscribed OnPersonAdd on, while the local player does not exist yet
+    private static GameWorld? _waitingWorld;
+    private static bool _lastMaster = true;   // last "Enable Mod (Global)" value seen by Sync, for the log line   // world we subscribed OnPersonAdd on, while the local player does not exist yet
 
     internal static void Begin(SessionKind kind, GameWorld world)
     {
@@ -41,18 +42,26 @@ internal static class SessionLifecycle
     {
         MobilitySession? s = Current;
         List<Feature> features = Plugin.Features;
-        int on = 0;
+        bool master = Plugin.Cfg.MasterEnabled.Value;
+        int on = 0, mechanicsOn = 0;
         for (int i = 0; i < features.Count; i++)
         {
             Feature f = features[i];
             bool want = s != null
                         && f.ToggleOn
-                        && (!f.IsMechanic || Plugin.Cfg.MasterEnabled.Value)
+                        && (!f.IsMechanic || master)
                         && (!f.NeedsLocalPlayer || s.TryResolvePlayer());
             f.SetActive(want, s);
-            if (f.IsActive) on++;
+            if (f.IsActive) { on++; if (f.IsMechanic) mechanicsOn++; }
         }
-        if (s != null) Plugin.Log.LogInfo($"[TRL-Mobility] Features on: {on}.");
+        if (master != _lastMaster)
+        {
+            _lastMaster = master;
+            Plugin.Log.LogInfo(master
+                ? $"[TRL-Mobility] Enable Mod (Global) ON: mechanics of your character follow their own keys ({mechanicsOn} on)."
+                : "[TRL-Mobility] Enable Mod (Global) OFF: all mechanics of your character are off.");
+        }
+        if (s != null) Plugin.Log.LogInfo($"[TRL-Mobility] Features on: {on} ({mechanicsOn} mechanics).");
     }
 
     // ref: Assembly-CSharp/EFT/GameWorld.cs:991 (OnPersonAdd), invoked at :2305 after MainPlayer is set at :2277
