@@ -10,6 +10,7 @@ internal sealed class HandlingConfig
 #if DEBUG
     internal readonly ConfigEntry<bool> DevTest;
     internal readonly ConfigEntry<bool> DevTestFails;
+    internal readonly ConfigEntry<float> DevProbeOffset;
 #endif
     internal event Action? AnyToggleChanged;
 
@@ -29,6 +30,9 @@ internal sealed class HandlingConfig
         DevTestFails = cfg.Bind("9. Debug", "Dev Test Resource Fails", false, "Só na build de desenvolvimento: faz o recurso de teste falhar ao ligar.");
         DevTest.SettingChanged += OnChanged;
         DevTestFails.SettingChanged += OnChanged;
+        DevProbeOffset = cfg.Bind("9. Debug", "Dev Probe Offset", 0f, new ConfigDescription(
+            "Só na build de desenvolvimento: deslocamento aplicado ao valor de prova do servidor, para conferir o limite do ajuste fino. Depois de mudar, desligue e religue Dev Test Resource.",
+            new AcceptableValueRange<float>(-2f, 2f)));
 #endif
     }
 

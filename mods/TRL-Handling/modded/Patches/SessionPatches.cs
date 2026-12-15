@@ -22,7 +22,7 @@ internal static class SessionPatches
     private static void TryEnable(HandlingPatch p)
     {
         try { p.Enable(); }
-        catch (Exception ex) { Plugin.Log.LogError($"[TRL-Handling] Patch de ciclo {p.GetType().Name} indisponível: {ex.Message}"); }
+        catch (Exception ex) { ItemLog.Base.Error($"Patch de ciclo {p.GetType().Name} indisponível: {ex.Message}"); }
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ internal sealed class RaidStartPatch : HandlingPatch
             if (__instance is NarrateGameWorld || __instance is HideoutGameWorld) return; // cenas de comerciante e hideout
             SessionLifecycle.Begin(SessionKind.Raid, __instance);
         }
-        catch (Exception ex) { ThrottledLog.Error("início da raid", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "início da raid", ex); }
     }
 }
 
@@ -83,7 +83,7 @@ internal sealed class WorldDisposePatch : HandlingPatch
     private static void Prefix(GameWorld __instance)
     {
         try { SessionPatches.EndIfWorld(__instance, "mundo descartado"); }
-        catch (Exception ex) { ThrottledLog.Error("fim da sessão (descarte)", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "fim da sessão (descarte)", ex); }
     }
 }
 
@@ -99,7 +99,7 @@ internal sealed class WorldDestroyPatch : HandlingPatch
     private static void Prefix(GameWorld __instance)
     {
         try { SessionPatches.EndIfWorld(__instance, "mundo destruído"); }
-        catch (Exception ex) { ThrottledLog.Error("fim da sessão (destruição)", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "fim da sessão (destruição)", ex); }
     }
 }
 
@@ -114,7 +114,7 @@ internal sealed class HideoutShowPatch : HandlingPatch
     private static void Postfix(GameWorld ___GameWorld_0)   // PA-01-14: campo público GameWorld_0, TarkovApplication.cs:166
     {
         try { if (___GameWorld_0 != null) SessionLifecycle.Begin(SessionKind.Hideout, ___GameWorld_0); }
-        catch (Exception ex) { ThrottledLog.Error("hideout aberto", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout aberto", ex); }
     }
 }
 
@@ -129,7 +129,7 @@ internal sealed class HideoutHidePatch : HandlingPatch
     private static void Postfix()
     {
         try { if (SessionLifecycle.Current?.Kind == SessionKind.Hideout) SessionLifecycle.End("hideout fechado"); }
-        catch (Exception ex) { ThrottledLog.Error("hideout fechado", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout fechado", ex); }
     }
 }
 
@@ -144,6 +144,6 @@ internal sealed class HideoutUnloadPatch : HandlingPatch
     private static void Prefix()
     {
         try { if (SessionLifecycle.Current?.Kind == SessionKind.Hideout) SessionLifecycle.End("hideout descarregado"); }
-        catch (Exception ex) { ThrottledLog.Error("hideout descarregado", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout descarregado", ex); }
     }
 }

@@ -3,8 +3,15 @@
 Mod do Tarkov Red Line para tudo o que se faz com a arma na mão (posturas, pose, mira, recarga, checagens). Substitui, aos poucos, a metade de arma do TRL-StancesAndMobility.
 
 - **SPT:** 4.0.13 · **EFT:** 0.16.9 · **GUID:** `com.trl.handling`
-- **Estado:** 0.1.0, só a base (item H-001). Nenhuma mecânica de arma ainda.
+- **Estado:** 0.2.0: base (H-001) e parte de servidor (H-034). Nenhuma mecânica de arma ainda.
 - **Onde age:** raid e hideout. Fora deles, nenhum patch de mecânica fica ligado.
+
+## Instalação: duas partes
+
+- **Cliente:** `TRL-Handling.dll` em `BepInEx/plugins/TRL-Handling/` (cada jogador e o headless).
+- **Servidor:** `TRL-Handling.Server.dll` e a pasta `config/` (com `values.json`) em `SPT/user/mods/TRL-Handling/` do servidor SPT. No FIKA, só no servidor do host.
+
+A parte de servidor guarda os valores essenciais das mecânicas (curvas e posições-base) e os envia ao cliente. Sem ela, o cliente carrega, mas as mecânicas ficam desligadas e o jogo segue normal. As escolhas de cada jogador (F12, chaves, ajuste fino) ficam no próprio cliente.
 
 ## Obrigatório na raid FIKA
 
@@ -18,4 +25,4 @@ Guia de quais chaves do F12 do StancesAndMobility desligar: [docs/02-convivencia
 
 ## Chaves do F12
 
-Ver [PROPRIEDADES.md](PROPRIEDADES.md).
+Ver [PROPRIEDADES.md](PROPRIEDADES.md). O log de cada parte do mod começa com `[TRL-Handling][H-NNN]`; como filtrar está em [docs/03-testes-em-jogo.md](docs/03-testes-em-jogo.md).

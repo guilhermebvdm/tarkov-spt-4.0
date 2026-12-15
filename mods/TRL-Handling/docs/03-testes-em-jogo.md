@@ -46,12 +46,12 @@ A partir do H-034, o recurso de teste é de mecânica e só liga com a parte de 
 
 ## H-034 — Parte de servidor (0.2.0)
 
-Instalação: o cliente em `BepInEx/plugins/TRL-Handling/`; a parte de servidor (`TRL-Handling-Server.dll` e a pasta `config/`) em `SPT/user/mods/TRL-Handling/` do servidor SPT (no FIKA, o do host). Critérios na [spec funcional](../backlog/034-parte-servidor/034-parte-servidor-01-spec.md).
+Instalação: o cliente em `BepInEx/plugins/TRL-Handling/`; a parte de servidor (`TRL-Handling.Server.dll` e a pasta `config/`) em `SPT/user/mods/TRL-Handling/` do servidor SPT (no FIKA, o do host). Critérios na [spec funcional](../backlog/034-parte-servidor/034-parte-servidor-01-spec.md).
 
 | Código | Build | O que fazer | O que confere | Resultado |
 |---|---|---|---|---|
 | T-034-01 | Release + servidor | Subir o servidor SPT e entrar na raid | Log do servidor: documento carregado (formato 1); log do cliente: valores recebidos, com o tempo em ms | [ ] |
-| T-034-02 | Debug, sem servidor | Servidor SPT sem a parte de servidor; entrar na raid | Jogo normal; aviso único de valores indisponíveis; `Dev Test Resource` não liga; `Cost Overlay` liga | [ ] |
+| T-034-02 | Debug, sem servidor | Servidor SPT sem a parte de servidor; entrar na raid | Jogo normal; aviso único `[H-034]` de valores indisponíveis (as 4 linhas ERROR da fonte "Client" antes dele são as tentativas do próprio SPT); `Dev Test Resource` não liga; `Cost Overlay` liga | [ ] |
 | T-034-03 | Release + servidor | Trocar `formatVersion` para 2 no `values.json` do servidor e reiniciar o servidor | Log do servidor: erro de formato; cliente: valores indisponíveis com as duas versões | [ ] |
 | T-034-04 | Release + servidor | Deixar o `values.json` ilegível (apagar uma chave `}`) | Servidor sobe com erro no log; cliente sem valores; ninguém cai | [ ] |
 | T-034-05 | Debug + servidor | `Dev Probe Offset` em 0, 0,3 e 2; religar `Dev Test Resource` a cada valor | Resultado 1,0 / 1,3 / 1,5 (deslocamento limitado ao máximo 0,5) | [ ] |

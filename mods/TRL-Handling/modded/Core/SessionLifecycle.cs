@@ -17,7 +17,8 @@ internal static class SessionLifecycle
         }
         Current = new HandlingSession(kind, world, ++_serial);
         bool hasPlayer = Current.TryResolvePlayer();
-        Plugin.Log.LogInfo($"[TRL-Handling] Sessão {Current.Serial} ({kind}) começou; jogador local: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "nenhum (headless)")}.");
+        ItemLog.Base.Info($"Sessão {Current.Serial} ({kind}) começou; jogador local: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "nenhum (headless)")}.");
+        ValuesClient.RequestIfNeeded();   // H-034: pede os valores ao servidor (uma vez por execução; de novo se falhou)
         Sync();
     }
 
@@ -30,7 +31,7 @@ internal static class SessionLifecycle
         List<Feature> features = Plugin.Features;
         for (int i = 0; i < features.Count; i++) features[i].ClearSessionFailure(); // PA-01-10
         CostMeter.Reset();
-        Plugin.Log.LogInfo($"[TRL-Handling] Sessão {serial} terminou ({reason}); 0 recursos ligados.");
+        ItemLog.Base.Info($"Sessão {serial} terminou ({reason}); 0 recursos ligados.");
     }
 
     /// <summary>Liga ou desliga só a diferença. Chamado no início, no fim e em toda mudança do F12.</summary>
@@ -46,10 +47,11 @@ internal static class SessionLifecycle
                         && f.AllowedIn(s.Kind)
                         && f.ToggleOn
                         && (!f.IsMechanic || Plugin.Cfg.MasterEnabled.Value)
+                        && (!f.NeedsServerValues || HandlingValues.IsLoaded)
                         && (!f.NeedsLocalPlayer || s.TryResolvePlayer());
             f.SetActive(want, s);
             if (f.IsActive) on++;
         }
-        if (s != null) Plugin.Log.LogInfo($"[TRL-Handling] Recursos ligados: {on}.");
+        if (s != null && ItemLog.Base.On) ItemLog.Base.Debug($"Recursos ligados: {on}.");
     }
 }

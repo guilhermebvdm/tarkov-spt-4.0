@@ -11,13 +11,13 @@ internal static class ThrottledLog
     private static int _lastTick;
     private static int _suppressed;
 
-    internal static void Error(string context, Exception ex)
+    internal static void Error(ItemLog log, string context, Exception ex)
     {
-        if (_traced.Add(ex.GetType())) { Plugin.Log.LogError($"[TRL-Handling] {context}: {ex}"); return; }
+        if (_traced.Add(ex.GetType())) { log.Error($"{context}: {ex}"); return; }
         int now = Environment.TickCount;
         if (unchecked(now - _lastTick) < IntervalMs) { _suppressed++; return; }
         _lastTick = now;
-        Plugin.Log.LogError($"[TRL-Handling] {context}: {ex.GetType().Name}: {ex.Message} (+{_suppressed} suprimidos)");
+        log.Error($"{context}: {ex.GetType().Name}: {ex.Message} (+{_suppressed} suprimidos)");
         _suppressed = 0;
     }
 }

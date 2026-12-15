@@ -14,8 +14,9 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.handling";
     public const string Name = "TRL-Handling";
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
+    internal static Plugin Instance = null!;   // dono das corrotinas do mod (pedido de valores, H-034)
     internal static ManualLogSource Log = null!;
     internal static HandlingConfig Cfg = null!;
     internal static readonly List<Feature> Features = new List<Feature>();
@@ -23,6 +24,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
+        Instance = this;
         Log = Logger;
         IsHeadless = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.headless"); // PA-01-06
         try
@@ -34,10 +36,11 @@ public sealed class Plugin : BaseUnityPlugin
             const bool forceFail = false;
 #endif
             Cfg = new HandlingConfig(Config, forceFail);   // primeiro: se falhar, nada liga (PL-01)
+            ItemLog.Init(Config);                          // chaves de log por item (H-001, H-034; cada item novo acrescenta a sua)
         }
         catch (Exception ex)
         {
-            Log.LogError("[TRL-Handling] Configuração falhou ao registrar; o mod está DESLIGADO neste boot. " + ex);
+            Log.LogError("[TRL-Handling][H-001] Configuração falhou ao registrar; o mod está DESLIGADO neste boot. " + ex);
             enabled = false;
             return;
         }
@@ -49,6 +52,6 @@ public sealed class Plugin : BaseUnityPlugin
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;   // F12 no meio da sessão liga ou desliga na hora
 
         SessionPatches.EnableAll();   // só os patches de ciclo; cada um falha sozinho
-        Log.LogInfo($"[TRL-Handling] {Version} carregado; 0 recursos ligados (fora da sessão).");
+        ItemLog.Base.Info($"{Version} carregado; 0 recursos ligados (fora da sessão).");
     }
 }

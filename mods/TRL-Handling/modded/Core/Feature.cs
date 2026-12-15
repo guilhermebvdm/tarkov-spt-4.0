@@ -12,6 +12,8 @@ internal abstract class Feature
     internal virtual bool NeedsLocalPlayer => true;
     internal virtual bool AllowedIn(SessionKind kind) => true;   // PA-01-15: recurso que não roda no hideout sobrescreve
     internal virtual bool Measured => true;                       // PA-01-16: o cronômetro não se mede
+    internal virtual bool NeedsServerValues => IsMechanic;        // H-034 (D-17): mecânica só liga com os valores do servidor
+    internal virtual ItemLog Log => ItemLog.Base;                 // item do backlog que escreve as linhas deste recurso
     internal bool IsActive { get; private set; }
     internal readonly int CostSlot;                  // índice no CostMeter; -1 se não é medido
     private bool _brokenForGame;                     // alvo de patch inexistente nesta build: não tenta de novo
@@ -22,6 +24,10 @@ internal abstract class Feature
 
     internal void ClearSessionFailure() => _brokenForSession = false;
 
+    /// <summary>
+    /// Ponto ÚNICO onde um recurso liga ou desliga (TurnOn/TurnOff). Requisito futuro H-035 (reanálise §5.1 item 10):
+    /// o aviso ao servidor de cada liga/desliga de mecânica, com horário, entra aqui. Nada liga patch por fora disto.
+    /// </summary>
     internal void SetActive(bool want, HandlingSession? session)
     {
         if (_brokenForGame || _brokenForSession || want == IsActive) return;
@@ -35,7 +41,7 @@ internal abstract class Feature
             OnEnable(session);
             for (int i = 0; i < Patches.Count; i++) if (!Patches[i].IsActive) Patches[i].Enable();
             IsActive = true;
-            Plugin.Log.LogInfo($"[TRL-Handling] Ligou: {Id}.");
+            Log.Info($"Ligou: {Id}.");
         }
         catch (Exception ex)
         {
@@ -46,7 +52,7 @@ internal abstract class Feature
             IsActive = false;
             bool missingTarget = ex is HarmonyException || ex is MissingMemberException;
             if (missingTarget) _brokenForGame = true; else _brokenForSession = true;
-            Plugin.Log.LogWarning($"[TRL-Handling] Recurso {Id} falhou ao ligar ({(missingTarget ? "até reiniciar o jogo" : "nesta sessão")}): {ex.GetType().Name}: {ex.Message}");
+            Log.Warn($"Recurso {Id} falhou ao ligar ({(missingTarget ? "até reiniciar o jogo" : "nesta sessão")}): {ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -56,11 +62,11 @@ internal abstract class Feature
         {
             for (int i = 0; i < Patches.Count; i++) if (Patches[i].IsActive) Patches[i].Disable();
             OnDisable();
-            Plugin.Log.LogInfo($"[TRL-Handling] Desligou: {Id}.");
+            Log.Info($"Desligou: {Id}.");
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[TRL-Handling] Recurso {Id} falhou ao desligar: {ex.GetType().Name}: {ex.Message}");
+            Log.Warn($"Recurso {Id} falhou ao desligar: {ex.GetType().Name}: {ex.Message}");
         }
         IsActive = false;   // desligado de qualquer jeito: nunca fica marcado como ligado sem sessão
     }

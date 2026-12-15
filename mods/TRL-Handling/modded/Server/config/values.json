@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "scalars": {
+    "debug.probe": { "base": 1.0, "min": -0.5, "max": 0.5 }
+  },
+  "curves": {
+    "debug.probe": [0.0, 0.0, 1.0, 1.0]
+  }
+}

@@ -32,7 +32,7 @@ Documento com defeito: a resposta passa a ser `{"formatVersion":0,"error":"<moti
 
 **Ajuste fino.** `HandlingValues.TryResolve(nome, deslocamento, out valor)` retorna `base + deslocamento` com o deslocamento limitado ao `[min, max]` do servidor; sem a base, retorna false e o chamador não aplica nada. Neste item só a build Debug usa (`Dev Probe Offset`).
 
-**Projeto do cliente.** O `.csproj` do cliente está em `modded/`, e o SDK compila todo `.cs` abaixo dele. Por isso ganha `<Compile Remove="Server/**" />` (e o mesmo para `None`/`Content`), além das referências `SPT.Common` e `Newtonsoft.Json`. O `/compile-mod` acha os dois `.csproj` (`find -maxdepth 3`, `compile-mod.sh:212`) e classifica o de servidor pela referência `SPTarkov.` (`:77-79`). Com `--install`, ele copia a pasta `config/` para `SPT/user/mods/TRL-Handling/` (`:557-565`), sem sobrescrever edição feita na instalação. Neste item ninguém instala.
+**Projeto do cliente.** O `.csproj` do cliente está em `modded/`, e o SDK compila todo `.cs` abaixo dele. Por isso ganha `<Compile Remove="Server/**" />` (e o mesmo para `None`/`Content`), além das referências `SPT.Common` e `Newtonsoft.Json`. O `/compile-mod` acha os dois `.csproj` (`find -maxdepth 3`, `compile-mod.sh:212`) e classifica o de servidor pela referência `SPTarkov.` (`:77-79`). Com `--install`, ele copia a pasta `config/` para `SPT/user/mods/TRL-Handling/` (`:557-565`) **por cima** da instalada: a proteção do script só vale com `config/classes/` (`:389-392`, PA-01-02). Antes do H-005 (editor que grava no servidor), separar o arquivo gravado pelo editor ou generalizar o script. Neste item ninguém instala.
 
 **Alternativas descartadas:**
 - Pedido síncrono (`GetJson`) no início da raid: trava a tela pelo tempo da rede, e com host FIKA remoto isso pode passar de 1 s.
@@ -472,11 +472,11 @@ ajuste fino (H-003 em diante) → HandlingValues.TryResolve(nome, deslocamento d
 
 ## 8. Checklist de implementação
 
-- [ ] Cliente: `HandlingValues`, `ValuesClient`; mudanças em `Plugin`, `Feature`, `SessionLifecycle`, `HandlingConfig`, `DevTestFeature`; `.csproj` com `Compile Remove` e referências; versão 0.2.0.
-- [ ] Servidor: `.csproj`, metadados, `HandlingValuesStore`, `HandlingValuesRouter`, `config/values.json`; versão 0.2.0.
-- [ ] Compilar Release pelo `/compile-mod TRL-Handling` (sem instalar) e Debug do cliente por `dotnet build -c Debug`.
-- [ ] README (instalação das duas partes), CHANGELOG 0.2.0, PROPRIEDADES (`Dev Probe Offset`).
-- [ ] Testes T-034 na lista única `docs/03-testes-em-jogo.md`; ajustar T-001-04 e T-001-05.
+- [x] Cliente: `HandlingValues`, `ValuesClient`; mudanças em `Plugin`, `Feature`, `SessionLifecycle`, `HandlingConfig`, `DevTestFeature`; `.csproj` com `Compile Remove` e referências; versão 0.2.0.
+- [x] Servidor: `.csproj`, metadados, `HandlingValuesStore`, `HandlingValuesRouter`, `config/values.json`; versão 0.2.0.
+- [x] Compilar Release pelo `/compile-mod TRL-Handling` (sem instalar) e Debug do cliente por `dotnet build -c Debug`.
+- [x] README (instalação das duas partes), CHANGELOG 0.2.0, PROPRIEDADES (`Dev Probe Offset`).
+- [x] Testes T-034 na lista única `docs/03-testes-em-jogo.md`; ajustar T-001-04 e T-001-05.
 
 ## 9. Conformidade com skills (auto-checklist)
 
@@ -494,8 +494,27 @@ ajuste fino (H-003 em diante) → HandlingValues.TryResolve(nome, deslocamento d
 | 10 | Skill EFT como lever — AP-10 | N/A | Nenhuma |
 | 11 | Pacote FIKA próprio — AP-11 | N/A | Nenhum pacote |
 
+## Revisão 01 aplicada (2026-12-14)
+
+O código entregue difere dos stubs da §5 nestes pontos (o asbuild e o código em `modded/` valem sobre os stubs):
+
+- **PA-01-01:** `HandlingValuesStore` com `[Injectable(InjectionType.Singleton, TypePriority = …)]`.
+- **PA-01-03:** o pedido corre em `Task.Run(() => RequestHandler.GetJsonAsync(Route))`.
+- **PA-01-04:** aviso de falha uma vez por execução (`_warnedFailure`); as tentativas seguintes só na depuração.
+- **PA-01-05:** `error` testado antes do formato; a divergência loga a versão do mod no servidor e no cliente. O documento de erro substitui o "não envia documento" da spec funcional.
+- **PA-01-06:** o cliente recebe motivo genérico; o caminho do arquivo fica só no log do servidor.
+- **PA-01-07:** `Apply` dentro de try/catch na corrotina.
+- **PA-01-08:** a versão no servidor vem do assembly (`<Version>` do `.csproj`).
+- **PA-01-09:** `.csproj` do servidor como o do TRL-Mobility; GUID `com.trl.handling.server`, assembly `TRL-Handling.Server`.
+- **PA-01-11:** `[JsonRequired]` em `base`, `min` e `max`.
+- **PA-01-13:** `TryGetCurve` atribui só no sucesso.
+- **PA-01-14:** `Core/ItemLog.cs` novo (H-001 e H-034); todo log do cliente passa por ele, e o servidor usa o prefixo `[TRL-Handling][H-034]`. `ThrottledLog.Error` recebe o log do item.
+- **PA-01-15:** comentário em `Feature.SetActive` marca o ponto único do aviso futuro (H-035).
+- `#pragma warning disable CS0649` nos campos de JSON preenchidos pelo Newtonsoft.
+
 ## Histórico
 
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec` |
+| 2026-12-14 | Review 01 aplicada (PA-01-01 a PA-01-15); código entregue via `/code-mod` |

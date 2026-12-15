@@ -7,9 +7,9 @@
     <AssemblyName>TRL-Handling</AssemblyName>
     <RootNamespace>TarkovRedLine.Handling</RootNamespace>
     <!-- Manter em sincronia com Plugin.Version ([BepInPlugin]) e com o CHANGELOG.md. -->
-    <Version>0.1.0</Version>
-    <AssemblyVersion>0.1.0.0</AssemblyVersion>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.2.0</Version>
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <FileVersion>0.2.0.0</FileVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
@@ -23,5 +23,15 @@
     <Reference Include="Comfort"><HintPath>References\Comfort.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="SPT.Reflection"><HintPath>References\SPT.Reflection.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="0Harmony"><HintPath>References\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="SPT.Common"><HintPath>References\SPT.Common.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>References\Newtonsoft.Json.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+
+  <!-- H-034: a parte de servidor (net9.0) mora em Server/, dentro desta pasta; o SDK compilaria os .cs dela e os
+       arquivos gerados em Server/obj (atributos duplicados). -->
+  <ItemGroup>
+    <Compile Remove="Server/**" />
+    <None Remove="Server/**" />
+    <Content Remove="Server/**" />
   </ItemGroup>
 </Project>
