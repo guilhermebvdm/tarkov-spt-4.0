@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.12.0",
+        Version = "0.12.1",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -25,10 +25,10 @@ public static class EssentialsCatalog
             // Q/E lean: base x1.0, because the old mod's lean multiplier never had effect (reanalysis D11 / §5.5),
             // so x1.0 is what players have today; the player can raise it up to x5.
             ["lean.speed"] = new() { Base = 1.0, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 1.0, AdjustMax = 5.0 },
-            // Item 003 (2026-12-14 23:39: light, no stacking). Walk x0.9 as one more entry in the game's speed-limit
-            // list (lowest wins), so it can only slow down: final x0.1..x1.0. Sprint x0.9, final x0.1..x2.0.
-            ["walk.speed"] = new() { Base = 0.9, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.1112, AdjustMax = 1.1112 },
-            ["sprint.speed"] = new() { Base = 0.9, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.1112, AdjustMax = 2.2222 },
+            // Item 003 (user, 2026-12-14 23:42): general speed x0.8, walk and sprint; the game's weight influence stays
+            // native on top. Final x0.1..x2.0 (the old F12 range).
+            ["walk.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
+            ["sprint.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
             // Item 004 (old mod defaults). Speed x1.25 (final x1..x2, the old range); pose threshold 0.5 (final 0.1..1);
             // stamina surcharge 0/s (final 0..30/s).
             ["crouchrun.speed"] = new() { Base = 1.25, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.8, AdjustMax = 1.6 },

@@ -9,9 +9,8 @@ using TarkovRedLine.Mobility.Features;
 namespace TarkovRedLine.Mobility.Patches;
 
 /// <summary>
-/// The postfix on MovementContext.MaxSpeed (item 004, crouch run) and the speed-limits postfix (item 003, sprint).
-/// Walking (item 003) has no patch: it is an entry in the game's speed-limit list (WalkSprint.ApplyWalkLimit).
-/// Each is on while any feature holds it.
+/// The single postfix on MovementContext.MaxSpeed (C3 verdict in the reanalysis) and the speed-limits postfix,
+/// shared by items 003 (walk/sprint), 004 (crouch run) and later 005. Each is on while any feature holds it.
 /// </summary>
 internal static class SpeedPatches
 {
@@ -19,7 +18,7 @@ internal static class SpeedPatches
     internal static readonly SharedPatchSet SpeedLimits = new SharedPatchSet(new SpeedLimitsPatch());
 }
 
-/// <summary>Walk cap: MovementContext.MaxSpeed, raised for the own character during a crouch run (ref: Assembly-CSharp/EFT/MovementContext.cs:910).</summary>
+/// <summary>Walk cap of every character: MovementContext.MaxSpeed (ref: Assembly-CSharp/EFT/MovementContext.cs:910).</summary>
 internal sealed class MaxSpeedPatch : MobilityPatch
 {
     public MaxSpeedPatch() : base(nameof(MaxSpeedPatch)) { }
@@ -29,7 +28,9 @@ internal sealed class MaxSpeedPatch : MobilityPatch
     [PatchPostfix]
     private static void Postfix(MovementContext __instance, ref float __result)
     {
+        // Every other character: one or two reference compares (+ one set lookup with Bots Too of item 003).
         if (ReferenceEquals(__instance, CrouchRun.Own)) __result *= CrouchRun.OnMaxSpeed(__instance);   // item 004
+        if (WalkSprint.Applies(__instance)) __result *= WalkSprint.WalkMult;                              // item 003
     }
 }
 

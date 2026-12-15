@@ -11,7 +11,8 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 ## Decisões do Guilherme
 
 - **Construir já, sem a medição do 002** (2026-12-14 22:41, por chamada de voz na sessão BodyCamera: "Construir já"). Construído pela leitura do código do jogo; a medição do 002 entra no teste final e, se contrariar a leitura, o 003 é ajustado depois. Ao decidir, ele sabia que a corrida passa a ficar de fato 20% mais lenta que hoje (o ×0,8 do mod antigo não agia).
-- **Reduzir pouco e sem empilhar** (2026-12-14 23:39, por chamada de voz na sessão BodyCamera): "Tem muito lugar que tá alterando a velocidade e tem lugar que vai afetar também com relação a peso. Faz um recomendado aí, só para a gente reduzir a velocidade, que não afete tanto, ainda mais quando tiver com peso. Tem que ser algo meio que padrão, para a gente não ficar gerando cálculo extremamente pesado." Os números abaixo são recomendação da sessão BodyCamera; ele não os escolheu.
+- **Velocidade geral em 80%, peso nativo** (2026-12-14 23:42, por chamada de voz na sessão BodyCamera): "O jogo original já reduz a velocidade com base no peso. A gente só tem que reduzir a velocidade geral. Deixa o peso influenciar nativamente pelo jogo. E eu acho que 90 é muito, pode botar 80. E o mesmo se aplica ao bot." Substitui o 90% e a regra "vale a menor redução" das 23:39, que existiram só na versão 0.12.0.
+- **Ligada por padrão**, para o jogador e para os bots (2026-12-14 23:42): "por padrão já vem ativado. Depois, quem quiser, desliga."
 - **Chave desligada = velocidade normal do jogo** (2026-12-14 23:34).
 - **Bots:** pela D5 da reanálise ("para todos, como hoje"), `Bots Too` fica ligada por padrão. Seguido o desenho do 009 (regra 8): próprio personagem pela chave dele; bots só pela chave `Bots Too` da máquina que os simula; personagem de outro jogador nunca. O jogo permite separar (ver spec técnica).
 
@@ -29,9 +30,17 @@ Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 - Seção `4. Walk & Sprint` no F12: `Walk & Sprint Speed` (ligada), `Walk Speed Adjust` e `Sprint Speed Adjust` (1 = a base do servidor), `Bots Too (Host/Headless)` (ligada).
 - Bases no servidor (regra 10): andar ×0,9 e correr ×0,9. O andar final vai de ×0,1 a ×1,0 (o mod só reduz); o correr, de ×0,1 a ×2,0.
-- **O andar não soma com as outras reduções:** vale a menor entre o andar do Mobility, o peso, a armadura, a mira e a postura. Exemplo com força no nível 0: com 28 kg, o andar fica em 90%; com 40 kg, o peso já limita a 89% e o Mobility não tira mais nada (no desenho anterior ficaria em 80%).
-- **O correr multiplica com o peso:** a corrida do jogo já cai com a carga, e os 90% se aplicam sobre ela. O jogo não tem uma lista de limites para a corrida como tem para o andar.
-- **O medidor de velocidade do HUD** mostra o limite: as marcas acima de 90% somem, como já acontece no jogo com excesso de peso.
+- **O peso influencia como no jogo, por cima dos 80%.** Os limites de peso e de colete são frações da velocidade máxima, e a corrida já conta o peso antes do multiplicador. A razão entre o personagem pesado e o leve é a mesma com o Mobility ligado e desligado (leitura do código; a linha 003-6 da lista de testes confere). Com força no nível 0:
+
+| Peso | Andar no jogo | Andar com o Mobility | Correr no jogo | Correr com o Mobility |
+|---|---|---|---|---|
+| 20 kg | 100% | 80% | 100% | 80% |
+| 28 kg | 100% | 80% | 99% | 79% |
+| 40 kg | 89% | 71% | 91% | 73% |
+| 50 kg | 67% | 53% | 84% | 67% |
+
+- **Há um segundo caminho do peso no andar, fora da lista de limites:** um teto em metros por segundo que o jogo aplica ao corpo (`GClass2175`, ligado na raid e no hideout). Ele só corta o que passar dele; não multiplica com os 80%.
+- **Postura do TRL-Handling (H-026):** soma por cima, porque é calculada sobre a velocidade máxima já reduzida: 72% na Stance 0, 76% na Stance 1 e 80% nas Stances 2 e 3 (Guilherme, 2026-12-14 23:44).
 - Ajustes valem na hora, também no meio da raid.
 
 ## Critérios de aceite

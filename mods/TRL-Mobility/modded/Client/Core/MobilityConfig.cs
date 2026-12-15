@@ -85,15 +85,15 @@ internal sealed class MobilityConfig
 
         WalkSprint = cfg.Bind(WalkSection, "Walk & Sprint Speed", true,
             new ConfigDescription(
-                "Reduz a velocidade de andar e de correr do seu personagem para 90% da do jogo (valores da parte de servidor; os ajustes abaixo multiplicam a base). O andar não soma com as reduções de peso, armadura e postura: vale a menor delas. Desligada, velocidade normal do jogo. Vale só para o seu personagem.",
+                "Reduz a velocidade geral de andar e de correr do seu personagem para 80% da do jogo (valores da parte de servidor; os ajustes abaixo multiplicam a base). O peso e o colete continuam reduzindo como no jogo, por cima disso. Desligada, velocidade normal do jogo. Vale só para o seu personagem.",
                 null, new ConfigurationManagerAttributes { Order = 50 }));
         WalkSpeedAdjust = cfg.Bind(WalkSection, "Walk Speed Adjust", 1f,
             new ConfigDescription(
-                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (90% do jogo); 1,11 = a do jogo, que é o máximo.",
-                new AcceptableValueRange<float>(0.1f, 1.12f), new ConfigurationManagerAttributes { Order = 49 }));
+                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 49 }));
         SprintSpeedAdjust = cfg.Bind(WalkSection, "Sprint Speed Adjust", 1f,
             new ConfigDescription(
-                "Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
+                "Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base (80% do jogo); 1,25 = a do jogo. O servidor limita o resultado.",
                 new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 48 }));
         WalkSprintBotsToo = cfg.Bind(WalkSection, "Bots Too (Host/Headless)", true,
             new ConfigDescription(

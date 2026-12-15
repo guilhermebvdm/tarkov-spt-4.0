@@ -73,9 +73,7 @@ internal static class CrouchRun
             // Going prone: item 005 owns the same Animator flag from here, so it is not switched off (review R-04).
             if (want || !mc.IsInPronePose) mc.PlayerAnimatorEnableSprint(want);   // arms lowered / sprint swing (:3832)
             // Limits computed during the boost (weight, armor) stored the boosted MaxSpeed: compute them again (R-01).
-            // At the start, the walk limit of item 003 goes up with MaxSpeed, or it would cancel the boost.
-            if (want) WalkSprint.ApplyWalkLimit(mc);
-            else WalkSprint.Recompute(mc, OwnPlayer);
+            if (!want) WalkSprint.Recompute(mc, OwnPlayer);
             if (Log.On) Log.Debug(want ? "Crouch run started." : "Crouch run stopped.");
         }
         // Optional surcharge on top of the native sprint drain, through the game's own consumption channel

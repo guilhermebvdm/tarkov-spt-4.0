@@ -15,7 +15,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.12.0";
+    public const string Version = "0.12.1";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -87,7 +87,7 @@ public sealed class Plugin : BaseUnityPlugin
         SessionLifecycle.Sync();
     }
 
-    // Item 003: new multipliers; the walk limit is written again and the sprint limit recomputed.
+    // Item 003: new multipliers; the walk, weight and armor limits are stored values, so they are computed again.
     private static void OnWalkAdjustChanged()
     {
         if (WalkSprintFeature.Instance?.IsActive != true && BotWalkSprintFeature.Instance?.IsActive != true) return;
