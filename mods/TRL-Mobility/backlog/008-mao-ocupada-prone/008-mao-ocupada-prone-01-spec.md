@@ -41,8 +41,9 @@ Porta o C8 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
 
-- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:33; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: deixa o jogo mais difícil (não dá para rastejar checando o carregador), então é candidata.
-- **`mechanics[].id` proposto, se entrar:** `prone-hands-busy-block` (chave `Block Movement While Hands Busy`).
+- **Entra no bônus? Não.** Guilherme, 2026-12-14 22:36, por chamada de voz na sessão BodyCamera: "Não, não entra no bônus. Ele vai ser padrão para os jogadores. Pode deixar a chave de Enable/Disable, se você for colocar. Mas ele não entra como dificuldade."
+- Sem `mechanics[].id`; não avisa o servidor.
+- Ligado por padrão; a chave `Block Movement While Hands Busy` continua.
 
 ## Fora de escopo
 
@@ -60,3 +61,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | 2026-12-14 | Seção Bônus (padrão `trl-mechanic-usage-registry.md`); pergunta ao Guilherme pendente |
 | 2026-12-14 | Chave do C8 no StancesAndMobility 2.30.0 |
 | 2026-12-14 | Chave do C8 no StancesAndMobility cancelada (22:34) |
+| 2026-12-14 | Bônus: não entra (Guilherme, 22:36) |
