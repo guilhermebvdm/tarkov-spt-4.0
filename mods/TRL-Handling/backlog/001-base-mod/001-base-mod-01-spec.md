@@ -38,7 +38,7 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso no log e não impede os demais. Erros repetidos são registrados com limite de repetição, para não inundar o log.
 - **Cronômetro de custo**, desligado por padrão. Ligado, mostra numa tela, para cada recurso, o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligado, a tela não existe na cena e não desenha nada.
 - **Convivência com o TRL-StancesAndMobility** (D-3, decidida): o item entrega um guia com a lista exata de ajustes no F12 do StancesAndMobility que desligam a parte de arma dele, sem mexer no código dele. A lista é separada pela parte que o Handling vai assumir (postura, movimento, mira), porque a troca é gradual. A stamina de braço fica fora: não tem chave no F12 dele e vai precisar de uma chave nova no código, com autorização, no H-025.
-- **Interruptor geral:** <!-- review: decisão do Guilherme — ter no F12 uma chave "TRL-Handling ligado" que desliga todas as mecânicas do próprio personagem de uma vez (além da chave de cada mecânica)? Se sim, entra nesta base; se não, cada mecânica só tem a própria chave. --> a definir.
+- **Interruptor geral** (decidido pelo Guilherme em 14/12/2026, 21:35: "O geral também"): o F12 tem a chave "TRL-Handling ligado", além da chave de cada mecânica. Desligada, nenhuma mecânica age no próprio personagem; o jogador continua vendo os outros usarem as mecânicas (a parte de "ver os outros" não depende dela). Ligada, vale a chave de cada mecânica. Mudar a chave no meio da raid liga ou desliga na hora, como qualquer recurso.
 - **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-Mobility, CustomClasses e BodyCamera, e no solo sem FIKA. No FIKA o mod é obrigatório para todos na raid (reanálise §5.1 item 7). Cada mecânica é opcional por jogador; esta base ainda não tem mecânica.
 
 ## Critérios de aceite
@@ -48,6 +48,7 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 - [ ] Com o cronômetro ligado em raid e no hideout, a tela mostra o custo médio e o pico por recurso e o total em ms por quadro. Com ele desligado, nada aparece e a tela não consta como objeto ativo da cena.
 - [ ] Desligar um recurso no F12 no meio da raid faz o log informar o desligamento no mesmo instante; religar informa o religamento.
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um aviso no log, e os outros recursos ligam normalmente.
+- [ ] Com a chave geral desligada no meio da raid, o log informa que todos os recursos de mecânica do próprio personagem desligaram; religada, voltam os que estão ligados na chave própria. Nesta base, o recurso de teste da build de desenvolvimento serve para conferir.
 - [ ] Uma configuração que falha ao registrar (teste de desenvolvimento, por exemplo uma chave com `=` no nome) deixa o mod inerte: o jogo inicia, o log mostra um aviso claro de que o TRL-Handling não ligou, e nenhum recurso liga na raid.
 - [ ] O guia de convivência fica em `mods/TRL-Handling/docs/02-convivencia-stancesandmobility.md` e lista as chaves do F12 do StancesAndMobility e os valores de cada uma. Com os ajustes de uma parte aplicados (por exemplo, postura), o comportamento dessa parte com o StancesAndMobility instalado fica igual ao do jogo sem ele. Conferido em raid pelo Guilherme.
 - [ ] **Fika/multiplayer:** o TRL-Handling consta na lista de mods obrigatórios do FIKA (reanálise §5.1 item 7). Um jogador sem o TRL-Handling é recusado ao entrar na raid, com a mensagem do FIKA de mod faltando. Uma raid FIKA com host ou headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador que desligou no F12 tudo o que for desligável. Esta base ainda não registra nem envia pacote de rede; o primeiro pacote vem no H-007.
@@ -89,3 +90,4 @@ Todos os itens seguintes (H-002 em diante) se apoiam nesta base para cumprir as 
 | 2026-12-14 | Item criado via `/add-backlog-item` |
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
 | 2026-12-14 | Revisão `/review-spec` — 4 gaps + 3 corner cases corrigidos; 1 decisão marcada (interruptor geral) |
+| 2026-12-14 | Interruptor geral decidido: chave geral + chave por mecânica |
