@@ -58,7 +58,7 @@ Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`
 
 ## 002 — Medir velocidade ([as-built](../backlog/002-medir-velocidade-bots-jogador/002-medir-velocidade-bots-jogador-05-asbuild.md))
 
-Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e `Speed Readout` em todas as linhas.
+Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e `Speed Readout` em todas as linhas. **Desligar `Enable Mod (Global)` do Mobility em 002-1, 002-2, 002-3 e 002-6 a 002-10**: as mecânicas do Mobility (o andar ×0,9 do item 003, por exemplo) misturariam os números. A leitura continua funcionando com a chave geral desligada.
 
 | # | O que fazer | O que conferir / anotar |
 |---|---|---|
@@ -67,6 +67,26 @@ Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e 
 | 002-3 | FIKA com headless, perto de um bot correndo (com e sem o StancesAndMobility no headless) | Anotar o pico do bot; mandar o `LogOutput.log` (linhas `[TRL-Mobility] speed`) |
 | 002-4 | Desligar `Speed Readout` | Linhas somem do overlay e do log |
 | 002-5 | Sair da raid e entrar em outra | Picos começam do zero |
+
+### De onde vem a lentidão do mod antigo
+
+Origem: o Guilherme disse em 2026-12-14 23:26 que sentia o próprio personagem mais lento e os bots normais, jogando com o StancesAndMobility e a inércia em 3,0. Este bloco separa três coisas: velocidade máxima, arrancada (inércia) e velocidade do bot.
+
+Em todas as linhas: raid solo, mesmo mapa, mesmo trecho plano e reto, mesmo equipamento (mesmo peso), mesma postura da arma (a de número 0, salvo quando a linha disser outra), velocidade de andar no máximo pela rodinha. Anotar:
+
+- **Velocidade máxima:** velocidade do Me andando, e depois correndo, com o número já estável.
+- **Arrancada:** gravar a tela. Contar no vídeo o tempo entre o personagem começar a andar e chegar à velocidade estável, e o tempo para parar ao soltar a tecla. Três tentativas cada. A leitura do overlay muda só a cada 0,25 s, então ela sozinha não mostra diferença pequena.
+- **Bot mais próximo:** nas linhas `speed` do log, a velocidade dele com `sprint off` (andando) e com `sprint on` (correndo), em separado. O pico do overlay mistura as duas.
+
+| # | StancesAndMobility | O que a linha isola |
+|---|---|---|
+| 002-6 | Fora (DLL removida) | Referência: o jogo normal |
+| 002-7 | Como ele joga: `Walk Speed Multiplier` 0,9, `Sprint Speed Multiplier` 0,8, `Inertia Multiplier` 3, limite de velocidade por postura ligado | A soma de tudo |
+| 002-8 | Só o limite por postura: os três multiplicadores em 1,0. Medir nas posturas 0, 1 e 2 | Quanto da lentidão vem da postura. Os bots devem ficar iguais à 002-6 |
+| 002-9 | Só o andar: `Walk Speed Multiplier` 0,9, os outros dois em 1,0, `Stance N Modifies Movement Speed` desligada nas quatro posturas | Se o ×0,9 chega ao Me e ao bot |
+| 002-10 | Só a inércia: `Inertia Multiplier` 3, os outros dois em 1,0, limite por postura desligado | Se a arrancada muda. Pela leitura do código, deve ficar igual à 002-6; se mudar, o achado 1 da reanálise está errado |
+
+Como ler: velocidade máxima menor com arrancada igual é limite de velocidade, não inércia. Arrancada mais longa com velocidade máxima igual é inércia.
 
 ## 003 — Andar e correr ([as-built](../backlog/003-multiplicadores-andar-correr/003-multiplicadores-andar-correr-05-asbuild.md))
 
@@ -164,3 +184,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Item 005 |
 | 2026-12-14 | Claude | Linhas 004-6 e 005-7 (review 02) |
 | 2026-12-14 | Claude | Itens 006 e 007 |
+| 2026-12-14 | Claude | 002-6 a 002-10: separar velocidade máxima, arrancada e bot, com e sem o mod antigo; chave geral do Mobility desligada nas medições do 002 |

@@ -43,6 +43,8 @@ Leitura de depuração que mede a velocidade real (m/s) do próprio personagem e
 
 Medir com e sem o StancesAndMobility, solo e FIKA: se a velocidade real de corrida dos bots não muda com o multiplicador de corrida do mod antigo, o achado 5 se confirma e o 003 precisa de outro ponto para a corrida.
 
+**Acréscimo de 2026-12-14 (pedido do Guilherme, 23:26):** as linhas 002-6 a 002-10 da [lista de testes](../../docs/02-teste-em-jogo.md) separam velocidade máxima, arrancada (inércia) e velocidade do bot, com o mod antigo ligado e desligado. A arrancada é medida por vídeo: o `Speed Readout` lê a cada 0,25 s e não foi alterado.
+
 ## Fora de escopo
 
 - [ ] Medição no headless (sem tela; os bots são medidos pelo cliente).
@@ -52,3 +54,4 @@ Medir com e sem o StancesAndMobility, solo e FIKA: se a velocidade real de corri
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): troca do mais próximo, teleporte, hideout, headless |
+| 2026-12-14 | Medição separada de velocidade máxima, arrancada e bot (002-6 a 002-10); sem mudança de código |
