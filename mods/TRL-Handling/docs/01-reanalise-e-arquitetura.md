@@ -374,7 +374,7 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
      - o ajuste fino (por exemplo, a posição da mão) é um **deslocamento** que o cliente soma à base enviada pelo
        servidor; sem a base, o ajuste não tem efeito;
      - o servidor pode mandar também o mínimo e o máximo de cada ajuste, para limitar o quanto o jogador mexe.
-   - **Item:** H-034. A posição no backlog ainda é decisão do Guilherme (D-18).
+   - **Item:** H-034, logo depois da base (D-18 ✅, Guilherme, 22:09 de 14/12/2026).
 
 ### 5.2 Motor de movimento
 
@@ -434,15 +434,16 @@ um interruptor no StancesAndMobility (exige sua autorização, porque a sessão 
 
 ## 6. Itens de backlog propostos
 
-Ordem: base → postura e movimento → resto → Manual Chambering por último (decisão de 14/12/2026). Cada item passa
+Ordem: base → parte de servidor (H-034, D-18) → postura e movimento → resto → Manual Chambering por último (decisão de 14/12/2026). Cada item passa
 pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, review, código, code review).
 
 | Item | Título | Cobre | Depende de |
 |---|---|---|---|
 | H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
+| H-034 | Parte de servidor SPT própria: guarda e envia ao cliente as curvas de postura e os valores finais das posições; sem resposta, o mod fica desligado e o jogo segue normal; o editor do H-005 grava por ela. F12 e interruptores do jogador ficam no cliente; ajuste fino é deslocamento sobre a base, limitado pelo mínimo e máximo do servidor. | §5.1 item 8, D-17, D-18 | H-001 |
 | H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
-| H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002 |
-| H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003 |
+| H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002, H-034 |
+| H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003, H-034 |
 | H-005 | Editor de curvas no jogo, com pré-visualização e gravação em arquivo | §5.2 | H-004 |
 | H-006 | Camada de reação: tranco da coronha pelo peso e kick de troca de postura | MOV-03; ideia 027 (só o cálculo do peso) | H-003 |
 | H-007 | Sincronização FIKA da postura: registro por evento, sequência, estado pendente por jogador, reenvio para quem entra no meio, observado avalia as curvas | NET-01 a 08 | H-004 |
@@ -472,7 +473,6 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-022 | Alimentação adiada, só se o H-012 provar o FIKA | MC-18 | H-012, H-017 |
 | H-023 | Correções de defeitos do jogo, só jogador local e dentro do interruptor | MC-26, 27, 29 | H-001 |
 | H-024 | Pane forçada só em build de desenvolvimento | DB-01, PL-14 | H-001 |
-| H-034 | Parte de servidor SPT própria: guarda e envia ao cliente as curvas de postura e os valores finais das posições; sem resposta, o mod fica desligado e o jogo segue normal; o editor do H-005 grava por ela. F12 e interruptores do jogador ficam no cliente; ajuste fino é deslocamento sobre a base, limitado pelo mínimo e máximo do servidor. Posição no backlog a decidir (D-18) | §5.1 item 8, D-17 | H-001 |
 
 Descartados sem item: MOV-11, NET-05, PL-10, MC-09, MC-10, MC-13.
 
@@ -497,7 +497,7 @@ decisões que esperam o item em que aparecem.
 | D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7); o CustomClasses liga ao Handling por referência direta à DLL, com guarda, sem reflexão. Nome curto TRL-Handling confirmado |
 | D-16 ✅ | Rede da interrupção da checagem (reavaliada às 21:05 com o mod obrigatório) | (A) checagem silenciosa: os outros não veem a checagem; (B) correção no receptor, sem pacote: os outros veem a checagem e depois a recarga **inteira**, mais longa do que a real; (B+) B mais um sinal "recarga interrompida" no canal do Handling: os outros veem a mesma recarga encurtada | **(B+)**. A correção no receptor fica sempre ligada e sem config, para a recarga nunca se perder, mesmo se o sinal chegar depois da recarga do FIKA (os dois vão por canais diferentes, 🔶 ordem a medir no H-027); o sinal só deixa a animação igual. A velocidade da checagem lenta de quem observa nunca se aplica ao outro. A (A) sai: existia para não exigir o mod dos outros. ✅ **Decidido (B+)** pelo Guilherme às 21:09 de 14/12/2026 ("Sim, aprovo"); a medição da ordem de chegada (sinal × recarga do FIKA) fica no H-027 |
 | D-17 ✅ | Proteção do mod contra cópia só da DLL de cliente | (a) parte de servidor que só responde sim ou não; (b) parte de servidor que guarda e envia os valores essenciais | ✅ **(b)** (Guilherme, 22:05 de 14/12/2026): uma parte de servidor por mod; sem resposta, o mod fica desligado. Complemento às 22:08: F12 e interruptores ficam locais; ajuste fino é deslocamento sobre a base do servidor, com mínimo e máximo vindos dele (§5.1 item 8) → item H-034 |
-| D-18 | Posição do H-034 no backlog | (a) logo depois da base (H-001); (b) mais tarde | **(a)**: o H-003 e o H-004 já nascem lendo os valores pela fonte que a parte de servidor vai responder (proposta da sessão BodyCamera ao Guilherme) |
+| D-18 ✅ | Posição do H-034 no backlog | (a) logo depois da base (H-001); (b) mais tarde | ✅ **(a)** (Guilherme, 22:09 de 14/12/2026: "Sim"): o H-003 e o H-004 já nascem lendo os valores pela fonte que a parte de servidor responde |
 | D-15 | Interruptores por jogador: quais mecânicas ganham interruptor próprio | posturas (inclui custo de stamina por postura), movimento por curvas, tranco, apoio passivo, Manual Chambering, checagens | Um interruptor por mecânica, todos desligáveis sem afetar o "ver os outros" |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
@@ -517,3 +517,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | Princípio do Guilherme: tudo opcional por jogador e dependência passiva (§5.1 item 7); D-14 fechada; D-15 nova; limite do FIKA com jogador sem o mod |
 | 2026-12-14 | Claude | D-17 ✅: parte de servidor SPT própria com os valores essenciais (Guilherme, 22:05); §5.1 item 8; item H-034; D-18 nova (posição no backlog) |
 | 2026-12-14 | Claude | D-17 complementada (Guilherme, 22:08): configuração do jogador local, ajuste fino como deslocamento sobre a base do servidor, limites vindos do servidor |
+| 2026-12-14 | Claude | D-18 ✅: H-034 logo depois da base (Guilherme, 22:09); H-034 movido para depois do H-001 no backlog; H-003 e H-004 passam a depender dele |
