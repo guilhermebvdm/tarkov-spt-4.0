@@ -68,6 +68,7 @@ Decisões já tomadas, que servem de referência para o critério:
 | Mod | Item | Mecânica | Bônus | Motivo |
 |---|---|---|---|---|
 | TRL-Handling | H-002 | `Enable Stances` (postura da arma) | ✅ entra | base do mod; muda muito o jogo (Guilherme, 22:44) |
+| TRL-Handling | H-014 a H-022 | Manual Chambering (câmara manual, ferrolho, bomba, revólver) | ✅ entra | base do mod e a mecânica mais difícil, mais até que a postura; cada chave própria vira um `mechanics[].id` (Guilherme, 22:45) |
 | TRL-Handling | H-002 | `Block Active Mount In Stance` | fora | as posturas 1 a 3 já não apoiam na parede; a trava não acrescenta dificuldade (Guilherme, 22:43) |
 | TRL-Mobility | 008 | `Block Movement While Hands Busy` | fora | fica ligada por padrão para todos; não conta como dificuldade (Guilherme, 22:36) |
 | TRL-Mobility | 009 | agachar, deitar e inclinar mais rápido | fora | deixa o jogo igual ao normal ou mais fácil (Guilherme, 22:39) |
@@ -77,7 +78,7 @@ Decisões já tomadas, que servem de referência para o critério:
 
 - O valor exato do mínimo de uso (R4).
 - Desligar a mecânica só nos momentos de combate escapa da regra do tempo. Uma saída é dar mais peso ao tempo em combate, e para isso o servidor também precisaria registrar quando o jogador está em combate.
-- O peso de cada mecânica no bônus.
+- O peso de cada mecânica no bônus. Decisão do Guilherme (22:45): o peso fica para o fim, quando se souber quantos mods e mecânicas entram, e segue a dificuldade. Mecânica mais difícil ganha mais experiência. Já se sabe que o Manual Chambering pesa mais que a postura.
 - Mecânica com ajuste que pode passar do normal do jogo (no TRL-Mobility 003, o F12 aceita até ×2, mais rápido que o jogo). A proposta é o tempo só contar enquanto o valor final deixar o jogo mais difícil que o normal. Para isso, o aviso ao servidor também teria que levar o valor do ajuste.
 
 ---
@@ -92,5 +93,7 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 034 server part and per-item log (0.2.0) |
 | 2026-12-14 | Claude | R5 e §4: o agente decide pelo critério "base do mod, muda muito o jogo"; tabela das decisões já tomadas |
 | 2026-12-14 | Claude | §4: Mobility 003 entra no bônus; §5: ajuste que passa do normal do jogo |
+| 2026-12-14 | Claude | §4: Manual Chambering entra no bônus; §5: peso por dificuldade, decidido no fim |
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 009 stays out of the bonus |
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 002 stance owner, technical spec and code before review (0.3.0) |
+| 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 003 joins the bonus by the criterion |
