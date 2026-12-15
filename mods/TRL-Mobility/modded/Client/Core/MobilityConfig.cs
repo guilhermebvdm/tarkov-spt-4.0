@@ -9,6 +9,7 @@ internal sealed class MobilityConfig
     internal const string PoseSection = "2. Crouch & Lean";
     internal const string ProneSection = "3. Prone";
     internal const string WalkSection = "4. Walk & Sprint";
+    internal const string InertiaSection = "5. Inertia";
     internal const string DebugSection = "9. Debug";
 
     internal readonly ConfigEntry<bool> MasterEnabled;
@@ -30,6 +31,9 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<float> ProneRunSpeedAdjust;
     internal readonly ConfigEntry<float> ProneRunStaminaAdjust;
     internal readonly ConfigEntry<float> ProneRunFloorAdjust;
+    internal readonly ConfigEntry<bool> InertiaOn;
+    internal readonly ConfigEntry<float> InertiaStrengthAdjust;
+    internal readonly ConfigEntry<bool> InertiaBotsToo;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
@@ -121,6 +125,20 @@ internal sealed class MobilityConfig
                 "Com a chave ligada, a rodinha do mouse também deixa o rastejo normal mais lento. Isto soma ao limite mínimo base dessa lentidão (0,4 = 40% do normal). 0 = a base. O servidor limita o resultado.",
                 new AcceptableValueRange<float>(-0.3f, 0.6f), new ConfigurationManagerAttributes { Order = 7 }));
 
+        // Item 006. DEFAULT PENDING the user's decision (asked 2026-12-14 22:58): off until he answers.
+        InertiaOn = cfg.Bind(InertiaSection, "Body Inertia", false,
+            new ConfigDescription(
+                "Deixa o corpo do seu personagem mais pesado: arrancada, freada, troca de direção, inclinar e pular ficam mais lentos, mais ainda com muito peso. A velocidade de virar a arma fica a do jogo. Se \"Use Inertia\" estiver desligado no FIKA, não faz nada.",
+                null, new ConfigurationManagerAttributes { Order = 50 }));
+        InertiaStrengthAdjust = cfg.Bind(InertiaSection, "Inertia Strength Adjust", 0f,
+            new ConfigDescription(
+                "Soma à força base enviada pelo servidor. A força leva a inércia do jogo em direção ao máximo do jogo: 0 = a do jogo, 1 = sempre o máximo. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(-1f, 1f), new ConfigurationManagerAttributes { Order = 49 }));
+        InertiaBotsToo = cfg.Bind(InertiaSection, "Bots Too (Host/Headless)", true,
+            new ConfigDescription(
+                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina recebem a mesma inércia. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
+                null, new ConfigurationManagerAttributes { Order = 30 }));
+
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
@@ -147,6 +165,8 @@ internal sealed class MobilityConfig
         WalkSprintBotsToo.SettingChanged += OnToggleChanged;
         CrouchRunOn.SettingChanged += OnToggleChanged;
         ProneRunOn.SettingChanged += OnToggleChanged;
+        InertiaOn.SettingChanged += OnToggleChanged;
+        InertiaBotsToo.SettingChanged += OnToggleChanged;
         WalkSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         SprintSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         FasterPose.SettingChanged += OnPoseKeyChanged;

@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.9.0",
+        Version = "0.10.0",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -38,6 +38,9 @@ public static class EssentialsCatalog
             ["pronerun.speed"] = new() { Base = 1.25, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.8, AdjustMax = 1.6 },
             ["pronerun.stamina"] = new() { Base = 8.0, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -8.0, AdjustMax = 22.0 },
             ["pronerun.floor"] = new() { Base = 0.4, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -0.3, AdjustMax = 0.6 },
+            // Item 006. Strength toward the game's maximum inertia: Lerp(game, 1, strength), final 0..1.
+            // BASE PENDING the user's decision (asked 2026-12-14 22:58); 0.3 provisional.
+            ["inertia.strength"] = new() { Base = 0.3, Mode = AdjustMode.Offset, Factory = 0.0, AdjustMin = -0.3, AdjustMax = 0.7 },
         },
         Curves = new Dictionary<string, double[][]>
         {

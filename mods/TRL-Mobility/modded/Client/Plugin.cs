@@ -14,7 +14,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.9.0";
+    public const string Version = "0.10.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -47,6 +47,14 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new BotWalkSprintFeature());
         Features.Add(new CrouchRunFeature());
         Features.Add(new ProneRunFeature());
+        Features.Add(new InertiaFeature());
+        Features.Add(new BotInertiaFeature());
+        Cfg.InertiaStrengthAdjust.SettingChanged += (_, __) =>
+        {
+            if (InertiaFeature.Instance?.IsActive != true && BotInertiaFeature.Instance?.IsActive != true) return;
+            Inertia.Refresh();
+            Inertia.RecomputeAll();
+        };
         if (ProneRun.FikaLoaded)
         {
             try { ProneRun.NetInit(); }
