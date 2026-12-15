@@ -43,7 +43,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - [ ] Desligar a chave geral no meio da raid faz o log informar que todas as mecânicas do próprio personagem foram desligadas, mesmo com as chaves individuais ligadas; religar volta exatamente às mecânicas cujas chaves individuais estão ligadas naquele momento. Num FIKA com dois jogadores, quem desligou a chave geral continua vendo o outro usar as mecânicas (verificável a partir do primeiro item com mecânica visível para os outros).
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um único aviso no log, e os outros recursos ligam normalmente.
 - [ ] `mods/TRL-Mobility/PROPRIEDADES.md` existe e descreve as duas chaves deste item.
-- [ ] **Fika/multiplayer:** o TRL-Mobility consta na lista de mods obrigatórios do FIKA ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D10): raid FIKA com host/headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador de chave geral desligada. O esqueleto ainda não registra nem envia pacote de rede (o primeiro pacote vem no item 005).
+- [ ] **Fika/multiplayer:** o TRL-Mobility consta na lista de mods obrigatórios do FIKA ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D10): raid FIKA com host/headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador de chave geral desligada. O esqueleto ainda não registra nem envia pacote de rede (o primeiro pacote vem no item 005). Configuração do teste ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D10): `com.trl.mobility` em `client.mods.required` do servidor FIKA e os outros mods de cliente do grupo em `client.mods.optional`, todos com as mesmas DLLs. Um jogador sem o TRL-Mobility, ou com outra DLL dele, é recusado pelo FIKA no boot.
 - [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu, e com hideout → raid e raid → hideout. Alt-F4 encerra o processo e não deixa estado para trás.
 
 ## Corner cases
@@ -89,3 +89,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 | 2026-12-14 | Chave geral renomeada para "Enable Mod (Global)" (D12) |
 | 2026-12-14 | Revisão `/review-spec` — 6 gaps + 5 corner cases corrigidos; 2 marcações `review` |
 | 2026-12-14 | Chave da tela de depuração: "Debug Overlay" |
+| 2026-12-14 | FIKA: obrigatoriedade pela lista `required`/`optional` do servidor (D10) |
