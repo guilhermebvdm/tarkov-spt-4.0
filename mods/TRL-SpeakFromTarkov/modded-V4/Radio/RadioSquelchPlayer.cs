@@ -23,14 +23,14 @@ namespace TRL_SpeakFromTarkov.Radio
         private float[] _closeSamples = Array.Empty<float>();
         private float[] _powerOnClickSamples = Array.Empty<float>();
         private float[] _powerOffClickSamples = Array.Empty<float>();
+        private float[] _busyToneSamples = Array.Empty<float>();
         private float _openClipDurationSec = 0.135f;
         private float _closeClipDurationSec = 0.185f;
 
         // Estado lock-free entre main thread e audio thread (PA-05-01)
-        private int _activeClipId = 0; // 0 = nenhum, 1 = open, 2 = close, 3 = powerOn, 4 = powerOff
+        private int _activeClipId = 0; // 0 = nenhum, 1 = open, 2 = close, 3 = powerOn, 4 = powerOff, 5 = busy
         private int _playbackIndex = 0;
         private volatile bool _carrierActive = false;
-        private volatile bool _remoteCarrierActive = false;
         private volatile bool _isRadioTxOpen = false;
         private volatile float _voiceLevel = 0f;
         private volatile float _squelchVolume = 0.35f;
@@ -70,6 +70,20 @@ namespace TRL_SpeakFromTarkov.Radio
         private int _crackleRemaining = 0;
         private float _crackleGain = 0f;
 
+        // Item 040 + 041: Reverb dinâmico de ambiente nos bips e chiados do R-12
+        // Usa a mesma QueryCurrentRoomReverb (1 único reverb por vez + blend de proximidade 5.5m)
+        private volatile float _reverbTargetWet = 0f;
+        private volatile float _reverbTargetDecay = 0.60f;
+        private volatile float _reverbTargetDamp = 0.30f;
+        private float _reverbSmoothedWet = 0f;
+        private int _reverbTailSamples = 0;
+        private float[] _combBuf0 = null!, _combBuf1 = null!, _combBuf2 = null!, _combBuf3 = null!;
+        private int _combIdx0, _combIdx1, _combIdx2, _combIdx3;
+        private float _combFilt0, _combFilt1, _combFilt2, _combFilt3;
+        private float[] _apBuf0 = null!, _apBuf1 = null!;
+        private int _apIdx0, _apIdx1;
+        private bool _reverbReady = false;
+
         public void Initialize(int sampleRate = 48000)
         {
             _sampleRate = sampleRate > 0 ? sampleRate : 48000;
@@ -77,8 +91,18 @@ namespace TRL_SpeakFromTarkov.Radio
             _closeSamples = CreatePxDoubleCloseSamples(_sampleRate);
             _powerOnClickSamples = CreatePowerClickSamples(_sampleRate, turningOn: true);
             _powerOffClickSamples = CreatePowerClickSamples(_sampleRate, turningOn: false);
+            _busyToneSamples = CreateBusyToneSamples(_sampleRate);
             _openClipDurationSec = (float)_openSamples.Length / _sampleRate;
             _closeClipDurationSec = (float)_closeSamples.Length / _sampleRate;
+
+            float srScale = _sampleRate / 48000f;
+            _combBuf0 = new float[Mathf.Max(64, (int)(887  * srScale))];
+            _combBuf1 = new float[Mathf.Max(64, (int)(1061 * srScale))];
+            _combBuf2 = new float[Mathf.Max(64, (int)(1223 * srScale))];
+            _combBuf3 = new float[Mathf.Max(64, (int)(1399 * srScale))];
+            _apBuf0   = new float[Mathf.Max(32, (int)(149  * srScale))];
+            _apBuf1   = new float[Mathf.Max(32, (int)(331  * srScale))];
+            _reverbReady = true;
 
             _source = gameObject.AddComponent<AudioSource>();
             _source.spatialBlend = 0f;
@@ -114,6 +138,12 @@ namespace TRL_SpeakFromTarkov.Radio
             float rcLpf = 1f / (2f * Mathf.PI * highHz);
             _bpHpfAlpha = rcHpf / (rcHpf + dt);
             _bpLpfAlpha = dt / (rcLpf + dt);
+
+            // Atualiza reverb dinâmico da sala atual (cacheado em O(1), 1 único reverb + blend de 5.5m)
+            TRL_SpeakFromTarkov.Audio.RemoteSpeaker.QueryCurrentRoomReverb(out float wet, out float decay, out float damp, isRadio: true);
+            _reverbTargetWet = wet;
+            _reverbTargetDecay = decay;
+            _reverbTargetDamp = damp;
 
             // Avança a máquina de estados unificada (Open Delay -> Bip Abertura -> Voz TX -> Close Delay -> Bip Fechamento -> Idle)
             if (_phaseTimer > 0f)
@@ -234,18 +264,6 @@ namespace TRL_SpeakFromTarkov.Radio
         }
 
         /// <summary>
-        /// Ativa/desativa o chiado Bandpass de portadora quando aliados estão transmitindo no Canal 3.
-        /// </summary>
-        public void SetRemoteCarrierActive(bool active)
-        {
-            if (active && _source != null && !_source.isPlaying)
-            {
-                _source.Play();
-            }
-            _remoteCarrierActive = active;
-        }
-
-        /// <summary>
         /// Usado por SftNetwork para tocar blips de abertura/fechamento de aliados remotos no Canal 3.
         /// </summary>
         public void PlayOpen()
@@ -266,12 +284,57 @@ namespace TRL_SpeakFromTarkov.Radio
             TriggerClipImmediate(turningOn ? 3 : 4);
         }
 
+        /// <summary>
+        /// Item 032 (Half-Duplex / BCLO): bip duplo grave de canal ocupado quando outro operador já está transmitindo.
+        /// </summary>
+        public void PlayBusy()
+        {
+            TriggerClipImmediate(5);
+        }
+
+        /// <summary>
+        /// Item 031 (Nível 1): ancora os bips e chiado do R-12 em 3D no aparelho (mão esquerda ou cintura Pelvis)
+        /// ou retorna para 2D quando desativado no F12 / espectador morto.
+        /// </summary>
+        public void UpdateSpatialAnchor(Transform? anchor, bool spatial3D, Transform fallbackParent)
+        {
+            if (_source == null) return;
+
+            if (spatial3D && anchor != null)
+            {
+                if (transform.parent != anchor)
+                {
+                    transform.SetParent(anchor, false);
+                    transform.localPosition = Vector3.zero;
+                }
+                if (_source.spatialBlend < 0.80f)
+                {
+                    _source.spatialBlend = 0.85f;
+                    _source.spatialize = true;
+                    _source.minDistance = 0.5f;
+                    _source.maxDistance = 6f;
+                }
+            }
+            else
+            {
+                if (fallbackParent != null && transform.parent != fallbackParent)
+                {
+                    transform.SetParent(fallbackParent, false);
+                    transform.localPosition = Vector3.zero;
+                }
+                if (_source.spatialBlend > 0.01f)
+                {
+                    _source.spatialBlend = 0f;
+                    _source.spatialize = false;
+                }
+            }
+        }
+
         public void ResetState()
         {
             _phase = TxPhase.Idle;
             _phaseTimer = 0f;
             _carrierActive = false;
-            _remoteCarrierActive = false;
             _isRadioTxOpen = false;
             _voiceLevel = 0f;
             Interlocked.Exchange(ref _activeClipId, 0);
@@ -291,9 +354,17 @@ namespace TRL_SpeakFromTarkov.Radio
         void OnAudioFilterRead(float[] data, int channels)
         {
             int clipId = Volatile.Read(ref _activeClipId);
-            bool carrier = _carrierActive || _remoteCarrierActive;
+            bool carrier = _carrierActive;
+            float targetWet = _reverbTargetWet;
+            bool hasInput = clipId != 0 || carrier || _carrierFade > 0.0001f;
 
-            if (clipId == 0 && !carrier && _carrierFade <= 0.0001f)
+            if (hasInput && targetWet > 0.0005f)
+            {
+                // Mantém ~0.85s de cauda de reverb após o fim do último bip/chiado no bunker
+                _reverbTailSamples = (int)(_sampleRate * 0.85f);
+            }
+
+            if (!hasInput && (_reverbTailSamples <= 0 || targetWet <= 0.0005f))
                 return;
 
             float[]? clipBuf = clipId switch
@@ -302,6 +373,7 @@ namespace TRL_SpeakFromTarkov.Radio
                 2 => _closeSamples,
                 3 => _powerOnClickSamples,
                 4 => _powerOffClickSamples,
+                5 => _busyToneSamples,
                 _ => null
             };
             int clipLen = clipBuf != null ? clipBuf.Length : 0;
@@ -368,6 +440,63 @@ namespace TRL_SpeakFromTarkov.Radio
 
                 if (mix > 0.95f) mix = 0.95f;
                 else if (mix < -0.95f) mix = -0.95f;
+
+                if (_reverbReady && (targetWet > 0.0005f || _reverbSmoothedWet > 0.0005f))
+                {
+                    _reverbSmoothedWet += (targetWet - _reverbSmoothedWet) * 0.00018f;
+                    float decay = _reverbTargetDecay;
+                    float damp1 = _reverbTargetDamp;
+                    float damp2 = 1.0f - damp1;
+                    float revIn = mix * 0.25f;
+
+                    float c0 = _combBuf0[_combIdx0];
+                    _combFilt0 = c0 * damp2 + _combFilt0 * damp1;
+                    if (_combFilt0 > -1e-15f && _combFilt0 < 1e-15f) _combFilt0 = 0f;
+                    _combBuf0[_combIdx0] = revIn + _combFilt0 * decay;
+                    if (++_combIdx0 >= _combBuf0.Length) _combIdx0 = 0;
+
+                    float c1 = _combBuf1[_combIdx1];
+                    _combFilt1 = c1 * damp2 + _combFilt1 * damp1;
+                    if (_combFilt1 > -1e-15f && _combFilt1 < 1e-15f) _combFilt1 = 0f;
+                    _combBuf1[_combIdx1] = revIn + _combFilt1 * decay;
+                    if (++_combIdx1 >= _combBuf1.Length) _combIdx1 = 0;
+
+                    float c2 = _combBuf2[_combIdx2];
+                    _combFilt2 = c2 * damp2 + _combFilt2 * damp1;
+                    if (_combFilt2 > -1e-15f && _combFilt2 < 1e-15f) _combFilt2 = 0f;
+                    _combBuf2[_combIdx2] = revIn + _combFilt2 * decay;
+                    if (++_combIdx2 >= _combBuf2.Length) _combIdx2 = 0;
+
+                    float c3 = _combBuf3[_combIdx3];
+                    _combFilt3 = c3 * damp2 + _combFilt3 * damp1;
+                    if (_combFilt3 > -1e-15f && _combFilt3 < 1e-15f) _combFilt3 = 0f;
+                    _combBuf3[_combIdx3] = revIn + _combFilt3 * decay;
+                    if (++_combIdx3 >= _combBuf3.Length) _combIdx3 = 0;
+
+                    float combSum = c0 + c1 + c2 + c3;
+
+                    float ap0Out = _apBuf0[_apIdx0];
+                    float ap0Val = ap0Out - combSum;
+                    _apBuf0[_apIdx0] = combSum + ap0Out * 0.5f;
+                    if (++_apIdx0 >= _apBuf0.Length) _apIdx0 = 0;
+
+                    float ap1Out = _apBuf1[_apIdx1];
+                    float ap1Val = ap1Out - ap0Val;
+                    _apBuf1[_apIdx1] = ap0Val + ap1Out * 0.5f;
+                    if (++_apIdx1 >= _apBuf1.Length) _apIdx1 = 0;
+
+                    mix += ap1Val * _reverbSmoothedWet;
+                    if (mix > 0.95f) mix = 0.95f;
+                    else if (mix < -0.95f) mix = -0.95f;
+
+                    if (!hasInput && _reverbTailSamples > 0)
+                        _reverbTailSamples--;
+                }
+                else
+                {
+                    _reverbSmoothedWet = 0f;
+                    _reverbTailSamples = 0;
+                }
 
                 for (int c = 0; c < channels; c++)
                 {
@@ -537,6 +666,29 @@ namespace TRL_SpeakFromTarkov.Radio
                 }
 
                 samples[i] = Mathf.Clamp(click1 + click2 + boot, -0.92f, 0.92f);
+            }
+            return samples;
+        }
+
+        /// <summary>
+        /// Item 032 (BCLO): bip duplo grave (~540Hz) curto de "canal ocupado" (~190ms).
+        /// </summary>
+        private static float[] CreateBusyToneSamples(int sampleRate)
+        {
+            int length = (int)(sampleRate * 0.190f);
+            float[] samples = new float[length];
+            for (int i = 0; i < length; i++)
+            {
+                float t = (float)i / sampleRate;
+                float env = 0f;
+                if (t < 0.065f)
+                    env = Mathf.Sin(Mathf.PI * (t / 0.065f));
+                else if (t >= 0.105f && t < 0.175f)
+                    env = Mathf.Sin(Mathf.PI * ((t - 0.105f) / 0.070f));
+
+                float tone = Mathf.Sin(2f * Mathf.PI * 540f * t) * 0.55f
+                           + Mathf.Sin(2f * Mathf.PI * 810f * t) * 0.15f;
+                samples[i] = Mathf.Clamp(tone * env, -0.85f, 0.85f);
             }
             return samples;
         }

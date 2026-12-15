@@ -4,7 +4,6 @@ using System.Threading;
 
 namespace TRL_SpeakFromTarkov.Audio
 {
-    [RequireComponent(typeof(AudioSource))]
     public class MicrophoneCapturer : MonoBehaviour
     {
         public Action<float[]> OnAudioDataCaptured = null!;
@@ -20,8 +19,6 @@ namespace TRL_SpeakFromTarkov.Audio
         private float[] captureBuffer = null!;
         private float[] outputBuffer = null!;
         
-        private AudioSource _audioSource = null!;
-        
         // Ring Buffer (Thread Safe)
         private float[] ringBuffer = null!;
         private volatile int writePos;
@@ -35,12 +32,24 @@ namespace TRL_SpeakFromTarkov.Audio
         
         // Controle de estado
         public bool IsRecording { get; private set; }
+        public string? CurrentDevice => deviceName;
         public int ActualSampleRate => actualSampleRate;
         public bool IsResampling => actualSampleRate != targetSampleRate;
-        public int ClipCount { get; private set; }
         private float restartCooldown = 0f;
         private int lastMicPosition = 0;
-        private float[] micPollBuffer = new float[48000];
+        // AUD-04-10.1: chunks de 4.096 floats (16 KB) lidos em laço — reduz cópia FMOD de 192 KB/frame para 16 KB/frame
+        private const int MicPollChunkSize = 4096;
+        private float[] micPollBuffer = new float[MicPollChunkSize];
+
+        // AUD-04-10.2: cache dos parâmetros do F12 para só alocar NoiseGateConfig quando algo mudar
+        private bool _hasNoiseGateConfig = false;
+        private float _lastNgThreshold;
+        private float _lastNgHoldMs;
+        private bool _lastUseRnNoise;
+        private bool _lastAgc;
+        private bool _lastLimiter;
+        private bool _lastIs2D;
+        private float _lastLpfCutoff;
         
         // Filtros de áudio
         private AudioFilter audioFilter = null!;
@@ -51,12 +60,6 @@ namespace TRL_SpeakFromTarkov.Audio
             this.targetSampleRate = sampleRate;
             this.targetFrameSize = frameSize;
             this.outputBuffer = new float[targetFrameSize];
-            
-            _audioSource = GetComponent<AudioSource>();
-            if (_audioSource == null) _audioSource = gameObject.AddComponent<AudioSource>();
-            
-            _audioSource.spatialBlend = 0f;
-            _audioSource.volume = 1f;
         }
         
         public bool StartCapture(string device)
@@ -121,11 +124,8 @@ namespace TRL_SpeakFromTarkov.Audio
             lastMicPosition = initialPos >= 0 ? initialPos : 0;
             
             audioFilter = new AudioFilter(targetSampleRate, targetFrameSize, VoIPPlugin.HPFCutoff.Value);
-            audioFilter.UpdateConfig(BuildNoiseGateConfig());
-            
-            _audioSource.clip = micClip;
-            _audioSource.loop = true;
-            _audioSource.mute = false;
+            _hasNoiseGateConfig = false;
+            UpdateNoiseGateConfigIfChanged();
             
             VoIPPlugin.Log.LogInfo($"[SFT] Captura DSP iniciada. DSP={actualSampleRate}Hz. RNNoise={VoIPPlugin.UseRNNoise.Value}.");
             IsRecording = true;
@@ -150,10 +150,11 @@ namespace TRL_SpeakFromTarkov.Audio
             
             if (IsRecording)
             {
-                _audioSource.Stop();
                 if (Microphone.IsRecording(deviceName))
                     Microphone.End(deviceName);
             }
+            // AUD-04-03.1: libera referência ao AudioClip de captura encerrado
+            micClip = null;
             IsRecording = false;
             audioFilter?.Dispose();
             audioFilter = null!;
@@ -226,28 +227,54 @@ namespace TRL_SpeakFromTarkov.Audio
             
             if (audioFilter != null)
             {
-                // AUD-03-05: monta o snapshot inteiro de uma vez e troca por referência
-                // (Interlocked.Exchange dentro de UpdateConfig) em vez de escrever campo a campo —
-                // a thread de captura nunca vê uma mistura de valores novos/antigos.
-                audioFilter.UpdateConfig(BuildNoiseGateConfig());
+                // AUD-03-05 + AUD-04-10.2: monta e troca o snapshot imutável apenas quando algum
+                // parâmetro do F12 ou canal realmente mudar (zero alocação por frame em regime estável).
+                UpdateNoiseGateConfigIfChanged();
             }
         }
 
-        /// <summary>Monta o snapshot de config a partir dos ConfigEntry atuais do F12 (main thread).</summary>
-        private AudioFilter.NoiseGateConfig BuildNoiseGateConfig()
+        private void UpdateNoiseGateConfigIfChanged()
         {
-            return new AudioFilter.NoiseGateConfig(
-                VoIPPlugin.NoiseGateThreshold.Value,
-                VoIPPlugin.NoiseGateThreshold.Value * 0.6f,
-                VoIPPlugin.NoiseGateHoldMs.Value / 1000f,
-                VoIPPlugin.UseRNNoise.Value,
-                VoIPPlugin.RNNoiseVADThreshold.Value,
-                VoIPPlugin.RNNoiseGateHoldMs.Value / 1000f,
-                VoIPPlugin.EnableAGC.Value,
-                VoIPPlugin.EnableLimiter.Value,
-                Core.VoipController.Instance != null && Core.VoipController.Instance.CurrentChannel != 0,
-                VoIPPlugin.LPFCutoff.Value,
-                targetSampleRate);
+            if (audioFilter == null) return;
+
+            float ngThreshold = VoIPPlugin.NoiseGateThreshold.Value;
+            float ngHoldMs = VoIPPlugin.NoiseGateHoldMs.Value;
+            bool useRnNoise = VoIPPlugin.UseRNNoise.Value;
+            bool agc = VoIPPlugin.EnableAGC.Value;
+            bool limiter = VoIPPlugin.EnableLimiter.Value;
+            bool is2D = Core.VoipController.Instance != null && Core.VoipController.Instance.CurrentChannel != 0;
+            float lpfCutoff = VoIPPlugin.LPFCutoff.Value;
+
+            if (_hasNoiseGateConfig
+                && _lastNgThreshold == ngThreshold
+                && _lastNgHoldMs == ngHoldMs
+                && _lastUseRnNoise == useRnNoise
+                && _lastAgc == agc
+                && _lastLimiter == limiter
+                && _lastIs2D == is2D
+                && _lastLpfCutoff == lpfCutoff)
+            {
+                return;
+            }
+
+            _hasNoiseGateConfig = true;
+            _lastNgThreshold = ngThreshold;
+            _lastNgHoldMs = ngHoldMs;
+            _lastUseRnNoise = useRnNoise;
+            _lastAgc = agc;
+            _lastLimiter = limiter;
+            _lastIs2D = is2D;
+            _lastLpfCutoff = lpfCutoff;
+
+            audioFilter.UpdateConfig(new AudioFilter.NoiseGateConfig(
+                ngThreshold,
+                ngHoldMs / 1000f,
+                useRnNoise,
+                agc,
+                limiter,
+                is2D,
+                lpfCutoff,
+                targetSampleRate));
         }
 
         private void PollMicrophoneData()
@@ -258,66 +285,60 @@ namespace TRL_SpeakFromTarkov.Audio
             if (currentPos < 0 || currentPos == lastMicPosition) return;
 
             int clipSamples = micClip.samples;
-            
+            if (clipSamples <= 0) return;
+
             if (currentPos > lastMicPosition)
             {
-                int count = currentPos - lastMicPosition;
-                if (count > micPollBuffer.Length) count = micPollBuffer.Length;
-                
-                micClip.GetData(micPollBuffer, lastMicPosition);
-                
+                ReadClipRangeToRingBuffer(lastMicPosition, currentPos - lastMicPosition);
+            }
+            else
+            {
+                int tailCount = clipSamples - lastMicPosition;
+                if (tailCount > 0)
+                {
+                    ReadClipRangeToRingBuffer(lastMicPosition, tailCount);
+                }
+                if (currentPos > 0)
+                {
+                    ReadClipRangeToRingBuffer(0, currentPos);
+                }
+            }
+
+            lastMicPosition = currentPos;
+        }
+
+        /// <summary>
+        /// AUD-04-10.1: lê do AudioClip em blocos de até 4.096 floats (16 KB) em laço,
+        /// garantindo zero perda de samples mesmo após hitches de FPS > 85ms.
+        /// </summary>
+        private void ReadClipRangeToRingBuffer(int startOffset, int totalCount)
+        {
+            if (micClip == null || totalCount <= 0) return;
+
+            int offset = startOffset;
+            int remaining = totalCount;
+
+            while (remaining > 0)
+            {
+                int chunk = remaining > MicPollChunkSize ? MicPollChunkSize : remaining;
+                micClip.GetData(micPollBuffer, offset);
+
                 lock (bufferLock)
                 {
                     if (ringBuffer != null)
                     {
-                        for (int i = 0; i < count; i++)
+                        int rbLen = ringBuffer.Length;
+                        for (int i = 0; i < chunk; i++)
                         {
                             ringBuffer[writePos] = micPollBuffer[i];
-                            writePos = (writePos + 1) % ringBuffer.Length;
+                            writePos = (writePos + 1) % rbLen;
                         }
-                        availableSamples += count;
+                        availableSamples += chunk;
                     }
                 }
-                lastMicPosition = currentPos;
-            }
-            else if (currentPos < lastMicPosition)
-            {
-                int chunk1 = clipSamples - lastMicPosition;
-                if (chunk1 > 0)
-                {
-                    int count1 = Math.Min(chunk1, micPollBuffer.Length);
-                    micClip.GetData(micPollBuffer, lastMicPosition);
-                    lock (bufferLock)
-                    {
-                        if (ringBuffer != null)
-                        {
-                            for (int i = 0; i < count1; i++)
-                            {
-                                ringBuffer[writePos] = micPollBuffer[i];
-                                writePos = (writePos + 1) % ringBuffer.Length;
-                            }
-                            availableSamples += count1;
-                        }
-                    }
-                }
-                if (currentPos > 0)
-                {
-                    int count2 = Math.Min(currentPos, micPollBuffer.Length);
-                    micClip.GetData(micPollBuffer, 0);
-                    lock (bufferLock)
-                    {
-                        if (ringBuffer != null)
-                        {
-                            for (int i = 0; i < count2; i++)
-                            {
-                                ringBuffer[writePos] = micPollBuffer[i];
-                                writePos = (writePos + 1) % ringBuffer.Length;
-                            }
-                            availableSamples += count2;
-                        }
-                    }
-                }
-                lastMicPosition = currentPos;
+
+                offset += chunk;
+                remaining -= chunk;
             }
         }
         
@@ -329,13 +350,6 @@ namespace TRL_SpeakFromTarkov.Audio
                 Resample(frameData, outputBuffer);
             
             audioFilter?.Apply(outputBuffer);
-            
-            int clips = 0;
-            for (int i = 0; i < outputBuffer.Length; i++)
-            {
-                if (outputBuffer[i] > 0.90f || outputBuffer[i] < -0.90f) clips++;
-            }
-            ClipCount = clips;
             
             OnAudioDataCaptured?.Invoke(outputBuffer);
         }
@@ -367,12 +381,6 @@ namespace TRL_SpeakFromTarkov.Audio
             }
         }
 
-        void OnAudioFilterRead(float[] data, int channels)
-        {
-            // Silencia o AudioSource (que é mantido mudo para não tocar localmente)
-            Array.Clear(data, 0, data.Length);
-        }
-        
         void OnDestroy()
         {
             StopCapture();

@@ -25,6 +25,8 @@ namespace TRL_SpeakFromTarkov.Radio
 
         private static int _activeObservedCount;
         public static bool HasAnyActiveObservedRadio => _activeObservedCount > 0;
+        // AUD-04-05.2: blindagem contra drift de contador entre raids caso algum ObservedPlayer não execute OnDestroy normalmente
+        internal static void ResetStaticCounters() => _activeObservedCount = 0;
 
         private ObservedPlayer? _observedPlayer;
         private ILeftHandInteractionEvents? _boundEvents;
@@ -57,9 +59,11 @@ namespace TRL_SpeakFromTarkov.Radio
             SubscribeEvents(player);
         }
 
+        public bool HasPoweredRadio => _state != SftRadioStatePacket.StateStowed;
+
         public void SetRadioState(byte newState)
         {
-            if (newState > SftRadioStatePacket.StateTransmitting)
+            if (newState > SftRadioStatePacket.StatePoweredOnStowed)
                 newState = SftRadioStatePacket.StateStowed;
 
             if (_observedPlayer == null || _observedPlayer.HealthController == null || !_observedPlayer.HealthController.IsAlive)
@@ -68,7 +72,7 @@ namespace TRL_SpeakFromTarkov.Radio
             }
 
             _state = newState;
-            bool shouldRaise = newState >= SftRadioStatePacket.StateRaised;
+            bool shouldRaise = newState == SftRadioStatePacket.StateRaised || newState == SftRadioStatePacket.StateTransmitting;
 
             if (shouldRaise && !_isRaised)
             {
@@ -133,29 +137,85 @@ namespace TRL_SpeakFromTarkov.Radio
         }
 
         /// <summary>
+        /// Item 031 (Nível 2): retorna o Transform de âncora 3D do rádio deste ObservedPlayer
+        /// (prop na mão esquerda se estiver sacado, ou cintura Pelvis / Spine1 se guardado).
+        /// </summary>
+        public Transform? GetRadioAudioAnchor()
+        {
+            if (_radioPropInstance != null && _radioPropInstance.activeSelf)
+                return _radioPropInstance.transform;
+            if (_observedPlayer?.PlayerBones != null)
+            {
+                if (_observedPlayer.PlayerBones.Pelvis != null)
+                    return _observedPlayer.PlayerBones.Pelvis.Original;
+                if (_observedPlayer.PlayerBones.Spine1 != null)
+                    return _observedPlayer.PlayerBones.Spine1;
+                if (_observedPlayer.PlayerBones.Ribcage != null)
+                    return _observedPlayer.PlayerBones.Ribcage.Original;
+            }
+            return _observedPlayer?.Transform?.Original;
+        }
+
+        /// <summary>
         /// Chamado pelo Postfix de ObservedPlayer.ObservedVisualPass (ObservedPlayer.cs:1936).
         /// Move suavemente a mão esquerda segurando o R-12 em direção à boca do jogador observado durante TX.
+        /// Item 034: usa vetores de mundo (LookDirection + Vector3.up + Cross) em vez dos eixos locais rotacionados
+        /// do osso Biped Head, e lê exclusivamente os sliders 3P do F12 (zero impacto na 1ª pessoa).
         /// </summary>
         public void ApplyThirdPersonPose()
         {
+            if (_radioPropInstance != null && _radioPropInstance.activeSelf)
+            {
+                // Permite ajuste ao vivo do prop em 3P no F12 sem afetar a 1ª pessoa
+                ApplyPropLocalTransform();
+            }
+
             if (_txBlend <= 0.001f) return;
             if (_observedPlayer == null || _leftPalm == null || _leftUpperArm == null || _leftForearm == null) return;
             if (_headTransform == null) return;
 
-            // Alvo anatômico: frente do queixo/boca do jogador observado, deslocado levemente para o lado esquerdo
+            Vector3 lookForward = _observedPlayer.LookDirection;
+            if (lookForward.sqrMagnitude < 0.001f)
+            {
+                lookForward = _observedPlayer.Transform != null ? _observedPlayer.Transform.Original.forward : Vector3.forward;
+            }
+            else
+            {
+                lookForward.Normalize();
+            }
+
+            Vector3 worldUp = Vector3.up;
+            Vector3 lookRight = Vector3.Cross(worldUp, lookForward);
+            if (lookRight.sqrMagnitude < 0.001f)
+            {
+                lookRight = _observedPlayer.Transform != null ? _observedPlayer.Transform.Original.right : Vector3.right;
+            }
+            else
+            {
+                lookRight.Normalize();
+            }
+
+            float fwd = VoIPPlugin.Radio3PTxForwardOffset != null ? VoIPPlugin.Radio3PTxForwardOffset.Value : 0.32f;
+            float up = VoIPPlugin.Radio3PTxUpOffset != null ? VoIPPlugin.Radio3PTxUpOffset.Value : -0.20f;
+            float right = VoIPPlugin.Radio3PTxRightOffset != null ? VoIPPlugin.Radio3PTxRightOffset.Value : -0.08f;
+
             Vector3 mouthTarget = _headTransform.position
-                + _headTransform.forward * 0.16f
-                - _headTransform.up * 0.075f
-                - _headTransform.right * 0.035f;
+                + lookForward * fwd
+                + worldUp * up
+                + lookRight * right;
 
             Vector3 targetPalmPos = Vector3.Lerp(_leftPalm.position, mouthTarget, _txBlend);
             Quaternion savedPalmRot = _leftPalm.rotation;
 
             WalkieTalkieHandController.SolveTwoBoneIK(_leftUpperArm, _leftForearm, _leftPalm, targetPalmPos);
 
-            // Preserva orientação natural da palma e inclina levemente o rádio na direção do rosto
+            float wrx = VoIPPlugin.Radio3PTxWristRotX != null ? VoIPPlugin.Radio3PTxWristRotX.Value : 0f;
+            float wry = VoIPPlugin.Radio3PTxWristRotY != null ? VoIPPlugin.Radio3PTxWristRotY.Value : -36f;
+            float wrz = VoIPPlugin.Radio3PTxWristRotZ != null ? VoIPPlugin.Radio3PTxWristRotZ.Value : 70f;
+
+            // Preserva orientação natural da palma e aplica rotação aditiva exclusiva de 3P
             _leftPalm.rotation = savedPalmRot;
-            _leftPalm.localRotation *= Quaternion.Euler(0f, 18f * _txBlend, 12f * _txBlend);
+            _leftPalm.localRotation *= Quaternion.Euler(wrx * _txBlend, wry * _txBlend, wrz * _txBlend);
         }
 
         private void RaiseRemoteLeftHand()
@@ -339,14 +399,14 @@ namespace TRL_SpeakFromTarkov.Radio
         {
             if (_radioPropInstance == null) return;
 
-            // Mesmos defaults calibrados do R-12 na mão esquerda
-            float px = VoIPPlugin.RadioHandPosX != null ? VoIPPlugin.RadioHandPosX.Value : -0.13f;
-            float py = VoIPPlugin.RadioHandPosY != null ? VoIPPlugin.RadioHandPosY.Value : -0.05f;
-            float pz = VoIPPlugin.RadioHandPosZ != null ? VoIPPlugin.RadioHandPosZ.Value : 0.06f;
+            // Item 034: usa exclusivamente os sliders 3P (nunca afeta nem é afetado por ajustes 1P)
+            float px = VoIPPlugin.Radio3PPropPosX != null ? VoIPPlugin.Radio3PPropPosX.Value : -0.13f;
+            float py = VoIPPlugin.Radio3PPropPosY != null ? VoIPPlugin.Radio3PPropPosY.Value : -0.05f;
+            float pz = VoIPPlugin.Radio3PPropPosZ != null ? VoIPPlugin.Radio3PPropPosZ.Value : 0.06f;
 
-            float rx = VoIPPlugin.RadioHandRotX != null ? VoIPPlugin.RadioHandRotX.Value : 80f;
-            float ry = VoIPPlugin.RadioHandRotY != null ? VoIPPlugin.RadioHandRotY.Value : -125f;
-            float rz = VoIPPlugin.RadioHandRotZ != null ? VoIPPlugin.RadioHandRotZ.Value : -90f;
+            float rx = VoIPPlugin.Radio3PPropRotX != null ? VoIPPlugin.Radio3PPropRotX.Value : 80f;
+            float ry = VoIPPlugin.Radio3PPropRotY != null ? VoIPPlugin.Radio3PPropRotY.Value : -125f;
+            float rz = VoIPPlugin.Radio3PPropRotZ != null ? VoIPPlugin.Radio3PPropRotZ.Value : -90f;
 
             float sc = VoIPPlugin.RadioHandScale != null ? VoIPPlugin.RadioHandScale.Value : 1.0f;
 

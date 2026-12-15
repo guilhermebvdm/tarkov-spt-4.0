@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
@@ -7,8 +8,9 @@ using UnityEngine;
 namespace TRL_SpeakFromTarkov.Radio
 {
     /// <summary>
-    /// Verifica se o jogador (local ou remoto) possui o R-12 Rugged Field Radio equipado.
-    /// Usa cache leve na main thread + campo volatile para leitura thread-safe pela thread de áudio/captura.
+    /// Verifica se o jogador (local ou remoto) possui o R-12 Rugged Field Radio equipado
+    /// e gerencia o estado Ligado/Desligado vinculado ao ItemId único de cada aparelho (Item 035).
+    /// Usa cache leve na main thread + campos volatile/ConcurrentDictionary para leitura thread-safe.
     /// </summary>
     public static class RadioEquipmentManager
     {
@@ -20,14 +22,62 @@ namespace TRL_SpeakFromTarkov.Radio
         private static float _lastCheckTime = -10f;
         private static volatile bool _localHasRadio = false;
         private static volatile bool _isRadioPoweredOn = true;
+        private static string? _localActiveRadioItemId;
+
+        // Item 035: estado Ligado/Desligado por ItemId único da instância do R-12 (default = true se ausente)
+        private static readonly ConcurrentDictionary<string, bool> _itemPowerStates =
+            new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>
-        /// Estado ligado/desligado do R-12 (alternado por Ctrl + CapsLock).
+        /// ItemId da instância de R-12 atualmente equipada pelo jogador local (ou null se não tiver rádio).
+        /// </summary>
+        public static string? LocalActiveRadioItemId => _localActiveRadioItemId;
+
+        /// <summary>
+        /// Estado ligado/desligado do R-12 atualmente equipado pelo jogador local (alternado por Ctrl + CapsLock).
+        /// Ao atribuir, grava no ItemId ativo e sincroniza via FIKA com todos os jogadores da raid.
         /// </summary>
         public static bool IsRadioPoweredOn
         {
             get => _isRadioPoweredOn;
-            set => _isRadioPoweredOn = value;
+            set
+            {
+                _isRadioPoweredOn = value;
+                string? activeId = _localActiveRadioItemId;
+                if (!string.IsNullOrEmpty(activeId))
+                {
+                    SetItemPowerState(activeId!, value, broadcast: true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Retorna se uma instância específica de R-12 (por ItemId) está ligada (default = true).
+        /// Funciona tanto para itens no inventário quanto para LootItem dropados no chão.
+        /// </summary>
+        public static bool GetItemPowerState(string? itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return true;
+            return _itemPowerStates.TryGetValue(itemId!, out bool isOn) ? isOn : true;
+        }
+
+        /// <summary>
+        /// Atualiza o estado ligado/desligado de uma instância específica de R-12 (por ItemId).
+        /// </summary>
+        public static void SetItemPowerState(string itemId, bool isOn, bool broadcast = false)
+        {
+            if (string.IsNullOrEmpty(itemId)) return;
+            _itemPowerStates[itemId] = isOn;
+
+            if (string.Equals(_localActiveRadioItemId, itemId, StringComparison.Ordinal))
+            {
+                _isRadioPoweredOn = isOn;
+            }
+
+            if (broadcast)
+            {
+                Network.SftNetwork.BroadcastRadioItemPower(itemId, isOn);
+            }
         }
 
         /// <summary>
@@ -37,13 +87,15 @@ namespace TRL_SpeakFromTarkov.Radio
         public static bool LocalHasRadioCached => _localHasRadio;
 
         /// <summary>
-        /// Atualiza o cache local do jogador (chamar somente na main thread).
+        /// Atualiza o cache local do jogador e herda automaticamente o estado ligado/desligado
+        /// do ItemId atualmente equipado (ex.: ao lootear um rádio do chão ou de outro jogador).
         /// </summary>
         public static bool RefreshLocalRadioState(bool force = false)
         {
             if (!Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance.MainPlayer == null)
             {
                 _localHasRadio = false;
+                _localActiveRadioItemId = null;
                 return false;
             }
 
@@ -56,27 +108,52 @@ namespace TRL_SpeakFromTarkov.Radio
             _lastCheckTime = now;
             var mainPlayer = Singleton<GameWorld>.Instance.MainPlayer;
             bool alive = mainPlayer.HealthController != null && mainPlayer.HealthController.IsAlive;
-            _localHasRadio = alive && HasWalkieTalkieEquipped(mainPlayer);
+            if (!alive)
+            {
+                _localHasRadio = false;
+                _localActiveRadioItemId = null;
+                return false;
+            }
+
+            Item? radioItem = FindWalkieTalkieItem(mainPlayer);
+            _localHasRadio = radioItem != null;
+            _localActiveRadioItemId = radioItem?.Id;
+
+            if (radioItem != null)
+            {
+                // Herda o estado ligado/desligado vinculado a esta instância exata do item
+                _isRadioPoweredOn = GetItemPowerState(radioItem.Id);
+            }
+
             return _localHasRadio;
         }
 
         public static void ResetCache()
         {
             _localHasRadio = false;
+            _localActiveRadioItemId = null;
+            _isRadioPoweredOn = true;
             _lastCheckTime = -10f;
+            _itemPowerStates.Clear();
         }
 
         /// <summary>
         /// Verifica se o Player possui o Walkie-Talkie R-12 equipado em algum SpecialSlot
         /// (ou, opcionalmente, nos bolsos/rig conforme configuração F12).
         /// </summary>
-        public static bool HasWalkieTalkieEquipped(Player? player)
+        public static bool HasWalkieTalkieEquipped(Player? player) => FindWalkieTalkieItem(player) != null;
+
+        /// <summary>
+        /// Retorna a instância do Item R-12 equipada pelo Player (SpecialSlot prioritário,
+        /// depois Bolsos/Rig se habilitado no F12).
+        /// </summary>
+        public static Item? FindWalkieTalkieItem(Player? player)
         {
-            if (player == null) return false;
+            if (player == null) return null;
             try
             {
                 var equipment = player.Profile?.Inventory?.Equipment;
-                if (equipment == null) return false;
+                if (equipment == null) return null;
 
                 // 1. Checa SpecialSlots dentro de Pockets (padrão EFT)
                 var pocketsSlot = equipment.GetSlot(EquipmentSlot.Pockets);
@@ -94,7 +171,7 @@ namespace TRL_SpeakFromTarkov.Radio
                             var item = slot.ContainedItem;
                             if (item != null && string.Equals(item.TemplateId, WalkieTalkieTplId, StringComparison.OrdinalIgnoreCase))
                             {
-                                return true;
+                                return item;
                             }
                         }
                     }
@@ -102,7 +179,8 @@ namespace TRL_SpeakFromTarkov.Radio
                     // 2. Fallback opcional: bolsos comuns (se habilitado no F12)
                     if (VoIPPlugin.AllowRadioInPocketsOrRig != null && VoIPPlugin.AllowRadioInPocketsOrRig.Value)
                     {
-                        if (ContainsWalkieTalkie(pocketsCompound)) return true;
+                        var found = FindWalkieTalkieInContainer(pocketsCompound);
+                        if (found != null) return found;
                     }
                 }
 
@@ -110,9 +188,10 @@ namespace TRL_SpeakFromTarkov.Radio
                 if (VoIPPlugin.AllowRadioInPocketsOrRig != null && VoIPPlugin.AllowRadioInPocketsOrRig.Value)
                 {
                     var vestSlot = equipment.GetSlot(EquipmentSlot.TacticalVest);
-                    if (vestSlot?.ContainedItem is CompoundItem vestCompound && ContainsWalkieTalkie(vestCompound))
+                    if (vestSlot?.ContainedItem is CompoundItem vestCompound)
                     {
-                        return true;
+                        var found = FindWalkieTalkieInContainer(vestCompound);
+                        if (found != null) return found;
                     }
                 }
             }
@@ -121,12 +200,12 @@ namespace TRL_SpeakFromTarkov.Radio
                 Network.SftNetwork.LogErrorThrottled("Erro ao verificar Walkie-Talkie no inventário", ex);
             }
 
-            return false;
+            return null;
         }
 
-        private static bool ContainsWalkieTalkie(CompoundItem container)
+        private static Item? FindWalkieTalkieInContainer(CompoundItem container)
         {
-            if (container.Grids == null) return false;
+            if (container.Grids == null) return null;
             for (int g = 0; g < container.Grids.Length; g++)
             {
                 var grid = container.Grids[g];
@@ -134,10 +213,10 @@ namespace TRL_SpeakFromTarkov.Radio
                 foreach (var item in grid.Items)
                 {
                     if (item != null && string.Equals(item.TemplateId, WalkieTalkieTplId, StringComparison.OrdinalIgnoreCase))
-                        return true;
+                        return item;
                 }
             }
-            return false;
+            return null;
         }
     }
 }

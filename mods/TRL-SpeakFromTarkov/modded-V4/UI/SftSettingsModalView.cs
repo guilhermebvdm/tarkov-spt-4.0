@@ -61,7 +61,7 @@ namespace TRL_SpeakFromTarkov.UI
         private readonly List<float> _samplesRecorded = new List<float>(256);
         private float _whisperMin = 0.003f, _whisperMax = 0.020f;
         private float _normalMin = 0.025f, _normalMax = 0.080f;
-        private float _loudMin = 0.090f, _loudMax = 0.200f;
+        private float _loudMax = 0.200f;
         private float _calWhisperToNormal = 0.022f;
         private float _calNormalToLoud = 0.085f;
         private float _calLoudMax = 0.150f;
@@ -187,6 +187,9 @@ namespace TRL_SpeakFromTarkov.UI
 
         void OnDestroy()
         {
+            // AUD-04-02: garante persistência imediata ao fechar o painel Alt+P
+            PlayerVolumeMixerHUD.FlushPendingSave();
+
             if (_activeInstance == this)
                 _activeInstance = null;
 
@@ -325,7 +328,7 @@ namespace TRL_SpeakFromTarkov.UI
             vlg.childForceExpandHeight = false;
 
             CreateText(titleCol.transform, "TRL // SPEAK FROM TARKOV", 18, FontStyle.Bold, TrlTheme.AccentStrong, TextAnchor.MiddleLeft);
-            CreateText(titleCol.transform, "MIXER DE VOZ & CALIBRADOR DE MICROFONE   •   v1.13.0", 11, FontStyle.Normal, TrlTheme.FgMuted, TextAnchor.MiddleLeft, useMono: true);
+            CreateText(titleCol.transform, "MIXER DE VOZ & CALIBRADOR DE MICROFONE   •   v1.16.5", 11, FontStyle.Normal, TrlTheme.FgMuted, TextAnchor.MiddleLeft, useMono: true);
 
             var closeBtn = CreateButton(innerGo.transform, "×", 36f, 34f, TrlTheme.Surface3, TrlTheme.Fg, 18, CloseFromUser);
             closeBtn.GetComponent<LayoutElement>().flexibleWidth = 0f;
@@ -536,45 +539,58 @@ namespace TRL_SpeakFromTarkov.UI
         {
             AddSectionHeader("REGULADOR DE VOLUME DAS VOZES DOS JOGADORES");
 
-            var inRaidIds = new HashSet<string>();
-            var players = new Dictionary<string, string>();
+            // Item 024 (Decisão D2): exibe apenas jogadores ativos na sessão atual:
+            // - Em raid: RegisteredPlayers humanos (inclui aliados mortos no Canal 2)
+            // - No menu: membros conectados ao canal de voz atual (MenuVoipHUD)
+            // O histórico salvo no JSON continua preservado sem poluir a lista.
+            var players = new List<(string ProfileId, string Nickname, string StatusLabel, Color StatusColor)>();
+            var seenIds = new HashSet<string>();
+            bool inRaid = Singleton<GameWorld>.Instantiated;
 
-            if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.AllAlivePlayersList != null)
+            if (inRaid && Singleton<GameWorld>.Instance.RegisteredPlayers != null)
             {
                 var mainId = Singleton<GameWorld>.Instance.MainPlayer?.ProfileId;
-                foreach (var p in Singleton<GameWorld>.Instance.AllAlivePlayersList)
+                foreach (var p in Singleton<GameWorld>.Instance.RegisteredPlayers)
                 {
-                    if (p == null || string.IsNullOrEmpty(p.ProfileId) || p.ProfileId == mainId) continue;
+                    if (p == null || string.IsNullOrEmpty(p.ProfileId) || p.IsYourPlayer || p.ProfileId == mainId) continue;
                     if (p.IsAI) continue;
-                    string nick = p.Profile?.Nickname ?? p.ProfileId;
-                    players[p.ProfileId] = nick;
-                    inRaidIds.Add(p.ProfileId);
+                    if (!seenIds.Add(p.ProfileId)) continue;
+
+                    string nick = p.Profile?.Nickname ?? PlayerVolumeMixerHUD.GetSavedNickname(p.ProfileId) ?? p.ProfileId;
                     PlayerVolumeMixerHUD.RegisterNickname(p.ProfileId, nick);
+
+                    bool isDead = p.HealthController != null && !p.HealthController.IsAlive;
+                    string status = isDead ? "MORTO (CANAL 2)" : "EM RAID";
+                    Color statusColor = isDead ? TrlTheme.Warning : TrlTheme.Success;
+                    players.Add((p.ProfileId, nick, status, statusColor));
                 }
             }
-
-            // Mescla também jogadores salvos anteriormente no JSON
-            var saved = PlayerVolumeMixerHUD.GetSavedPlayersSnapshot();
-            foreach (var kvp in saved)
+            else if (!inRaid && MenuVoipHUD.Instance != null)
             {
-                if (!players.ContainsKey(kvp.Key))
+                var menuMembers = MenuVoipHUD.Instance.GetConnectedChannelMembers();
+                foreach (var kvp in menuMembers)
                 {
-                    players[kvp.Key] = kvp.Value;
+                    if (!seenIds.Add(kvp.Key)) continue;
+                    PlayerVolumeMixerHUD.RegisterNickname(kvp.Key, kvp.Value);
+                    players.Add((kvp.Key, kvp.Value, "CANAL DO MENU", TrlTheme.Accent));
                 }
             }
 
             if (players.Count == 0)
             {
-                AddInfoBanner("Nenhum jogador remoto encontrado ainda. Entre em raid coop com aliados para ajustar o volume individual de cada voz aqui.");
+                string emptyMsg = inRaid
+                    ? "Nenhum outro jogador humano nesta raid. O volume individual dos aliados aparece aqui automaticamente quando houver jogadores na partida."
+                    : "Nenhum outro jogador conectado ao seu canal de voz no menu. Entre em um canal com aliados ou inicie uma raid coop para ajustar os volumes aqui.";
+                AddInfoBanner(emptyMsg);
             }
             else
             {
-                foreach (var kvp in players)
+                foreach (var entry in players)
                 {
-                    AddMixerPlayerRow(kvp.Key, kvp.Value, inRaidIds.Contains(kvp.Key));
+                    AddMixerPlayerRow(entry.ProfileId, entry.Nickname, entry.StatusLabel, entry.StatusColor);
                 }
 
-                AddActionRow("Resetar Todos os Jogadores", "Restaura o volume de todos os jogadores para 100% e remove todos os mutes.", "RESETAR TODOS", () =>
+                AddActionRow("Resetar Todos os Jogadores", "Restaura o volume de todos os jogadores salvos para 100% e remove todos os mutes.", "RESETAR TODOS", () =>
                 {
                     PlayerVolumeMixerHUD.ResetAllPlayersToDefault();
                     RebuildTabContent(0);
@@ -582,7 +598,7 @@ namespace TRL_SpeakFromTarkov.UI
             }
         }
 
-        private void AddMixerPlayerRow(string profileId, string nickname, bool isInRaid)
+        private void AddMixerPlayerRow(string profileId, string nickname, string statusLabel, Color statusColor)
         {
             var rowGo = CreateRowCard(56f);
             var hlg = rowGo.AddComponent<HorizontalLayoutGroup>();
@@ -604,7 +620,7 @@ namespace TRL_SpeakFromTarkov.UI
             vlg.childForceExpandHeight = false;
 
             CreateText(nameCol.transform, nickname, 13, FontStyle.Bold, TrlTheme.Fg, TextAnchor.MiddleLeft);
-            CreateText(nameCol.transform, isInRaid ? "EM RAID" : "SALVO NO HISTÓRICO", 10, FontStyle.Bold, isInRaid ? TrlTheme.Success : TrlTheme.FgFaint, TextAnchor.MiddleLeft, useMono: true);
+            CreateText(nameCol.transform, statusLabel, 10, FontStyle.Bold, statusColor, TextAnchor.MiddleLeft, useMono: true);
 
             bool muted = PlayerVolumeMixerHUD.IsPlayerMuted(profileId);
             float rawVol = PlayerVolumeMixerHUD.GetSavedRawVolume(profileId);
@@ -673,28 +689,9 @@ namespace TRL_SpeakFromTarkov.UI
 
         private void BuildCalibrationIntro()
         {
-            AddInfoBanner("Calibre seu microfone em 3 etapas rápidas (Sussurro, Voz Normal e Alto) para ajustar automaticamente o alcance da sua voz e o VAD.");
+            AddInfoBanner("Use a calibração automática em 3 etapas ou refine manualmente os limiares RMS abaixo (ordem automática: VAD < Sussurro < Normal < Teto).");
 
-            float curWhisper = VoIPPlugin.WhisperThreshold != null ? VoIPPlugin.WhisperThreshold.Value : 0.022f;
-            float curNormal = VoIPPlugin.NormalThreshold != null ? VoIPPlugin.NormalThreshold.Value : 0.085f;
-            float curLoud = VoIPPlugin.LoudThreshold != null ? VoIPPlugin.LoudThreshold.Value : 0.150f;
-            float curVad = VoIPPlugin.VADThreshold != null ? VoIPPlugin.VADThreshold.Value : 0.004f;
-
-            var card = CreateRowCard(120f);
-            var vlg = card.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(18, 18, 14, 14);
-            vlg.spacing = 6f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = false;
-
-            CreateText(card.transform, "LIMIARES ATUAIS SALVOS", 11, FontStyle.Bold, TrlTheme.Accent, TextAnchor.MiddleLeft, useMono: true);
-            CreateText(card.transform, $"•  Limiar VAD (ativação do mic):   {curVad:F3} RMS", 12, FontStyle.Normal, TrlTheme.Fg, TextAnchor.MiddleLeft, useMono: true);
-            CreateText(card.transform, $"•  Traço 1 (Sussurro → Normal):   {curWhisper:F3} RMS", 12, FontStyle.Normal, TrlTheme.Fg, TextAnchor.MiddleLeft, useMono: true);
-            CreateText(card.transform, $"•  Traço 2 (Normal → Alto):       {curNormal:F3} RMS   |   Teto 100%: {curLoud:F3} RMS", 12, FontStyle.Normal, TrlTheme.Fg, TextAnchor.MiddleLeft, useMono: true);
-
-            AddActionRow("Iniciar Nova Calibração", "Leva cerca de 15 segundos e salva os limites exatos no seu perfil.", "INICIAR CALIBRAÇÃO", () =>
+            AddActionRow("Calibração Automática (3 Etapas)", "Mede Sussurro, Voz Normal e Alto em ~15 segundos e calcula os limiares P10/P95 automaticamente.", "INICIAR CALIBRAÇÃO", () =>
             {
                 _calStep = CalibrationStep.Whisper;
                 _isRecordingPhase = false;
@@ -702,6 +699,145 @@ namespace TRL_SpeakFromTarkov.UI
                 _samplesRecorded.Clear();
                 RebuildTabContent(1);
             });
+
+            BuildManualThresholdControls();
+        }
+
+        /// <summary>
+        /// Item 024: seção de Ajuste Manual Fino na própria tela de Calibração (Alt+P),
+        /// garantindo invariante estrita VAD &lt; Sussurro &lt; Normal &lt; Teto ao arrastar qualquer slider.
+        /// </summary>
+        private void BuildManualThresholdControls()
+        {
+            AddSectionHeader("AJUSTE MANUAL FINO (LIMIARES RMS)");
+
+            const float MinStep = 0.002f;
+            float vadVal = VoIPPlugin.VADThreshold != null ? VoIPPlugin.VADThreshold.Value : 0.005f;
+            float whisperVal = VoIPPlugin.WhisperThreshold != null ? VoIPPlugin.WhisperThreshold.Value : 0.015f;
+            float normalVal = VoIPPlugin.NormalThreshold != null ? VoIPPlugin.NormalThreshold.Value : 0.060f;
+            float loudVal = VoIPPlugin.LoudThreshold != null ? VoIPPlugin.LoudThreshold.Value : 0.180f;
+
+            // Normaliza ordem inicial caso o .cfg antigo tenha valores invertidos
+            vadVal = Mathf.Clamp(vadVal, 0.001f, 0.150f);
+            whisperVal = Mathf.Clamp(Mathf.Max(whisperVal, vadVal + MinStep), 0.003f, 0.300f);
+            normalVal = Mathf.Clamp(Mathf.Max(normalVal, whisperVal + MinStep), 0.005f, 0.400f);
+            loudVal = Mathf.Clamp(Mathf.Max(loudVal, normalVal + MinStep), 0.010f, 0.500f);
+
+            Slider vadSlider = null!;
+            Slider whisperSlider = null!;
+            Slider normalSlider = null!;
+            Slider loudSlider = null!;
+            Text vadTxt = null!;
+            Text whisperTxt = null!;
+            Text normalTxt = null!;
+            Text loudTxt = null!;
+
+            void ApplyThresholds(float vad, float whisper, float normal, float loud)
+            {
+                vad = (float)Math.Round(Mathf.Clamp(vad, 0.001f, 0.150f), 3);
+                whisper = (float)Math.Round(Mathf.Clamp(whisper, 0.003f, 0.300f), 3);
+                normal = (float)Math.Round(Mathf.Clamp(normal, 0.005f, 0.400f), 3);
+                loud = (float)Math.Round(Mathf.Clamp(loud, 0.010f, 0.500f), 3);
+
+                if (VoIPPlugin.VADThreshold != null) VoIPPlugin.VADThreshold.Value = vad;
+                if (VoIPPlugin.WhisperThreshold != null) VoIPPlugin.WhisperThreshold.Value = whisper;
+                if (VoIPPlugin.NormalThreshold != null) VoIPPlugin.NormalThreshold.Value = normal;
+                if (VoIPPlugin.LoudThreshold != null) VoIPPlugin.LoudThreshold.Value = loud;
+
+                if (vadSlider != null) vadSlider.SetValueWithoutNotify(vad);
+                if (whisperSlider != null) whisperSlider.SetValueWithoutNotify(whisper);
+                if (normalSlider != null) normalSlider.SetValueWithoutNotify(normal);
+                if (loudSlider != null) loudSlider.SetValueWithoutNotify(loud);
+
+                if (vadTxt != null) vadTxt.text = $"{vad:F3} RMS";
+                if (whisperTxt != null) whisperTxt.text = $"{whisper:F3} RMS";
+                if (normalTxt != null) normalTxt.text = $"{normal:F3} RMS";
+                if (loudTxt != null) loudTxt.text = $"{loud:F3} RMS";
+            }
+
+            (vadSlider, vadTxt) = AddManualThresholdRow(
+                "Limiar VAD (Ativação do Mic)",
+                "Volume mínimo para abrir o microfone no modo VAD.",
+                0.001f, 0.150f, vadVal, v =>
+                {
+                    float w = Mathf.Max(whisperSlider.value, v + MinStep);
+                    float n = Mathf.Max(normalSlider.value, w + MinStep);
+                    float l = Mathf.Max(loudSlider.value, n + MinStep);
+                    ApplyThresholds(v, w, n, l);
+                });
+
+            (whisperSlider, whisperTxt) = AddManualThresholdRow(
+                "Sussurro → Normal (Traço 1)",
+                "Abaixo deste valor sua voz é considerada sussurro (alcance reduzido).",
+                0.003f, 0.300f, whisperVal, w =>
+                {
+                    float v = Mathf.Min(vadSlider.value, w - MinStep);
+                    float n = Mathf.Max(normalSlider.value, w + MinStep);
+                    float l = Mathf.Max(loudSlider.value, n + MinStep);
+                    ApplyThresholds(v, w, n, l);
+                });
+
+            (normalSlider, normalTxt) = AddManualThresholdRow(
+                "Normal → Alto (Traço 2)",
+                "Acima deste valor sua voz entra em faixa alta / grito (maior alcance).",
+                0.005f, 0.400f, normalVal, n =>
+                {
+                    float w = Mathf.Min(whisperSlider.value, n - MinStep);
+                    float v = Mathf.Min(vadSlider.value, w - MinStep);
+                    float l = Mathf.Max(loudSlider.value, n + MinStep);
+                    ApplyThresholds(v, w, n, l);
+                });
+
+            (loudSlider, loudTxt) = AddManualThresholdRow(
+                "Teto / Grito 100%",
+                "Nível RMS máximo que preenche 100% da barra de voz na HUD.",
+                0.010f, 0.500f, loudVal, l =>
+                {
+                    float n = Mathf.Min(normalSlider.value, l - MinStep);
+                    float w = Mathf.Min(whisperSlider.value, n - MinStep);
+                    float v = Mathf.Min(vadSlider.value, w - MinStep);
+                    ApplyThresholds(v, w, n, l);
+                });
+
+            AddActionRow("Restaurar Padrões de Limiar", "Volta VAD (0.005), Sussurro (0.015), Normal (0.060) e Teto (0.180) para os padrões.", "RESTAURAR PADRÕES", () =>
+            {
+                ApplyThresholds(0.005f, 0.015f, 0.060f, 0.180f);
+            });
+        }
+
+        private (Slider Slider, Text ValueText) AddManualThresholdRow(string label, string desc, float min, float max, float initialValue, Action<float> onChanged)
+        {
+            var rowGo = CreateRowCard(56f);
+            var hlg = rowGo.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(16, 16, 8, 8);
+            hlg.spacing = 12f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            var txtCol = CreateUiObject("TextCol", rowGo.transform);
+            txtCol.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            var vlg = txtCol.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 2f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            CreateText(txtCol.transform, label, 13, FontStyle.Bold, TrlTheme.Fg, TextAnchor.MiddleLeft);
+            CreateText(txtCol.transform, desc, 11, FontStyle.Normal, TrlTheme.FgMuted, TextAnchor.MiddleLeft);
+
+            var valTxt = CreateText(rowGo.transform, $"{initialValue:F3} RMS", 12, FontStyle.Bold, TrlTheme.AccentStrong, TextAnchor.MiddleRight, useMono: true);
+            var valLe = valTxt.gameObject.AddComponent<LayoutElement>();
+            valLe.preferredWidth = 86f;
+            valLe.minWidth = 86f;
+
+            var slider = CreateTrlSlider(rowGo.transform, 210f, min, max, initialValue, onChanged);
+            slider.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0f;
+
+            return (slider, valTxt);
         }
 
         private void BuildCalibrationRecordingStep(string title, string instruction, string phrase, CalibrationStep nextStep)
@@ -796,17 +932,24 @@ namespace TRL_SpeakFromTarkov.UI
                     RebuildTabContent(1);
                 });
 
-            if (_stepAnalyzed)
-            {
-                CreateButton(btnRow.transform, nextStep == CalibrationStep.Summary ? "VER RESUMO >>" : "PRÓXIMA ETAPA >>", 160f, 34f, TrlTheme.Success, TrlTheme.FgOnAccent, 12, () =>
+            // Item 024: botão de avanço sempre visível (cinza/desabilitado antes da análise → verde/clicável após concluir)
+            var nextBtnGo = CreateButton(
+                btnRow.transform,
+                nextStep == CalibrationStep.Summary ? "VER RESUMO >>" : "PRÓXIMA ETAPA >>",
+                160f, 34f,
+                _stepAnalyzed ? TrlTheme.Success : TrlTheme.Surface3,
+                _stepAnalyzed ? TrlTheme.FgOnAccent : TrlTheme.FgFaint,
+                12, () =>
                 {
+                    if (!_stepAnalyzed) return;
                     _isRecordingPhase = false;
                     _stepAnalyzed = false;
                     _samplesRecorded.Clear();
                     _calStep = nextStep;
                     RebuildTabContent(1);
                 });
-            }
+            var nextBtn = nextBtnGo.GetComponent<Button>();
+            if (nextBtn != null) nextBtn.interactable = _stepAnalyzed;
 
             CreateButton(btnRow.transform, "CANCELAR", 110f, 34f, TrlTheme.Surface3, TrlTheme.Fg, 11, () =>
             {
@@ -890,7 +1033,6 @@ namespace TRL_SpeakFromTarkov.UI
                     _normalMax = activePeak;
                     break;
                 case CalibrationStep.Loud:
-                    _loudMin = activeTrough;
                     _loudMax = activePeak;
                     _calWhisperToNormal = (float)Math.Round(_whisperMax, 3);
                     _calNormalToLoud = (float)Math.Round(_normalMax, 3);

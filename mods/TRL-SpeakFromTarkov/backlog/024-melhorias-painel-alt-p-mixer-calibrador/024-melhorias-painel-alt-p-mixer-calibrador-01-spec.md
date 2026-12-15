@@ -2,7 +2,7 @@
 
 - **Mod:** `TRL-SpeakFromTarkov`
 - **Target / Fork:** `mods/TRL-SpeakFromTarkov/modded-V4/`
-- **Achados de origem:** `AUD-04-02` ([relatorio-auditoria-codigo-04.md](../../docs/relatorio-auditoria-codigo-04.md)) + refinamentos de UX do painel `Alt + P`
+- **Achados de origem:** Grupo B (UX) da [conferência da auditoria 04](../../docs/relatorio-conferencia-auditoria-codigo-04.md) (`CONF-04-03`, Decisões D2/D3). *(Nota: `AUD-04-02` foi movido para o Grupo A / Item 023.)*
 - **Status:** ⚪ Backlog
 - **Data:** 2026-12-08
 
@@ -12,9 +12,10 @@
 
 1. **Salvamento automático do Mixer (`AUD-04-02`):**
    - Garantir que `FlushPendingSave()` (debounce ~1s) rode sempre que `_saveDirty == true` e também imediatamente ao fechar o painel `Alt + P`, sem depender de `PlayerVolumeMixerHUD.IsOpen`.
-2. **Exibição condicional na aba `MIXER DE JOGADORES`:**
-   - Exibir no painel **apenas os jogadores remotos que estão na raid atual** com o jogador.
-   - O histórico salvo em `TRL-SpeakFromTarkov-PlayersVolume.json` **continua sendo preservado integralmente**: quando um amigo ausente voltar em uma raid futura, seu volume/mute salvo é restaurado automaticamente.
+2. **Exibição condicional na aba `MIXER DE JOGADORES` (Decisão D2 aprovada):**
+   - **Em raid:** exibir todos os jogadores humanos registrados (`GameWorld.RegisteredPlayers` sem `IsAI`), incluindo amigos **mortos no Canal 2** (para poder ajustar volume/mute deles também).
+   - **No menu:** exibir os membros do canal de voz conectado (`MenuVoipHUD`).
+   - O histórico salvo em `TRL-SpeakFromTarkov-PlayersVolume.json` **continua sendo preservado integralmente** sem poluir a lista com jogadores ausentes.
 3. **Botão de avanço sempre visível na aba `CALIBRADOR DE VOZ`:**
    - Manter o botão `PRÓXIMA ETAPA >>` / `VER RESUMO >>` **sempre visível** na linha de botões durante as 3 fases de gravação.
    - Antes de concluir a gravação/análise da etapa atual: botão **cinza (`Surface3`) e desabilitado (`interactable = false`)**.
@@ -26,6 +27,7 @@
      - Limiar `Normal → Alto` (`NormalThreshold`);
      - Limiar `Teto / Grito 100%` (`LoudThreshold`).
    - Permite ao jogador calibrar automaticamente primeiro e depois refinar manualmente sem precisar sair do painel.
+   - **Regra de invariante:** os sliders devem manter a ordem `VAD < Sussurro < Normal < Teto` (clamp automático ao arrastar) para impedir limiares invertidos.
 
 ---
 

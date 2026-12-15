@@ -8,9 +8,7 @@ namespace TRL_SpeakFromTarkov.UI
         public VoipProcessor Processor { get; set; } = null!;
         public byte CurrentChannel { get; set; }
         
-        private Texture2D? fillTexture;
         private Texture2D? bgTexture;
-        private Texture2D? whiteTexture;
         private Texture2D? redTex;
         private Texture2D? greenTex;
         private Texture2D? yellowTex;
@@ -23,12 +21,14 @@ namespace TRL_SpeakFromTarkov.UI
         private GUIStyle? _labelStyle;
         private GUIStyle? _barLabelStyle;
         private GUIStyle? _profStyle;
+        private GUIStyle? _roomOverlayStyle;
+        private float _lastRoomOverlayRefresh = -10f;
+        private string _cachedRoomOverlayText = string.Empty;
+        private bool _cachedRoomOverlayActive = false;
         
         public void Initialize()
         {
-            fillTexture  = MakeTex(Color.green);
             bgTexture    = MakeTex(new Color(0f, 0f, 0f, 0.85f));
-            whiteTexture = MakeTex(Color.white);
             redTex       = MakeTex(Color.red);
             greenTex     = MakeTex(Color.green);
             yellowTex    = MakeTex(Color.yellow);
@@ -38,9 +38,7 @@ namespace TRL_SpeakFromTarkov.UI
 
         private void OnDestroy()
         {
-            DestroyTex(ref fillTexture);
             DestroyTex(ref bgTexture);
-            DestroyTex(ref whiteTexture);
             DestroyTex(ref redTex);
             DestroyTex(ref greenTex);
             DestroyTex(ref yellowTex);
@@ -87,24 +85,98 @@ namespace TRL_SpeakFromTarkov.UI
         
         void OnGUI()
         {
-            if (VoIPPlugin.EnableDebugVoipHUD == null || !VoIPPlugin.EnableDebugVoipHUD.Value) return;
-            if (Processor == null) return;
+            bool showVoipDebug = VoIPPlugin.EnableDebugVoipHUD != null && VoIPPlugin.EnableDebugVoipHUD.Value && Processor != null;
+            bool showRoomOverlay = VoIPPlugin.ShowReverbRoomDebugOverlay != null && VoIPPlugin.ShowReverbRoomDebugOverlay.Value;
+            bool showLatencyMeter = VoIPPlugin.SelfVoiceLatencyMeter != null && VoIPPlugin.SelfVoiceLatencyMeter.Value;
+            if (!showVoipDebug && !showRoomOverlay && !showLatencyMeter) return;
+
             GUI.depth = -1000;
-            
-            // Botão Interativo de Profiler
-            string btnText = VoIPPlugin.IsAudioDebugActive ? "[PROFILER ON]" : "[PROFILER OFF]";
-            if (_btnStyle == null) _btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 9 };
-            if (GUI.Button(new Rect(205, 8, 115, 20), btnText, _btnStyle))
+
+            if (showVoipDebug)
             {
-                VoIPPlugin.IsAudioDebugActive = !VoIPPlugin.IsAudioDebugActive;
+                // Botão Interativo de Profiler
+                string btnText = VoIPPlugin.IsAudioDebugActive ? "[PROFILER ON]" : "[PROFILER OFF]";
+                if (_btnStyle == null) _btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 9 };
+                if (GUI.Button(new Rect(205, 8, 115, 20), btnText, _btnStyle))
+                {
+                    VoIPPlugin.IsAudioDebugActive = !VoIPPlugin.IsAudioDebugActive;
+                }
             }
 
             if (Event.current.type != EventType.Repaint) return;
-            
-            DrawBackground();
-            DrawStatusDot();
-            DrawLabel();
-            DrawBar();
+
+            if (showVoipDebug)
+            {
+                DrawBackground();
+                DrawStatusDot();
+                DrawLabel();
+                DrawBar();
+            }
+
+            if (showRoomOverlay)
+            {
+                DrawReverbRoomOverlay(showVoipDebug ? 96f : 8f);
+            }
+
+            if (showLatencyMeter)
+            {
+                float y = 8f + (showVoipDebug ? 88f : 0f) + (showRoomOverlay ? 104f : 0f);
+                if (_roomOverlayStyle == null)
+                {
+                    _roomOverlayStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, fontStyle = FontStyle.Normal, wordWrap = true };
+                }
+                _roomOverlayStyle.normal.textColor = new Color(0.65f, 0.85f, 1.0f);
+                if (bgTexture != null) GUI.DrawTexture(new Rect(5f, y, 520f, 96f), bgTexture);
+                GUI.Label(new Rect(12f, y + 5f, 506f, 86f), WasapiSelfReverbEngine.LatencyReport, _roomOverlayStyle);
+            }
+        }
+
+        private void DrawReverbRoomOverlay(float yPos)
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastRoomOverlayRefresh >= 0.20f)
+            {
+                _lastRoomOverlayRefresh = now;
+                RemoteSpeaker.RefreshRoomDebugSnapshot();
+                var info = RemoteSpeaker.LastRoomDebugInfo;
+                _cachedRoomOverlayActive = info.FinalWet > 0.0005f;
+
+                if (!info.Valid)
+                {
+                    _cachedRoomOverlayText = $"[SFT REVERB ROOM]\nStatus: {info.Status}";
+                }
+                else
+                {
+                    string blendLine = !string.IsNullOrEmpty(info.BlendNeighborName)
+                        ? $"\nBlend: {info.BlendNeighborName}"
+                        : string.Empty;
+                    string worldFx = GameWorldReverbFilter.IsEffectivelyActive ? "WorldFX: ON" : "WorldFX: OFF";
+                    _cachedRoomOverlayText =
+                        $"[SFT REVERB ROOM]  {info.Status}  |  {worldFx}\n" +
+                        $"Name: {info.RoomName}\n" +
+                        $"Type: {info.RoomType} | Size: {info.RoomSize:F0} | Out: {(info.IsOutdoor ? "Yes" : "No")}\n" +
+                        $"BSG Send: {info.BsgReverbSend:F2} | Wet: {info.FinalWet:F2} | Decay: {info.FinalDecay:F2}" +
+                        blendLine;
+                }
+            }
+
+            if (_roomOverlayStyle == null)
+            {
+                _roomOverlayStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Normal,
+                    wordWrap = true
+                };
+            }
+
+            _roomOverlayStyle.normal.textColor = _cachedRoomOverlayActive ? new Color(0.55f, 1.0f, 0.65f) : new Color(0.85f, 0.85f, 0.85f);
+            float height = _cachedRoomOverlayText.IndexOf("Blend", System.StringComparison.Ordinal) >= 0 ? 94f : 78f;
+            if (bgTexture != null)
+            {
+                GUI.DrawTexture(new Rect(5f, yPos, 430f, height), bgTexture);
+            }
+            GUI.Label(new Rect(12f, yPos + 5f, 416f, height - 10f), _cachedRoomOverlayText, _roomOverlayStyle);
         }
         
         private void DrawBackground()

@@ -29,10 +29,22 @@ namespace TRL_SpeakFromTarkov.Network
     {
         private static ManualLogSource Log => VoIPPlugin.Log;
         private Dictionary<string, RemoteSpeaker> remoteSpeakers = new Dictionary<string, RemoteSpeaker>();
+        // AUD-04-12.2: dicionário separado para o Canal 3 (rádio) — elimina concatenação $"{profileId}_radio" em 50Hz
+        private readonly Dictionary<string, RemoteSpeaker> _radioSpeakers = new Dictionary<string, RemoteSpeaker>();
+        // Item 037: pool de speakers ancorados a rádios dropados LIGADOS no chão, indexado por LootItem.ItemId
+        // (desacoplado do jogador remetente — toca tanto voz de amigos quanto a própria voz vinda de outro rádio)
+        private readonly Dictionary<string, RemoteSpeaker> _groundRadioSpeakers = new Dictionary<string, RemoteSpeaker>();
+        private readonly Dictionary<string, float> _groundRadioKeyedUntil = new Dictionary<string, float>();
+        private readonly List<string> _expiredGroundRadios = new List<string>(8);
         // Rastreamento de rajadas de rádio (Canal 3) por ProfileId para disparar squelch de abertura/fechamento
         private readonly Dictionary<string, float> _activeRadioSenders = new Dictionary<string, float>();
         private readonly List<string> _expiredRadioSenders = new List<string>(8);
         private const float RadioSquelchCloseTimeout = 0.35f;
+
+        /// <summary>
+        /// Item 032 (Half-Duplex / BCLO): true enquanto outro operador estiver transmitindo no Canal 3.
+        /// </summary>
+        public bool IsRadioChannelBusy => _activeRadioSenders.Count > 0;
 
         public bool IsSessionActive { get; private set; } = false;
         public string LocalSessionId { get; private set; } = System.Guid.NewGuid().ToString();
@@ -161,33 +173,54 @@ namespace TRL_SpeakFromTarkov.Network
 
         private void UpdateRemoteRadioSquelchTimeouts()
         {
-            if (_activeRadioSenders.Count == 0) return;
             float now = Time.unscaledTime;
-            _expiredRadioSenders.Clear();
-            foreach (var kvp in _activeRadioSenders)
+
+            if (_activeRadioSenders.Count > 0)
             {
-                if (now - kvp.Value >= RadioSquelchCloseTimeout)
+                _expiredRadioSenders.Clear();
+                foreach (var kvp in _activeRadioSenders)
                 {
-                    _expiredRadioSenders.Add(kvp.Key);
+                    if (now - kvp.Value >= RadioSquelchCloseTimeout)
+                    {
+                        _expiredRadioSenders.Add(kvp.Key);
+                    }
+                }
+
+                if (_expiredRadioSenders.Count > 0)
+                {
+                    for (int i = 0; i < _expiredRadioSenders.Count; i++)
+                    {
+                        string expiredId = _expiredRadioSenders[i];
+                        _activeRadioSenders.Remove(expiredId);
+                        if (_radioSpeakers.TryGetValue(expiredId, out var radioSpeaker) && radioSpeaker != null)
+                        {
+                            radioSpeaker.SetRemoteRadioKeyed(false);
+                        }
+                    }
+                    Core.VoipController.Instance?.radioSquelch?.PlayClose();
                 }
             }
 
-            if (_expiredRadioSenders.Count > 0)
+            // Item 037: encerra portadora (chiado) dos speakers de chão quando a transmissão para ou o item é looteado
+            if (_groundRadioKeyedUntil.Count > 0)
             {
-                for (int i = 0; i < _expiredRadioSenders.Count; i++)
+                _expiredGroundRadios.Clear();
+                foreach (var kvp in _groundRadioKeyedUntil)
                 {
-                    string expiredId = _expiredRadioSenders[i];
-                    _activeRadioSenders.Remove(expiredId);
-                    if (remoteSpeakers.TryGetValue($"{expiredId}_radio", out var radioSpeaker) && radioSpeaker != null)
+                    if (now >= kvp.Value)
                     {
-                        radioSpeaker.SetRemoteRadioKeyed(false);
+                        _expiredGroundRadios.Add(kvp.Key);
                     }
                 }
-                if (_activeRadioSenders.Count == 0)
+                for (int i = 0; i < _expiredGroundRadios.Count; i++)
                 {
-                    Core.VoipController.Instance?.radioSquelch?.SetRemoteCarrierActive(false);
+                    string itemId = _expiredGroundRadios[i];
+                    _groundRadioKeyedUntil.Remove(itemId);
+                    if (_groundRadioSpeakers.TryGetValue(itemId, out var spk) && spk != null)
+                    {
+                        spk.SetRemoteRadioKeyed(false);
+                    }
                 }
-                Core.VoipController.Instance?.radioSquelch?.PlayClose();
             }
         }
 
@@ -214,9 +247,10 @@ namespace TRL_SpeakFromTarkov.Network
                 currentManager.RegisterPacket<SftChannelAnnouncementPacket>(OnReceiveChannelAnnouncement);
                 currentManager.RegisterPacket<SftBotVoicePowerPacket>(OnReceiveBotVoicePower);
                 currentManager.RegisterPacket<SftRadioStatePacket>(OnReceiveRadioState);
+                currentManager.RegisterPacket<SftRadioItemPowerPacket>(OnReceiveRadioItemPower);
 
                 _lastRegisteredManager = currentManager;
-                Log?.LogInfo($"[SFT] Pacotes VOIP (+Canais +Radio3P) registrados no NetPacketProcessor do FIKA ({currentManager.GetType().Name}).");
+                Log?.LogInfo($"[SFT] Pacotes VOIP (+Canais +Radio3P +RadioItemPower) registrados no NetPacketProcessor do FIKA ({currentManager.GetType().Name}).");
             }
             catch (Exception ex)
             {
@@ -313,6 +347,8 @@ namespace TRL_SpeakFromTarkov.Network
                     }
                     else
                     {
+                        if (pending.Channel == RadioEquipmentManager.RadioChannelId)
+                            RadioNetDiag("TX: pacote de rádio enviado (você é " + (Fika.Core.Main.Utils.FikaBackendUtils.IsServer ? "host" : "convidado") + ")");
                         // Canal 1 (menu) / Canal 2 (espectador) — comportamento inalterado.
                         Singleton<IFikaNetworkManager>.Instance.SendData(
                             ref packet, Fika.Core.Networking.LiteNetLib.DeliveryMethod.Unreliable, broadcast: true);
@@ -481,8 +517,20 @@ namespace TRL_SpeakFromTarkov.Network
                 if (_lastRegisteredManager == null) return;
                 if (string.IsNullOrEmpty(packet.ProfileId)) return;
 
-                var observedPlayer = _lastRegisteredManager.ObservedPlayers?
-                    .FirstOrDefault(p => p != null && p.ProfileId == packet.ProfileId);
+                // AUD-04-12.4: busca direta sem LINQ/alocação de closure
+                Fika.Core.Main.Players.ObservedPlayer? observedPlayer = null;
+                var observedList = _lastRegisteredManager.ObservedPlayers;
+                if (observedList != null)
+                {
+                    foreach (var p in observedList)
+                    {
+                        if (p != null && p.ProfileId == packet.ProfileId)
+                        {
+                            observedPlayer = p;
+                            break;
+                        }
+                    }
+                }
                 if (observedPlayer == null) return;
 
                 var controller = observedPlayer.gameObject.GetComponent<ObservedRadioHandController>();
@@ -497,6 +545,43 @@ namespace TRL_SpeakFromTarkov.Network
             catch (Exception ex)
             {
                 LogErrorThrottled("Erro no callback OnReceiveRadioState", ex);
+            }
+        }
+
+        /// <summary>
+        /// Item 035: sincroniza o estado Ligado/Desligado vinculado ao ItemId único do R-12 para toda a raid.
+        /// </summary>
+        public static void BroadcastRadioItemPower(string itemId, bool isOn)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(itemId)) return;
+                EnsurePacketsRegistered();
+                if (_lastRegisteredManager == null) return;
+
+                var packet = new SftRadioItemPowerPacket
+                {
+                    ItemId = itemId,
+                    IsOn = isOn
+                };
+                _lastRegisteredManager.SendData(ref packet, Fika.Core.Networking.LiteNetLib.DeliveryMethod.ReliableOrdered, broadcast: true);
+            }
+            catch (Exception ex)
+            {
+                LogErrorThrottled("Erro ao enviar SftRadioItemPowerPacket", ex);
+            }
+        }
+
+        private static void OnReceiveRadioItemPower(SftRadioItemPowerPacket packet)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(packet.ItemId)) return;
+                RadioEquipmentManager.SetItemPowerState(packet.ItemId, packet.IsOn, broadcast: false);
+            }
+            catch (Exception ex)
+            {
+                LogErrorThrottled("Erro no callback OnReceiveRadioItemPower", ex);
             }
         }
 
@@ -546,7 +631,8 @@ namespace TRL_SpeakFromTarkov.Network
                 }
 
                 // 2. Transmite via HTTP para o Servidor SPT (Visível para TODOS no Menu Principal)
-                Task.Run(() =>
+                // AUD-04-03.4: usa RequestHandler.PostJsonAsync do SPT (reutiliza cliente HTTP interno sem Socket Exhaustion nem .Result bloqueante)
+                Task.Run(async () =>
                 {
                     try
                     {
@@ -560,13 +646,7 @@ namespace TRL_SpeakFromTarkov.Network
                             action = (int)action
                         };
                         string json = UnityEngine.JsonUtility.ToJson(dto);
-                        string serverUrl = SPT.Common.Http.RequestHandler.Host;
-                        if (!serverUrl.EndsWith("/")) serverUrl += "/";
-                        
-                        using var client = new System.Net.Http.HttpClient();
-                        client.Timeout = TimeSpan.FromSeconds(3);
-                        var content = new System.Net.Http.StringContent(json, System.Text.Encoding.UTF8, "application/json");
-                        var response = client.PostAsync(serverUrl + "sft/channels/announce", content).Result;
+                        await SPT.Common.Http.RequestHandler.PostJsonAsync("/sft/channels/announce", json);
                     }
                     catch (Exception ex)
                     {
@@ -587,6 +667,9 @@ namespace TRL_SpeakFromTarkov.Network
             {
                 if (VoIPPlugin.EnableMod != null && !VoIPPlugin.EnableMod.Value) return;
 
+                if (channel == RadioEquipmentManager.RadioChannelId)
+                    RadioNetDiag("RX: pacote de rádio chegou da rede (via " + context + ", você é " + (Fika.Core.Main.Utils.FikaBackendUtils.IsServer ? "host" : "convidado") + ")");
+
                 bool inRaid = Singleton<GameWorld>.Instantiated;
                 bool inMenuChannel = (UI.MenuVoipHUD.Instance != null && UI.MenuVoipHUD.Instance.ConnectedChannelId.HasValue);
 
@@ -603,6 +686,27 @@ namespace TRL_SpeakFromTarkov.Network
             {
                 LogErrorThrottled($"Erro no callback {context}", ex);
             }
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, float> _radioRxDiagLast = new System.Collections.Generic.Dictionary<string, float>();
+
+        /// <summary>v1.26.10: diagnóstico do recebimento do rádio (canal 3). Uma linha por motivo a cada 3 s (ok: a cada 5 s).</summary>
+        private static void RadioRxDiag(string msg, bool ok = false)
+        {
+            string key = ok ? "ok" : msg;
+            float now = Time.unscaledTime;
+            if (_radioRxDiagLast.TryGetValue(key, out float last) && now - last < (ok ? 5f : 3f)) return;
+            _radioRxDiagLast[key] = now;
+            VoIPPlugin.Log.LogInfo("[SFT][RadioRX] " + (ok ? "" : "DESCARTADO: ") + msg);
+        }
+
+        /// <summary>v1.26.10: marca, no log, que um pacote de rádio saiu daqui (TX) ou chegou da rede (RX), a cada 5 s por tipo.</summary>
+        private static void RadioNetDiag(string msg)
+        {
+            float now = Time.unscaledTime;
+            if (_radioRxDiagLast.TryGetValue(msg, out float last) && now - last < 5f) return;
+            _radioRxDiagLast[msg] = now;
+            VoIPPlugin.Log.LogInfo("[SFT][RadioNet] " + msg);
         }
 
         private void HandleVoipPacket(string profileId, byte channel, byte[] audioData, float voiceLevel)
@@ -645,16 +749,57 @@ namespace TRL_SpeakFromTarkov.Network
                 // No Canal 0 (Proximidade 3D) ou Canal 3 (Rádio), jogadores vivos NUNCA escutam fantasmas/jogadores mortos
                 if ((channel == 0 || channel == RadioEquipmentManager.RadioChannelId) && isLocalAlive && !isSenderAlive)
                 {
+                    if (channel == RadioEquipmentManager.RadioChannelId)
+                        RadioRxDiag("remetente não encontrado vivo (senderPlayer=" + (senderPlayer != null ? "achado, morto" : "null") + ")");
                     return;
                 }
 
-                // Canal 3 (Walkie-Talkie): ouvinte vivo precisa ter o R-12 equipado; espectador pode acompanhar
+                // Canal 3 (Walkie-Talkie):
+                // - Item 032 (Half-Duplex): enquanto o operador local transmite (TX), não recebe Canal 3.
+                // - Item 031 (Nível 1 + Nível 2) + Item 035 (Rádio no chão + Bots):
+                //   * Host notifica bots próximos de rádios ligados tocando (no corpo ou dropados no chão).
+                //   * Ouvinte vivo com R-12 ligado ouve do próprio aparelho;
+                //   * Ouvinte vivo SEM rádio ouve em 3D curto alcance se houver aliado próximo OU R-12 dropado ligado no chão.
+                bool localHasPoweredRadio = isLocalAlive && RadioEquipmentManager.RefreshLocalRadioState() && RadioEquipmentManager.IsRadioPoweredOn;
+                Transform? nearbyRadioAnchor = null;
+
                 if (channel == RadioEquipmentManager.RadioChannelId)
                 {
                     if (VoIPPlugin.EnableWalkieTalkie != null && !VoIPPlugin.EnableWalkieTalkie.Value)
+                    {
+                        RadioRxDiag("'Enable Walkie-Talkie' desligado no F12");
                         return;
-                    if (isLocalAlive && (!RadioEquipmentManager.RefreshLocalRadioState() || !RadioEquipmentManager.IsRadioPoweredOn))
+                    }
+
+                    // Item 035: no Host, notifica bots (SAIN/vanilla) sobre rádios ligados tocando na cintura ou no chão
+                    if (Fika.Core.Main.Utils.FikaBackendUtils.IsServer && voiceLevel > 0.008f)
+                    {
+                        NotifyBotsOfActiveRadioSpeakers(gameWorld, senderPlayer ?? mainPlayer, profileId);
+                    }
+
+                    // Item 037: alimenta rádios LIGADOS dropados no chão independentemente de o jogador local
+                    // estar carregando outro rádio (cada aparelho dropado toca de forma autônoma em 3D).
+                    if (isLocalAlive && (VoIPPlugin.RadioNearbyOthersAudible == null || VoIPPlugin.RadioNearbyOthersAudible.Value))
+                    {
+                        float playerVol = UI.PlayerVolumeMixerHUD.GetPlayerEffectiveVolume(profileId);
+                        FeedGroundRadios(audioData, voiceLevel, playerVol, notifyBots: false);
+                    }
+
+                    bool halfDuplex = VoIPPlugin.RadioHalfDuplex == null || VoIPPlugin.RadioHalfDuplex.Value;
+                    if (halfDuplex && Core.VoipController.Instance?.processor?.IsRadioPTTActive == true)
+                    {
+                        RadioRxDiag("half-duplex: você está transmitindo (PTT do rádio ativo)");
                         return;
+                    }
+
+                    if (isLocalAlive && !localHasPoweredRadio)
+                    {
+                        bool allowNearby = VoIPPlugin.RadioNearbyOthersAudible == null || VoIPPlugin.RadioNearbyOthersAudible.Value;
+                        if (!allowNearby) { RadioRxDiag("seu R-12 não está ligado e 'Nearby Radio Audible' está desligado"); return; }
+
+                        nearbyRadioAnchor = FindClosestNearbyPoweredRadioAnchor(gameWorld, mainPlayer, profileId);
+                        if (nearbyRadioAnchor == null) { RadioRxDiag("seu R-12 não está ligado (temLocal=" + RadioEquipmentManager.LocalHasRadioCached + ", ligado=" + RadioEquipmentManager.IsRadioPoweredOn + ") e não há rádio ligado por perto"); return; }
+                    }
                 }
 
                 // ── 2. SPATIAL CULLING ZERO-ALLOC (sqrMagnitude) — apenas para ouvinte VIVO ──
@@ -679,36 +824,87 @@ namespace TRL_SpeakFromTarkov.Network
                 || (myChannel == 2 && channel == 0)
                 || (isRadioPacket && (myChannel == 0 || myChannel == 2));
             if (!isChannelAllowed)
+            {
+                if (isRadioPacket) RadioRxDiag("canal do rádio não aceito: seu canal atual é " + myChannel);
                 return;
+            }
 
-            // Chave separada para rádio permite Dupla Transmissão (Canal 3 2D + Canal 0 3D) sem colidir buffers
-            string speakerKey = isRadioPacket ? $"{profileId}_radio" : profileId;
-
-            RemoteSpeaker speaker;
-            if (!remoteSpeakers.TryGetValue(speakerKey, out speaker) || speaker == null)
+            // AUD-04-12.2: dicionário separado para rádio permite Dupla Transmissão (Canal 3 2D + Canal 0 3D)
+            // sem colidir buffers e sem alocar string concatenada a 50 pacotes/segundo.
+            var targetSpeakers = isRadioPacket ? _radioSpeakers : remoteSpeakers;
+            if (!targetSpeakers.TryGetValue(profileId, out RemoteSpeaker speaker) || speaker == null)
             {
                 speaker = CreateRemoteSpeaker(profileId);
                 if (speaker == null) return;
-                remoteSpeakers[speakerKey] = speaker;
+                targetSpeakers[profileId] = speaker;
             }
 
             if (inRaid && gameWorld != null)
             {
                 if (isRadioPacket)
                 {
-                    // Canal 3 (Walkie-Talkie R-12): 2D Global com filtro Bandpass + estática + squelch
-                    speaker.SetEmergency2DMode(true);
+                    // Canal 3 (Walkie-Talkie R-12): perfil DSP de rádio + espacialização 3D (Item 031 Nível 1/2)
                     speaker.SetRadioProfile(true);
                     float radioVol = VoIPPlugin.RadioVolume != null ? VoIPPlugin.RadioVolume.Value : 1.0f;
                     float playerVol = UI.PlayerVolumeMixerHUD.GetPlayerEffectiveVolume(profileId);
                     speaker.SetVolume(playerVol * radioVol);
 
-                    if (speaker.transform.parent != null)
+                    var mp = gameWorld.MainPlayer;
+                    bool mpAlive = mp != null && mp.HealthController != null && mp.HealthController.IsAlive;
+                    bool spatialEnabled = VoIPPlugin.RadioSpatial3DAudio == null || VoIPPlugin.RadioSpatial3DAudio.Value;
+                    bool ownRadio = mpAlive && RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn;
+
+                    if (ownRadio && spatialEnabled)
                     {
-                        speaker.transform.SetParent(null, false);
-                        speaker.transform.position = Vector3.zero;
+                        // Nível 1: ancora no próprio R-12 (mão esquerda se sacado, cintura Pelvis se guardado), sem auto-oclusão
+                        Transform? ownAnchor = Core.VoipController.Instance?.radioHandController?.GetLocalRadioAudioAnchor(mp);
+                        if (ownAnchor != null)
+                        {
+                            if (speaker.transform.parent != ownAnchor)
+                            {
+                                speaker.transform.SetParent(ownAnchor, false);
+                                speaker.transform.localPosition = Vector3.zero;
+                            }
+                            speaker.SetRadioSpatialProfile(spatial3D: true, bypassOcclusion: true, minDist: 0.5f, maxDist: 6.0f);
+                        }
+                        else
+                        {
+                            speaker.SetRadioSpatialProfile(spatial3D: false, bypassOcclusion: true);
+                        }
+                    }
+                    else if (mpAlive && !ownRadio)
+                    {
+                        // Nível 2 + Item 035: ouvinte sem rádio ouve o R-12 de um aliado próximo OU dropado ligado no chão em 3D COM oclusão
+                        Transform? allyOrGroundAnchor = FindClosestNearbyPoweredRadioAnchor(gameWorld, mp!, profileId);
+                        float nearbyMax = VoIPPlugin.RadioNearbyAudibleDistance != null ? VoIPPlugin.RadioNearbyAudibleDistance.Value : 15.0f;
+                        if (allyOrGroundAnchor != null)
+                        {
+                            if (speaker.transform.parent != allyOrGroundAnchor)
+                            {
+                                speaker.transform.SetParent(allyOrGroundAnchor, false);
+                                speaker.transform.localPosition = Vector3.zero;
+                            }
+                            speaker.SetRadioSpatialProfile(spatial3D: true, bypassOcclusion: false, minDist: 0.5f, maxDist: nearbyMax);
+                        }
+                        else
+                        {
+                            RadioRxDiag("sem R-12 próprio e sem aparelho ligado por perto para ancorar");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        // Fallback 2D: espectador morto (Canal 2) ou toggle 3D desativado no F12
+                        speaker.SetRadioSpatialProfile(spatial3D: false, bypassOcclusion: true);
+                        if (speaker.transform.parent != null)
+                        {
+                            speaker.transform.SetParent(null, false);
+                            speaker.transform.position = Vector3.zero;
+                        }
                     }
 
+                    RadioRxDiag("RECEBENDO: volume=" + (playerVol * radioVol).ToString("F2") + " ownRadio=" + ownRadio + " 3D=" + spatialEnabled
+                        + " pai=" + (speaker.transform.parent != null ? speaker.transform.parent.name : "nenhum") + " canalLocal=" + myChannel, true);
                     if (!_activeRadioSenders.ContainsKey(profileId))
                     {
                         Core.VoipController.Instance?.radioSquelch?.PlayOpen();
@@ -769,6 +965,215 @@ namespace TRL_SpeakFromTarkov.Network
             speaker.EnqueuePacket(audioData, voiceLevel);
         }
 
+        private static float _lastRadioBotNotifyTime = -10f;
+        private const float RadioBotNotifyCooldownSec = 0.55f;
+
+        /// <summary>
+        /// Item 035: no Host, alerta bots próximos (SAIN / vanilla) a partir da posição 3D real de cada
+        /// R-12 ligado que está reproduzindo áudio (tanto no corpo de jogadores quanto dropado no chão).
+        /// </summary>
+        private static void NotifyBotsOfActiveRadioSpeakers(GameWorld gameWorld, Player? sourcePlayer, string senderProfileId)
+        {
+            if (gameWorld == null || sourcePlayer == null) return;
+            if (VoIPPlugin.EnableBotInteraction != null && !VoIPPlugin.EnableBotInteraction.Value) return;
+
+            float now = Time.unscaledTime;
+            if (now - _lastRadioBotNotifyTime < RadioBotNotifyCooldownSec) return;
+            _lastRadioBotNotifyTime = now;
+
+            var bridge = Core.VoipController.Instance?.botVoiceBridge;
+            if (bridge == null) return;
+
+            float radioHearRadius = VoIPPlugin.RadioNearbyAudibleDistance != null
+                ? Mathf.Clamp(VoIPPlugin.RadioNearbyAudibleDistance.Value + 2.0f, 5.0f, 32.0f)
+                : 17.0f;
+
+            // 1. Rádios dropados LIGADOS no chão (isca sonora tática!)
+            var lootList = gameWorld.LootList;
+            if (lootList != null)
+            {
+                for (int i = 0; i < lootList.Count; i++)
+                {
+                    if (lootList[i] is EFT.Interactive.LootItem li
+                        && li != null
+                        && string.Equals(li.TemplateId, RadioEquipmentManager.WalkieTalkieTplId, StringComparison.OrdinalIgnoreCase)
+                        && RadioEquipmentManager.GetItemPowerState(li.ItemId))
+                    {
+                        bridge.NotifyBotsAtPosition(sourcePlayer, li.transform.position, radioHearRadius, EPhraseTrigger.NoisePhrase);
+                    }
+                }
+            }
+
+            // 2. Jogador local (Host) se tiver R-12 ligado e não for o próprio remetente
+            var mp = gameWorld.MainPlayer;
+            if (mp != null
+                && mp.ProfileId != senderProfileId
+                && mp.HealthController != null && mp.HealthController.IsAlive
+                && RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
+            {
+                Transform? anchor = Core.VoipController.Instance?.radioHandController?.GetLocalRadioAudioAnchor(mp);
+                Vector3 pos = anchor != null ? anchor.position : mp.Position + Vector3.up * 1.0f;
+                bridge.NotifyBotsAtPosition(mp, pos, radioHearRadius, EPhraseTrigger.NoisePhrase);
+            }
+
+            // 3. Aliados ObservedPlayer com R-12 ligado (não-remetentes)
+            var observedList = _lastRegisteredManager?.ObservedPlayers;
+            if (observedList != null)
+            {
+                foreach (var op in observedList)
+                {
+                    if (op == null || op.ProfileId == senderProfileId) continue;
+                    if (op.HealthController == null || !op.HealthController.IsAlive) continue;
+
+                    var ctrl = op.gameObject.GetComponent<ObservedRadioHandController>();
+                    if (ctrl == null || !ctrl.HasPoweredRadio) continue;
+
+                    Transform? anchor = ctrl.GetRadioAudioAnchor();
+                    Vector3 pos = anchor != null ? anchor.position : op.Position + Vector3.up * 1.0f;
+                    bridge.NotifyBotsAtPosition(op, pos, radioHearRadius, EPhraseTrigger.NoisePhrase);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Item 031 (Nível 2) + Item 035: encontra a âncora 3D mais próxima dentro do alcance configurado,
+        /// considerando TANTO aliados humanos vivos com R-12 ligado (mão/cintura) QUANTO R-12 dropados LIGADOS no chão.
+        /// </summary>
+        private static Transform? FindClosestNearbyPoweredRadioAnchor(GameWorld gameWorld, Player localPlayer, string senderProfileId)
+        {
+            if (localPlayer == null) return null;
+
+            float maxDist = VoIPPlugin.RadioNearbyAudibleDistance != null ? VoIPPlugin.RadioNearbyAudibleDistance.Value : 15.0f;
+            float bestSqr = maxDist * maxDist;
+            Transform? bestAnchor = null;
+            Vector3 myPos = localPlayer.Position;
+
+            // 1. Checa R-12 dropados LIGADOS no chão (LootItem.ItemId -> GetItemPowerState)
+            var lootList = gameWorld?.LootList;
+            if (lootList != null)
+            {
+                for (int i = 0; i < lootList.Count; i++)
+                {
+                    if (lootList[i] is EFT.Interactive.LootItem li
+                        && li != null
+                        && string.Equals(li.TemplateId, RadioEquipmentManager.WalkieTalkieTplId, StringComparison.OrdinalIgnoreCase)
+                        && RadioEquipmentManager.GetItemPowerState(li.ItemId))
+                    {
+                        float sqr = (li.transform.position - myPos).sqrMagnitude;
+                        if (sqr <= bestSqr)
+                        {
+                            bestSqr = sqr;
+                            bestAnchor = li.transform;
+                        }
+                    }
+                }
+            }
+
+            // 2. Checa aliados humanos vivos com R-12 ligado
+            var observedList = _lastRegisteredManager?.ObservedPlayers;
+            if (observedList != null)
+            {
+                foreach (var op in observedList)
+                {
+                    if (op == null || op.ProfileId == senderProfileId) continue;
+                    if (op.HealthController == null || !op.HealthController.IsAlive) continue;
+
+                    float sqr = (op.Position - myPos).sqrMagnitude;
+                    if (sqr > bestSqr) continue;
+
+                    var ctrl = op.gameObject.GetComponent<ObservedRadioHandController>();
+                    if (ctrl == null || !ctrl.HasPoweredRadio) continue;
+
+                    var anchor = ctrl.GetRadioAudioAnchor();
+                    if (anchor != null)
+                    {
+                        bestSqr = sqr;
+                        bestAnchor = anchor;
+                    }
+                }
+            }
+
+            return bestAnchor;
+        }
+
+        /// <summary>
+        /// Item 037: reproduz um frame Opus de Canal 3 diretamente em todos os Walkie-Talkies R-12
+        /// dropados LIGADOS no chão dentro do alcance (indexados por LootItem.ItemId), independente
+        /// de quem transmitiu (inclusive sua própria voz falando em um 2º rádio!).
+        /// O rádio em uso para transmitir (TX) nunca é tocado aqui.
+        /// </summary>
+        public void FeedGroundRadios(byte[] opusData, float voiceLevel, float volumeScale = 1.0f, bool notifyBots = true)
+        {
+            if (opusData == null || opusData.Length == 0) return;
+            if (!Singleton<GameWorld>.Instantiated) return;
+            var gameWorld = Singleton<GameWorld>.Instance;
+            var mp = gameWorld.MainPlayer;
+            if (mp == null || mp.HealthController == null || !mp.HealthController.IsAlive) return;
+            if (VoIPPlugin.EnableWalkieTalkie != null && !VoIPPlugin.EnableWalkieTalkie.Value) return;
+
+            var lootList = gameWorld.LootList;
+            if (lootList == null || lootList.Count == 0) return;
+
+            float maxDist = VoIPPlugin.RadioNearbyAudibleDistance != null ? VoIPPlugin.RadioNearbyAudibleDistance.Value : 15.0f;
+            float maxSqr = maxDist * maxDist;
+            float radioVol = (VoIPPlugin.RadioVolume != null ? VoIPPlugin.RadioVolume.Value : 1.0f) * volumeScale;
+            Vector3 myPos = mp.Position;
+            float now = Time.unscaledTime;
+
+            bool shouldNotifyBots = notifyBots
+                && Fika.Core.Main.Utils.FikaBackendUtils.IsServer
+                && voiceLevel > 0.008f
+                && (now - _lastRadioBotNotifyTime >= RadioBotNotifyCooldownSec);
+            var bridge = shouldNotifyBots ? Core.VoipController.Instance?.botVoiceBridge : null;
+            float radioHearRadius = Mathf.Clamp(maxDist + 2.0f, 5.0f, 32.0f);
+            bool notifiedAnyBot = false;
+
+            for (int i = 0; i < lootList.Count; i++)
+            {
+                if (lootList[i] is not EFT.Interactive.LootItem li || li == null) continue;
+                if (!string.Equals(li.TemplateId, RadioEquipmentManager.WalkieTalkieTplId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.IsNullOrEmpty(li.ItemId)) continue;
+                if (!RadioEquipmentManager.GetItemPowerState(li.ItemId)) continue;
+
+                // Se for no Host e voz ativa, notifica bots próximos ao rádio no chão (mesmo que jogador esteja longe)
+                if (bridge != null)
+                {
+                    bridge.NotifyBotsAtPosition(mp, li.transform.position, radioHearRadius, EPhraseTrigger.NoisePhrase);
+                    notifiedAnyBot = true;
+                }
+
+                float sqr = (li.transform.position - myPos).sqrMagnitude;
+                if (sqr > maxSqr) continue;
+
+                if (!_groundRadioSpeakers.TryGetValue(li.ItemId, out var spk) || spk == null)
+                {
+                    var go = new GameObject($"SftGroundRadioSpeaker_{li.ItemId}");
+                    spk = go.AddComponent<RemoteSpeaker>();
+                    spk.TargetProfileId = string.Empty;
+                    spk.Initialize(sampleRate, frameSize);
+                    _groundRadioSpeakers[li.ItemId] = spk;
+                }
+
+                if (spk.transform.parent != li.transform)
+                {
+                    spk.transform.SetParent(li.transform, false);
+                    spk.transform.localPosition = Vector3.zero;
+                }
+
+                spk.SetRadioProfile(true);
+                spk.SetRadioSpatialProfile(spatial3D: true, bypassOcclusion: false, minDist: 0.5f, maxDist: maxDist);
+                spk.SetVolume(radioVol);
+                spk.SetRemoteRadioKeyed(true);
+                spk.EnqueuePacket(opusData, voiceLevel);
+                _groundRadioKeyedUntil[li.ItemId] = now + RadioSquelchCloseTimeout;
+            }
+
+            if (notifiedAnyBot)
+            {
+                _lastRadioBotNotifyTime = now;
+            }
+        }
+
         public RemoteSpeaker? GetRemoteSpeaker(string profileId)
         {
             if (string.IsNullOrEmpty(profileId)) return null;
@@ -805,7 +1210,6 @@ namespace TRL_SpeakFromTarkov.Network
             while (sendQueue.TryDequeue(out _)) { }
             _profileIdToPeer.Clear(); // evita reter NetPeer/ProfileId de uma raid anterior
             _activeRadioSenders.Clear();
-            Core.VoipController.Instance?.radioSquelch?.SetRemoteCarrierActive(false);
 
             foreach (var kvp in remoteSpeakers)
             {
@@ -813,6 +1217,21 @@ namespace TRL_SpeakFromTarkov.Network
                     Destroy(kvp.Value.gameObject);
             }
             remoteSpeakers.Clear();
+
+            foreach (var kvp in _radioSpeakers)
+            {
+                if (kvp.Value != null)
+                    Destroy(kvp.Value.gameObject);
+            }
+            _radioSpeakers.Clear();
+
+            foreach (var kvp in _groundRadioSpeakers)
+            {
+                if (kvp.Value != null)
+                    Destroy(kvp.Value.gameObject);
+            }
+            _groundRadioSpeakers.Clear();
+            _groundRadioKeyedUntil.Clear();
         }
 
         void OnDestroy()

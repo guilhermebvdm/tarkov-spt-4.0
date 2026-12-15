@@ -9,7 +9,10 @@ namespace TRL_SpeakFromTarkov.Audio
     public class VoipProcessor : MonoBehaviour
     {
         public Action<byte[], float> OnOpusDataEncoded = null!;
-        
+        // PCM limpo (pós-RNNoise/VAD/NoiseGate/Limiter) disparado antes do Opus Encode, para alimentar
+        // o caminho de teste "Unity" da voz própria (selfReverbSpeaker) sem encode/decode nem main thread.
+        public Action<float[]>? OnProcessedPcmReady;
+
         private OpusEncoder encoder = null!;
         private int frameSize;
         
@@ -27,14 +30,9 @@ namespace TRL_SpeakFromTarkov.Audio
         private volatile float _peakLevel;
         public float PeakLevel { get => _peakLevel; private set => _peakLevel = value; }
 
-        private volatile int _lastOpusBytes;
-        public int LastOpusBytes { get => _lastOpusBytes; private set => _lastOpusBytes = value; }
-
         private byte[] opusBuffer = new byte[1275]; // Alocação única
         private float vadHoldTimer = 0f;
         private float pttHoldTimer = 0f;
-
-        public BotVoiceBridge botVoiceBridge { get; set; } = null!;
 
         // Escritos pela MAIN THREAD (VoipController.cs, MenuVoipHUD.cs), lidos pela THREAD DE
         // CAPTURA dentro de UpdateTransmittingState() — direção inversa dos campos acima.
@@ -74,7 +72,7 @@ namespace TRL_SpeakFromTarkov.Audio
             }
             catch (Exception ex)
             {
-                VoIPPlugin.Log.LogError($"[SFT] Erro OpusEncoder: {ex.Message}");
+                VoIPPlugin.Log.LogError($"[SFT] Erro OpusEncoder (sampleRate={sampleRate}): {ex.Message}");
             }
         }
         
@@ -202,12 +200,12 @@ namespace TRL_SpeakFromTarkov.Audio
             try
             {
 #pragma warning disable CS0618
+                OnProcessedPcmReady?.Invoke(samples);
                 int len = encoder.Encode(samples, 0, frameSize, opusBuffer, 0, opusBuffer.Length);
 #pragma warning restore CS0618
 
                 if (len > 0)
                 {
-                    LastOpusBytes = len;
                     byte[] finalData = new byte[len];
                     Array.Copy(opusBuffer, finalData, len);
                     OnOpusDataEncoded?.Invoke(finalData, DisplayLevel);

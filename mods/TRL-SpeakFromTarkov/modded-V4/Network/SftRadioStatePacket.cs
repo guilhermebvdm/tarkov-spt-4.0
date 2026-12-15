@@ -15,6 +15,7 @@ namespace TRL_SpeakFromTarkov.Network
         public const byte StateStowed = 0;
         public const byte StateRaised = 1;
         public const byte StateTransmitting = 2;
+        public const byte StatePoweredOnStowed = 3;
 
 #pragma warning disable CS8618
         public string ProfileId;
@@ -46,7 +47,7 @@ namespace TRL_SpeakFromTarkov.Network
                 var inner = new NetDataReader(payload);
                 if (!inner.TryGetString(out ProfileId)) return;
                 if (!inner.TryGetByte(out State)) return;
-                if (State > StateTransmitting) State = StateStowed;
+                if (State > StatePoweredOnStowed) State = StateStowed;
             }
             catch (Exception ex)
             {

@@ -18,14 +18,16 @@ namespace TRL_SpeakFromTarkov.Radio
     public class WalkieTalkieHandController : MonoBehaviour
     {
         private const float HideFallbackTimeoutSec = 1.25f;
+        private const float RaiseTransitionLockSec = 0.55f; // Item 038: evita cancelar no meio do saque (mão vazia "pegando no ar")
         private const float PoseSmoothTimeSec = 0.09f; // Transição orgânica (SmoothDamp) da pose geral ao sacar/guardar
         private const float DefaultTxSmoothTimeSec = 0.14f; // Amortecimento crítico humano do braço/pulso no PTT
-        private const float HalfPowerAnimDurationSec = 0.28f; // Meia-animação para simular ligar/desligar no peito/bolso
+        private const float HalfPowerAnimDurationSec = 0.90f; // Tempo máximo de descida até a cintura para ligar/desligar o R-12 (v1.16.3)
 
         // PA-03-01: guarda ultra-rápida estática lida pelo Postfix em Player.VisualPass()
         public static bool HasActivePoseBlend { get; private set; }
-        // Lida pelos patches RadioBlockFirePatch / RadioBlockAimPatch (v1.10.0)
+        // Lida pelos patches RadioBlockFirePatch / RadioBlockAimPatch / LeftHandControllerNullItemPatch
         public static bool IsLocalRadioInHand { get; private set; }
+        public static bool IsHalfPowerAnimActive { get; private set; }
 
         private GameObject? _radioPropInstance;
         private Collider[]? _disabledColliders;
@@ -40,8 +42,16 @@ namespace TRL_SpeakFromTarkov.Radio
         private float _txFingerVel;
         private bool _awaitingRemoveEvent;
         private float _removeFallbackTimer;
+        private float _raiseLockUntil;
         private float _poseBlend;
         private float _poseBlendVel;
+
+        /// <summary>
+        /// Item 038: true enquanto o R-12 ainda está na fase inicial de saque (antes do prop aparecer na mão),
+        /// impedindo cancelamento prematuro que faria a mão vazia subir/fechar no ar.
+        /// </summary>
+        public bool IsInRaiseTransition =>
+            _isRaised && (Time.unscaledTime < _raiseLockUntil || _radioPropInstance == null || !_radioPropInstance.activeSelf);
 
         // Estado de meia-animação para Ctrl+CapsLock (Ligar/Desligar rádio no peito/bolso — v1.9.0)
         private bool _halfPowerAnimActive;
@@ -65,7 +75,31 @@ namespace TRL_SpeakFromTarkov.Radio
         private int[]? _preRaiseLayerHashes;
         private bool _detectingLeftHandLayer;
 
-        public bool IsRaised => _isRaised;
+        // Item 033 (v1.16.1): estado do balanço vertical contido (apenas leve sobe-e-desce ao caminhar + respiração sutil)
+        private float _walkBobPhase;
+        private float _idleBreathPhase;
+        private float _walkBobWeight;
+
+        /// <summary>
+        /// Item 031 (Nível 1): retorna o Transform de âncora 3D do R-12 do jogador local:
+        /// prop 3D na mão esquerda quando sacado, ou cintura (Pelvis / Spine1 / Ribcage) quando guardado.
+        /// </summary>
+        public Transform? GetLocalRadioAudioAnchor(Player? player)
+        {
+            if (_isRaised && _radioPropInstance != null && _radioPropInstance.activeSelf)
+                return _radioPropInstance.transform;
+
+            if (player?.PlayerBones != null)
+            {
+                if (player.PlayerBones.Pelvis != null)
+                    return player.PlayerBones.Pelvis.Original;
+                if (player.PlayerBones.Spine1 != null)
+                    return player.PlayerBones.Spine1;
+                if (player.PlayerBones.Ribcage != null)
+                    return player.PlayerBones.Ribcage.Original;
+            }
+            return player?.Transform?.Original;
+        }
 
         void Update()
         {
@@ -81,15 +115,7 @@ namespace TRL_SpeakFromTarkov.Radio
                 _halfPowerAnimTimer -= Time.unscaledDeltaTime;
                 if (_halfPowerAnimTimer <= 0f)
                 {
-                    _halfPowerAnimActive = false;
-                    var cb = _halfPowerCancelCallback;
-                    _halfPowerCancelCallback = null;
-
-                    if (_boundPlayer != null)
-                    {
-                        CancelLeftHandToWeapon(_boundPlayer, speed: 3.0f);
-                    }
-                    cb?.Invoke();
+                    CompleteHalfPowerToggle();
                 }
                 return;
             }
@@ -156,17 +182,58 @@ namespace TRL_SpeakFromTarkov.Radio
             if (propVisible)
             {
                 UpdatePropTransform();
+                UpdateProceduralArmSway(dt);
+            }
+            else
+            {
+                _walkBobWeight = Mathf.Lerp(_walkBobWeight, 0f, dt * 8f);
             }
 
             IsLocalRadioInHand = _isRaised;
             SyncLocalRadioStateToNetwork();
         }
 
+        /// <summary>
+        /// Item 033 (v1.16.1): calcula apenas o ritmo suave de passo (sobe-e-desce vertical contido)
+        /// e respiração idle mínima, sem jogar o braço para os lados nem exagerar o movimento.
+        /// </summary>
+        private void UpdateProceduralArmSway(float dt)
+        {
+            if (_boundPlayer == null || dt <= 0.0001f) return;
+
+            _idleBreathPhase += dt * 1.35f;
+            if (_idleBreathPhase > Mathf.PI * 200f) _idleBreathPhase -= Mathf.PI * 200f;
+
+            Vector3 vel = _boundPlayer.Velocity;
+            float horizSpeed = Mathf.Min(5.0f, Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z));
+            if (horizSpeed > 0.12f)
+            {
+                _walkBobPhase += dt * (4.0f + horizSpeed * 1.45f);
+                if (_walkBobPhase > Mathf.PI * 200f) _walkBobPhase -= Mathf.PI * 200f;
+                float targetWeight = Mathf.Clamp01(horizSpeed / 2.8f);
+                _walkBobWeight = Mathf.Lerp(_walkBobWeight, targetWeight, dt * 7f);
+            }
+            else
+            {
+                _walkBobWeight = Mathf.Lerp(_walkBobWeight, 0f, dt * 6f);
+            }
+        }
+
         private void SyncLocalRadioStateToNetwork()
         {
-            byte desiredState = !_isRaised
-                ? Network.SftRadioStatePacket.StateStowed
-                : (_isTxPose ? Network.SftRadioStatePacket.StateTransmitting : Network.SftRadioStatePacket.StateRaised);
+            byte desiredState;
+            if (_isRaised)
+            {
+                desiredState = _isTxPose ? Network.SftRadioStatePacket.StateTransmitting : Network.SftRadioStatePacket.StateRaised;
+            }
+            else if (RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
+            {
+                desiredState = Network.SftRadioStatePacket.StatePoweredOnStowed;
+            }
+            else
+            {
+                desiredState = Network.SftRadioStatePacket.StateStowed;
+            }
 
             if (desiredState == _lastSyncedRadioState) return;
             _lastSyncedRadioState = desiredState;
@@ -218,6 +285,7 @@ namespace TRL_SpeakFromTarkov.Radio
                 player.MovementContext.PlayerAnimator.SetUseLeftHand(true);
 
                 _halfPowerAnimActive = true;
+                IsHalfPowerAnimActive = true;
                 _halfPowerAnimTimer = HalfPowerAnimDurationSec;
                 _halfPowerCancelCallback = onCancelClick;
             }
@@ -225,8 +293,25 @@ namespace TRL_SpeakFromTarkov.Radio
             {
                 Network.SftNetwork.LogErrorThrottled("Erro ao executar meia-animação de power do Walkie-Talkie", ex);
                 _halfPowerAnimActive = false;
+                IsHalfPowerAnimActive = false;
                 _halfPowerCancelCallback = null;
                 onCancelClick?.Invoke();
+            }
+        }
+
+        private void CompleteHalfPowerToggle()
+        {
+            _halfPowerAnimActive = false;
+            IsHalfPowerAnimActive = false;
+            var cb = _halfPowerCancelCallback;
+            _halfPowerCancelCallback = null;
+
+            cb?.Invoke();
+
+            if (_boundPlayer != null)
+            {
+                // Retorno suave para a arma (v1.16.3: 1.5f em vez de 3.0f)
+                CancelLeftHandToWeapon(_boundPlayer, speed: 1.5f);
             }
         }
 
@@ -272,10 +357,20 @@ namespace TRL_SpeakFromTarkov.Radio
             float txFingerBlend = _txFingerBlend;
 
             // 1. Offset da posição da mão esquerda relativo à câmera via 2-Bone Analytical IK
+            // Item 033 (v1.16.1): balanço vertical contido (somente leve sobe-e-desce ao caminhar, sem jogar pros lados)
+            float swayIntensity = VoIPPlugin.RadioArmSwayIntensity != null ? VoIPPlugin.RadioArmSwayIntensity.Value : 1.0f;
+            float txSwayDamp = Mathf.Lerp(1.0f, 0.30f, txArmBlend);
+            float swayMult = swayIntensity * txSwayDamp;
+
+            float doubleArc = Mathf.Sin(_walkBobPhase * 2f); // 1 leve subida/descida por passo
+            float idleY = Mathf.Sin(_idleBreathPhase) * 0.002f * (1f - _walkBobWeight * 0.8f);
+            float bobY = (doubleArc * 0.009f * _walkBobWeight + idleY) * swayMult;
+
             float ox = (VoIPPlugin.RadioArmOffsetX != null ? VoIPPlugin.RadioArmOffsetX.Value : -0.05f)
                      + (VoIPPlugin.RadioTxTalkOffsetX != null ? VoIPPlugin.RadioTxTalkOffsetX.Value * txArmBlend : 0.05f * txArmBlend);
             float oy = (VoIPPlugin.RadioArmOffsetY != null ? VoIPPlugin.RadioArmOffsetY.Value : 0.05f)
-                     + (VoIPPlugin.RadioTxTalkOffsetY != null ? VoIPPlugin.RadioTxTalkOffsetY.Value * txArmBlend : -0.05f * txArmBlend);
+                     + (VoIPPlugin.RadioTxTalkOffsetY != null ? VoIPPlugin.RadioTxTalkOffsetY.Value * txArmBlend : -0.05f * txArmBlend)
+                     + bobY;
             float oz = (VoIPPlugin.RadioArmOffsetZ != null ? VoIPPlugin.RadioArmOffsetZ.Value : 0f)
                      + (VoIPPlugin.RadioTxTalkOffsetZ != null ? VoIPPlugin.RadioTxTalkOffsetZ.Value * txArmBlend : 0.05f * txArmBlend);
 
@@ -296,9 +391,10 @@ namespace TRL_SpeakFromTarkov.Radio
                 }
             }
 
-            // 2. Rotação aditiva do pulso / palma esquerda (+ delta orgânico de TX ao segurar PTT)
+            // 2. Rotação aditiva do pulso / palma esquerda (+ delta orgânico de TX + leve pitch contido na pisada)
             float wrx = (VoIPPlugin.RadioWristRotX != null ? VoIPPlugin.RadioWristRotX.Value : 0f)
-                      + (VoIPPlugin.RadioTxWristRotX != null ? VoIPPlugin.RadioTxWristRotX.Value * txArmBlend : 0f);
+                      + (VoIPPlugin.RadioTxWristRotX != null ? VoIPPlugin.RadioTxWristRotX.Value * txArmBlend : 0f)
+                      + (doubleArc * 1.4f * _walkBobWeight) * swayMult;
             float wry = (VoIPPlugin.RadioWristRotY != null ? VoIPPlugin.RadioWristRotY.Value : 41f)
                       + (VoIPPlugin.RadioTxWristRotY != null ? VoIPPlugin.RadioTxWristRotY.Value * txArmBlend : 0f);
             float wrz = (VoIPPlugin.RadioWristRotZ != null ? VoIPPlugin.RadioWristRotZ.Value : 46f)
@@ -460,6 +556,8 @@ namespace TRL_SpeakFromTarkov.Radio
                     _awaitingRemoveEvent = false;
                     _removeFallbackTimer = 0f;
                     _isRaised = true;
+                    IsLocalRadioInHand = true;
+                    _raiseLockUntil = Time.unscaledTime + RaiseTransitionLockSec;
 
                     CapturePreRaiseLayerState();
                     player.MovementContext.PlayerAnimator.SetUseLeftHand(true);
@@ -682,8 +780,17 @@ namespace TRL_SpeakFromTarkov.Radio
 
         private void OnLeftHandTake(IAnimatorEventParameter param)
         {
-            // Não mostra o prop durante a meia-animação de power (Ctrl + CapsLock)
-            if (_halfPowerAnimActive || !_isRaised || _radioPropInstance == null) return;
+            // Na meia-animação de power (Ctrl + CapsLock), OnTakeEvent marca o instante exato em que a mão
+            // alcançou a cintura/bolso: segura ~0.22s para o toque no botão, toca o clique e volta para a arma.
+            if (_halfPowerAnimActive)
+            {
+                if (_halfPowerAnimTimer > 0.22f)
+                {
+                    _halfPowerAnimTimer = 0.22f;
+                }
+                return;
+            }
+            if (!_isRaised || _radioPropInstance == null) return;
             UpdatePropTransform();
             _radioPropInstance.SetActive(true);
             PlayBackpackCloseSound();
@@ -699,6 +806,11 @@ namespace TRL_SpeakFromTarkov.Radio
                 PlayBackpackCloseSound();
             }
             HidePropImmediate();
+            // Restaura velocidade padrão do Animator para não afetar animações nativas (ex.: bússola)
+            if (_bodyUnityAnimator != null && _bodyUnityAnimator.isInitialized)
+            {
+                _bodyUnityAnimator.SetFloat(PlayerAnimator.REMOVE_LEFT_HAND_SPEED_FLOAT_HASH, 1.0f);
+            }
         }
 
         private static void PlayBackpackCloseSound()
@@ -745,6 +857,18 @@ namespace TRL_SpeakFromTarkov.Radio
                 || mc.IsInMountedState)
             {
                 return false;
+            }
+
+            // Item 036: se a mão esquerda já está sendo usada por item nativo (ex.: bússola) sem ser o nosso R-12,
+            // bloqueia sacar o rádio até o jogador guardar a bússola (evita sobreposição na mão esquerda).
+            if (!IsLocalRadioInHand && !IsHalfPowerAnimActive)
+            {
+                try
+                {
+                    if (player.LeftHandController != null && player.LeftHandController.IsUsing)
+                        return false;
+                }
+                catch { }
             }
 
             // Estados de movimento/interação incompatíveis (portas, loot, plantar, escalada, sprint, etc.)
@@ -817,24 +941,11 @@ namespace TRL_SpeakFromTarkov.Radio
                 {
                     if (_bodyUnityAnimator != null && _bodyUnityAnimator.isInitialized)
                     {
-                        // Acelera recolhimento nativo (Player.cs:13771)
-                        _bodyUnityAnimator.SetFloat(PlayerAnimator.REMOVE_LEFT_HAND_SPEED_FLOAT_HASH, propWasVisible ? 1.35f : 3.0f);
+                        // Item 038: mantém velocidade natural (1.35f) sem puxão brusco 3.0f
+                        _bodyUnityAnimator.SetFloat(PlayerAnimator.REMOVE_LEFT_HAND_SPEED_FLOAT_HASH, 1.35f);
                     }
 
                     player.MovementContext.PlayerAnimator.SetUseLeftHand(false);
-
-                    // v1.8.11 (PA-06-01): se o usuário soltou o PTT ANTES do rádio aparecer na mão (toque curto),
-                    // força CrossFade imediato de 150ms de volta ao estado neutro da layer da mão esquerda,
-                    // cancelando o restante da animação de saque sem voltar de mãos vazias.
-                    if (!propWasVisible
-                        && _bodyUnityAnimator != null
-                        && _bodyUnityAnimator.isInitialized
-                        && _leftHandLayerIndex > 1
-                        && _leftHandLayerIndex < _bodyUnityAnimator.layerCount
-                        && _leftHandIdleStateHash != 0)
-                    {
-                        _bodyUnityAnimator.CrossFade(_leftHandIdleStateHash, 0.15f, _leftHandLayerIndex, 0f);
-                    }
                 }
                 catch { }
             }

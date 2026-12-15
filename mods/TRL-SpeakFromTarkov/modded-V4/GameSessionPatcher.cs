@@ -22,6 +22,7 @@ namespace TRL_SpeakFromTarkov
                 TryEnablePatch(new LeftHandControllerNullItemPatch(), nameof(LeftHandControllerNullItemPatch));
                 TryEnablePatch(new RadioBlockFirePatch(), nameof(RadioBlockFirePatch));
                 TryEnablePatch(new RadioBlockAimPatch(), nameof(RadioBlockAimPatch));
+                TryEnablePatch(new RadioBlockLeftHandCommandsPatch(), nameof(RadioBlockLeftHandCommandsPatch));
             }
             TryEnablePatch(new GameWorldDisposePatch(), nameof(GameWorldDisposePatch));
         }
@@ -166,6 +167,48 @@ namespace TRL_SpeakFromTarkov
         }
 
         /// <summary>
+        /// v1.26.8: bloqueia os comandos da arma que usam a mão esquerda (verificar carregador/câmara, esvaziar câmara,
+        /// retirar carregador, recarregar, lanterna/laser, inspecionar) enquanto o R-12 está na mão esquerda — sem isso a animação
+        /// manda a mão esquerda buscar o carregador e ele fica "voando" porque a mão já segura o rádio.
+        /// Target: Class1730.TranslateCommand(ECommand) (FirearmHandsInputTranslator, o tradutor de teclas da arma do jogador local).
+        /// Devolve Ignore sem executar o comando; os comandos de mão direita (disparo, modo de tiro, recarga) não são tocados.
+        /// </summary>
+        internal class RadioBlockLeftHandCommandsPatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+            {
+                return AccessTools.Method(typeof(Class1730), nameof(Class1730.TranslateCommand));
+            }
+
+            [PatchPrefix]
+            static bool Prefix(EFT.InputSystem.ECommand command, ref EFT.InputSystem.InputNode.ETranslateResult __result)
+            {
+                switch (command)
+                {
+                    case EFT.InputSystem.ECommand.CheckAmmo:
+                    case EFT.InputSystem.ECommand.CheckChamber:
+                    case EFT.InputSystem.ECommand.ChamberUnload:
+                    case EFT.InputSystem.ECommand.UnloadMagazine:
+                    case EFT.InputSystem.ECommand.ToggleTacticalDevice:
+                    case EFT.InputSystem.ECommand.NextTacticalDevice:
+                    case EFT.InputSystem.ECommand.ReleaseTactical:
+                    case EFT.InputSystem.ECommand.ExamineWeapon:
+                    case EFT.InputSystem.ECommand.ReloadWeapon:
+                    case EFT.InputSystem.ECommand.QuickReloadWeapon:
+                        break;
+                    default:
+                        return true;
+                }
+
+                if (!Radio.WalkieTalkieHandController.IsLocalRadioInHand) return true;
+                if (VoIPPlugin.RadioBlockLeftHandCommands == null || !VoIPPlugin.RadioBlockLeftHandCommands.Value) return true;
+
+                __result = EFT.InputSystem.InputNode.ETranslateResult.Ignore;
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Evita NullReferenceException em GClass2725.method_8(Item) (GClass2725.cs:128) quando
         /// PlayerAnimator.SetUseLeftHand(true) dispara LeftHandInteractionEvents.OnTakeEvent sem
         /// um LeftHandItem nativo atribuído — impedindo que a exceção aborte o multicast delegate
@@ -196,7 +239,15 @@ namespace TRL_SpeakFromTarkov
             [PatchPrefix]
             static bool Prefix(EFT.InventoryLogic.Item item)
             {
-                return item != null;
+                if (item == null) return false;
+                // Item 036: quando o R-12 está ativo (ou na meia-animação de power), bloqueia GClass2725
+                // de instanciar o último item nativo em cache (ex.: bússola) em cima do Walkie-Talkie.
+                if (Radio.WalkieTalkieHandController.IsLocalRadioInHand
+                    || Radio.WalkieTalkieHandController.IsHalfPowerAnimActive)
+                {
+                    return false;
+                }
+                return true;
             }
         }
 
@@ -210,6 +261,7 @@ namespace TRL_SpeakFromTarkov
             [PatchPrefix]
             static void Prefix()
             {
+                Radio.ObservedRadioHandController.ResetStaticCounters(); // AUD-04-05.2
                 if (Core.VoipController.Instance != null)
                 {
                     Core.VoipController.Instance.SetGameStateChannel(false);

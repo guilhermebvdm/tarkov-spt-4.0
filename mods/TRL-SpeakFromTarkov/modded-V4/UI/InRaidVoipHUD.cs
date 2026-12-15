@@ -22,9 +22,9 @@ namespace TRL_SpeakFromTarkov.UI
     public class InRaidVoipHUD : MonoBehaviour
     {
         public VoipProcessor Processor { get; set; } = null!;
-        public byte CurrentChannel { get; set; }
 
         private Component _battleStancePanel = null!;
+        private RectTransform? _battleStanceRect;
         private CanvasGroup _battleStanceCanvasGroup = null!;
         private Vector2 _originalStanceAnchoredPos;
         private bool _originalPosCaptured = false;
@@ -38,7 +38,6 @@ namespace TRL_SpeakFromTarkov.UI
         private Texture2D? _greenTex;
         private Texture2D? _yellowTex;
         private Texture2D? _redTex;
-        private Texture2D? _cyanTex;
         private Texture2D? _grayTex;
 
         // Ícones de Modo de Captura (PNG 400px escalados na UI)
@@ -48,7 +47,6 @@ namespace TRL_SpeakFromTarkov.UI
         private Texture2D? _muteIconTex;
 
         private float _smoothLevel = 0f;
-        private float _peakMax = 0.02f;
 
         public void Initialize()
         {
@@ -57,7 +55,6 @@ namespace TRL_SpeakFromTarkov.UI
             _greenTex  = MakeTex(new Color(0.15f, 0.90f, 0.30f, 0.90f));
             _yellowTex = MakeTex(new Color(0.95f, 0.85f, 0.20f, 0.90f));
             _redTex    = MakeTex(new Color(0.90f, 0.20f, 0.20f, 0.90f));
-            _cyanTex   = MakeTex(new Color(0.20f, 0.85f, 0.95f, 0.90f));
             _grayTex   = MakeTex(new Color(0.40f, 0.45f, 0.40f, 0.40f));
 
             // Carregamento dos ícones de modo de captura
@@ -114,7 +111,6 @@ namespace TRL_SpeakFromTarkov.UI
             DestroyTex(ref _greenTex);
             DestroyTex(ref _yellowTex);
             DestroyTex(ref _redTex);
-            DestroyTex(ref _cyanTex);
             DestroyTex(ref _grayTex);
             DestroyTex(ref _pttIconTex);
             DestroyTex(ref _vadIconTex);
@@ -148,18 +144,16 @@ namespace TRL_SpeakFromTarkov.UI
                     _searchTimer = 0f;
                     try
                     {
-                        var comps = FindObjectsOfType<MonoBehaviour>();
-                        for (int i = 0; i < comps.Length; i++)
+                        // AUD-04-13.3: busca tipada direta em vez de varrer todos os MonoBehaviours da cena
+                        var panel = FindObjectOfType<EFT.UI.BattleStancePanel>();
+                        if (panel != null)
                         {
-                            if (comps[i] != null && comps[i].GetType().Name == "BattleStancePanel")
+                            _battleStancePanel = panel;
+                            _battleStanceRect = panel.GetComponent<RectTransform>();
+                            _battleStanceCanvasGroup = panel.GetComponent<CanvasGroup>();
+                            if (_battleStanceCanvasGroup == null)
                             {
-                                _battleStancePanel = comps[i];
-                                _battleStanceCanvasGroup = _battleStancePanel.GetComponent<CanvasGroup>();
-                                if (_battleStanceCanvasGroup == null)
-                                {
-                                    _battleStanceCanvasGroup = _battleStancePanel.GetComponentInParent<CanvasGroup>();
-                                }
-                                break;
+                                _battleStanceCanvasGroup = panel.GetComponentInParent<CanvasGroup>();
                             }
                         }
                     }
@@ -168,25 +162,21 @@ namespace TRL_SpeakFromTarkov.UI
             }
 
             // Desloca o painel de postura do jogo para a direita (eixo X) para dar respiro de tela
-            if (_battleStancePanel != null && _battleStancePanel.gameObject != null)
+            if (_battleStancePanel != null && _battleStancePanel.gameObject != null && _battleStanceRect != null)
             {
                 try
                 {
-                    var rect = _battleStancePanel.GetComponent<RectTransform>();
-                    if (rect != null)
+                    if (!_originalPosCaptured)
                     {
-                        if (!_originalPosCaptured)
-                        {
-                            _originalStanceAnchoredPos = rect.anchoredPosition;
-                            _originalPosCaptured = true;
-                        }
+                        _originalStanceAnchoredPos = _battleStanceRect.anchoredPosition;
+                        _originalPosCaptured = true;
+                    }
 
-                        float shiftX = (VoIPPlugin.ShiftStancePanelX != null) ? VoIPPlugin.ShiftStancePanelX.Value : 15f;
-                        Vector2 targetPos = _originalStanceAnchoredPos + new Vector2(shiftX, 0f);
-                        if ((rect.anchoredPosition - targetPos).sqrMagnitude > 0.001f)
-                        {
-                            rect.anchoredPosition = targetPos;
-                        }
+                    float shiftX = (VoIPPlugin.ShiftStancePanelX != null) ? VoIPPlugin.ShiftStancePanelX.Value : 15f;
+                    Vector2 targetPos = _originalStanceAnchoredPos + new Vector2(shiftX, 0f);
+                    if ((_battleStanceRect.anchoredPosition - targetPos).sqrMagnitude > 0.001f)
+                    {
+                        _battleStanceRect.anchoredPosition = targetPos;
                     }
                 }
                 catch { }
@@ -198,11 +188,6 @@ namespace TRL_SpeakFromTarkov.UI
                 _smoothLevel = Mathf.Lerp(_smoothLevel, target, Time.deltaTime * 30f);
             else
                 _smoothLevel = Mathf.Lerp(_smoothLevel, target, Time.deltaTime * 8f);
-
-            if (Processor.PeakLevel > _peakMax)
-                _peakMax = Processor.PeakLevel;
-            else
-                _peakMax = Mathf.Lerp(_peakMax, Mathf.Max(0.015f, _peakMax * 0.5f), Time.deltaTime / 3f);
 
             // Timer do modo "CaptaVoz": surge quando a voz for captada (transmitindo ou nivel de voz ativo)
             bool isCapturing = Processor != null && (Processor.IsTransmitting || Processor.DisplayLevel > 0.002f);
@@ -274,12 +259,10 @@ namespace TRL_SpeakFromTarkov.UI
             float posX = 15f;
             float posY = Screen.height - 150f;
 
-            var rectTransform = _battleStancePanel.GetComponent<RectTransform>();
-            if (rectTransform != null)
+            if (_battleStanceRect != null)
             {
-                // AUD-03-16: _panelCorners é campo de instância reutilizado — antes, um Vector3[4]
-                // novo era alocado a cada OnGUI Repaint enquanto o HUD in-raid estava visível.
-                rectTransform.GetWorldCorners(_panelCorners);
+                // AUD-03-16 + AUD-04-13.3: _panelCorners e _battleStanceRect cacheados (zero GetComponent/alloc por Repaint).
+                _battleStanceRect.GetWorldCorners(_panelCorners);
 
                 float panelLeft = _panelCorners[0].x;
                 float panelBottomOnScreen = Screen.height - _panelCorners[0].y;

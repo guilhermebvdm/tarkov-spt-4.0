@@ -203,12 +203,27 @@ namespace TRL_SpeakFromTarkov.Audio
                 ? player.PlayerBones.Head.Original.position
                 : player.Transform.position;
 
+            NotifyBotsAtPosition(player, soundPos, power, trigger);
+        }
+
+        /// <summary>
+        /// Item 035: notifica bots (SAIN / vanilla) de um som emitido em uma posição 3D arbitrária
+        /// (usado tanto para voz na cabeça do jogador quanto para o alto-falante de um Walkie-Talkie R-12
+        /// ligado na cintura/mão ou dropado no chão). SÓ deve ser chamado no Host.
+        /// </summary>
+        internal void NotifyBotsAtPosition(Player sourcePlayer, Vector3 soundPos, float power, EPhraseTrigger trigger)
+        {
+            if (sourcePlayer == null) return;
+            if (VoIPPlugin.EnableBotInteraction != null && !VoIPPlugin.EnableBotInteraction.Value) return;
+
+            power = Mathf.Clamp(power, 3.0f, 60.0f);
+
             // Item 022 (AUD-22-01 + PA-22-03): quando SAIN está instalado, injeta direto em
             // BotHearing.PlayAISound(Conversation) via referência direta isolada (zero Reflection).
             // O próprio SAIN agenda BotEventHandler.PlaySound(..., AISoundType.step) 0.1s depois,
             // evitando disparo duplicado. Se SAIN não estiver instalado, usa fallback vanilla.
             bool handledBySain = IsSainInstalled()
-                && SainHearingBridge.TryPlayConversationSound(player, soundPos, power, trigger);
+                && SainHearingBridge.TryPlayConversationSound(sourcePlayer, soundPos, power, trigger);
 
             if (!handledBySain && Singleton<BotEventHandler>.Instantiated)
             {
@@ -217,7 +232,7 @@ namespace TRL_SpeakFromTarkov.Audio
                     // ref: Assembly-CSharp/BotEventHandler.cs:1277
                     // AISoundType.step (revertido de .gun, AUD-03-01) — voz não é mais tratada
                     // como tiro real, então não aciona SetPanicPoint/SetUnderFire.
-                    Singleton<BotEventHandler>.Instance.PlaySound(player, soundPos, power, AISoundType.step);
+                    Singleton<BotEventHandler>.Instance.PlaySound(sourcePlayer, soundPos, power, AISoundType.step);
                 }
                 catch (Exception ex)
                 {
@@ -231,7 +246,7 @@ namespace TRL_SpeakFromTarkov.Audio
             // Resposta verbal direta apenas quando SAIN não está gerenciando a reação tática
             if (!handledBySain)
             {
-                ForceBotResponsesInRadius(player, soundPos, power, trigger);
+                ForceBotResponsesInRadius(sourcePlayer, soundPos, power, trigger);
             }
         }
 
@@ -270,7 +285,6 @@ namespace TRL_SpeakFromTarkov.Audio
                 float occludedPowerMult = trigger == EPhraseTrigger.OnMutter ? 0f : (trigger == EPhraseTrigger.NoisePhrase ? 0.50f : 0.65f);
                 float sqrOccludedPower = (power * occludedPowerMult) * (power * occludedPowerMult);
 
-                int countResponding = 0;
                 foreach (BotOwner bot in botOwners)
                 {
                     if (bot == null || bot.IsDead) continue;
@@ -309,7 +323,6 @@ namespace TRL_SpeakFromTarkov.Audio
                             if (bot.GetPlayer != null)
                             {
                                 bot.GetPlayer.Say(responsePhrase, demand: true, 0f, (ETagStatus)0, 100, aggressive: true);
-                                countResponding++;
                             }
                         }
                         catch (Exception botEx)

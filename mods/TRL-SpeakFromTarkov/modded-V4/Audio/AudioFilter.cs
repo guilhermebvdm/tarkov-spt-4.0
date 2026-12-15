@@ -22,9 +22,6 @@ namespace TRL_SpeakFromTarkov.Audio
         [DllImport(RNNOISE_DLL, CallingConvention = CallingConvention.Cdecl)]
         private static extern float rnnoise_process_frame(IntPtr st, float[] outFrame, float[] inFrame);
 
-        [DllImport(RNNOISE_DLL, CallingConvention = CallingConvention.Cdecl)]
-        private static extern int rnnoise_get_frame_size();
-
         private const int  RNNOISE_FRAME  = 480;      // sempre 480 samples @ 48kHz
         private const float PCM_SCALE     = 32768f;   // RNNoise espera range de short [-32768,32767]
 
@@ -56,8 +53,6 @@ namespace TRL_SpeakFromTarkov.Audio
         private bool  _gateOpen      = false;
 
         private readonly float _frameDuration;
-        private readonly float _attackRate;
-        private readonly float _releaseRate;
 
         // AUD-03-05: config reconfigurada TODO FRAME pela main thread (MicrophoneCapturer.Update(),
         // a partir do F12) e lida pela THREAD DE CAPTURA em Apply(). Propriedades soltas permitiam
@@ -68,26 +63,20 @@ namespace TRL_SpeakFromTarkov.Audio
         public sealed class NoiseGateConfig
         {
             public readonly float OpenThreshold;
-            public readonly float CloseThreshold;
             public readonly float HoldTime;
             public readonly bool UseRNNoise;
-            public readonly float RNNoiseVADThreshold;
-            public readonly float RNNoiseGateHold;
             public readonly bool EnableAGC;
             public readonly bool EnableLimiter;
             public readonly bool Is2DChannel;
             public readonly float LpfAlpha; // já pré-calculado a partir do LPFCutoffHz recebido
 
-            public NoiseGateConfig(float openThreshold, float closeThreshold, float holdTime,
-                bool useRNNoise, float rnNoiseVadThreshold, float rnNoiseGateHold,
+            public NoiseGateConfig(float openThreshold, float holdTime,
+                bool useRNNoise,
                 bool enableAGC, bool enableLimiter, bool is2DChannel, float lpfCutoffHz, int sampleRate)
             {
                 OpenThreshold = openThreshold;
-                CloseThreshold = closeThreshold;
                 HoldTime = holdTime;
                 UseRNNoise = useRNNoise;
-                RNNoiseVADThreshold = rnNoiseVadThreshold;
-                RNNoiseGateHold = rnNoiseGateHold;
                 EnableAGC = enableAGC;
                 EnableLimiter = enableLimiter;
                 Is2DChannel = is2DChannel;
@@ -99,7 +88,7 @@ namespace TRL_SpeakFromTarkov.Audio
         }
 
         private NoiseGateConfig _config = new NoiseGateConfig(
-            0.008f, 0.005f, 0.15f, true, 0.85f, 0.15f, false, true, false, 4000f, 48000);
+            0.008f, 0.15f, true, false, true, false, 4000f, 48000);
 
         public void UpdateConfig(NoiseGateConfig newConfig) => System.Threading.Interlocked.Exchange(ref _config, newConfig);
 
@@ -113,8 +102,6 @@ namespace TRL_SpeakFromTarkov.Audio
         public AudioFilter(int sampleRate, int frameSize, float hpfCutoffHz)
         {
             _frameDuration = (float)frameSize / sampleRate;
-            _attackRate    = _frameDuration / 0.005f;
-            _releaseRate   = _frameDuration / 0.080f;
 
             // Coeficiente IIR do HPF para fallback
             float dt   = 1f / sampleRate;

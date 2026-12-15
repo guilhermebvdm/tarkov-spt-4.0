@@ -87,6 +87,37 @@ namespace TRL_SpeakFromTarkov.UI
             return SftNetwork.Instance != null ? SftNetwork.Instance.LocalSessionId : string.Empty;
         }
 
+        /// <summary>
+        /// Item 024 (D2): retorna os outros jogadores conectados ao canal de voz atual no menu
+        /// (excluindo o próprio jogador local) para exibição condicional na aba Mixer do painel Alt+P.
+        /// </summary>
+        public Dictionary<string, string> GetConnectedChannelMembers()
+        {
+            var result = new Dictionary<string, string>();
+            if (!ConnectedChannelId.HasValue) return result;
+            if (!activeChannels.TryGetValue(ConnectedChannelId.Value, out var curChannel) || curChannel.Members == null)
+                return result;
+
+            string myId = GetLocalSessionId();
+            foreach (var memberId in curChannel.Members)
+            {
+                if (string.IsNullOrEmpty(memberId) || memberId == myId) continue;
+
+                string nick;
+                if (memberId == curChannel.HostProfileId && !string.IsNullOrEmpty(curChannel.HostNickname))
+                {
+                    nick = curChannel.HostNickname;
+                }
+                else
+                {
+                    nick = PlayerVolumeMixerHUD.GetSavedNickname(memberId) ?? memberId;
+                }
+
+                result[memberId] = nick;
+            }
+            return result;
+        }
+
         private void Awake()
         {
             Instance = this;
