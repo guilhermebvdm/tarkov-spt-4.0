@@ -758,13 +758,13 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 
 ## 8. Checklist de implementação
 
-- [ ] Criar `mod.json`, `README.md`, `CHANGELOG.md`, `PROPRIEDADES.md` e o `.csproj` (versão 0.1.0 nos três lugares).
-- [ ] `Plugin.cs` + `HandlingConfig.cs`; compilar (`/compile-mod TRL-Handling`, sem instalar).
-- [ ] `HandlingSession`, `SessionLifecycle`, `Feature`, `ThrottledLog`; compilar.
-- [ ] `HandlingPatch` e `SessionPatches` (seis patches); compilar.
-- [ ] `CostMeter`, `CostOverlayFeature`, `DevTestFeature`; compilar Release pelo `/compile-mod` (sem instalar) e Debug por `dotnet build -c Debug -o mods/TRL-Handling/builds/debug/` (PA-01-09). A build Debug é só para teste solo do Guilherme, nunca para amigos ou headless (hash diferente).
-- [ ] Conferir no `.cfg` da build Release que as chaves de desenvolvimento não aparecem.
-- [ ] Escrever o guia `docs/02-convivencia-stancesandmobility.md` com os nomes de seção resolvidos.
+- [x] Criar `mod.json`, `README.md`, `CHANGELOG.md`, `PROPRIEDADES.md` e o `.csproj` (versão 0.1.0 nos três lugares).
+- [x] `Plugin.cs` + `HandlingConfig.cs`; compilar (`/compile-mod TRL-Handling`, sem instalar).
+- [x] `HandlingSession`, `SessionLifecycle`, `Feature`, `ThrottledLog`; compilar.
+- [x] `HandlingPatch` e `SessionPatches` (seis patches); compilar.
+- [x] `CostMeter`, `CostOverlayFeature`, `DevTestFeature`; compilar Release pelo `/compile-mod` (sem instalar) e Debug por `dotnet build -c Debug -o mods/TRL-Handling/builds/debug/` (PA-01-09). A build Debug é só para teste solo do Guilherme, nunca para amigos ou headless (hash diferente).
+- [x] Conferir no `.cfg` da build Release que as chaves de desenvolvimento não aparecem. Conferido na DLL (2026-12-14): os textos `Dev Test` aparecem 2 vezes na Debug e 0 na Release; o `.cfg` gerado só existe depois de rodar o jogo.
+- [x] Escrever o guia `docs/02-convivencia-stancesandmobility.md` com os nomes de seção resolvidos.
 - [ ] Teste do Guilherme em jogo, roteiro: menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid; ligar e desligar a chave geral, o cronômetro e o recurso de teste no meio da raid; recurso de teste com falha; config com defeito (arquivo `fail-config.flag` ao lado da DLL Debug, PA-01-08); raid FIKA com headless e um jogador com tudo desligado; transição entre raids do FIKA e entrada como espectador (PA-01-19); conferir no log que o jogador local aparece no início da sessão (raid, hideout) e que no headless não há; com a lista configurada no servidor de teste, um jogador sem o mod é recusado no boot.
 
 ## 9. Conformidade com skills (auto-checklist)
@@ -790,3 +790,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec` |
 | 2026-12-14 | Chave geral renomeada para `Enable Mod (Global)` (Guilherme, 21:37) |
 | 2026-12-14 | Review 01 aplicada (PA-01-02 a PA-01-19); PA-01-01 decidido: lista Required/Optional do FIKA |
+| 2026-12-14 | Código entregue via `/code-mod`; checklist marcado, falta o teste em jogo |

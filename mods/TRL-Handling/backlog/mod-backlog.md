@@ -5,7 +5,7 @@
 
 | # | Título | Resumo | Pasta | Status |
 |---|---|---|---|---|
-| 001 | Base do mod | Identidade TRL, patches ligados só na raid e no hideout, estado da raid num objeto só, cronômetro de custo e convivência com o F12 do StancesAndMobility. | [001-base-mod/](./001-base-mod/) | ⚪ |
+| 001 | Base do mod | Identidade TRL, patches ligados só na raid e no hideout, estado da raid num objeto só, cronômetro de custo e convivência com o F12 do StancesAndMobility. | [001-base-mod/](./001-base-mod/) | 🟡 |
 
 ## Legenda
 

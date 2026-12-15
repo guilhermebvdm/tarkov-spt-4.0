@@ -1,0 +1,11 @@
+{
+  "name": "TRL-Handling",
+  "upstream_url": "",
+  "upstream_sha": "",
+  "upstream_branch": "main",
+  "forge_url": "",
+  "license": "",
+  "version_base": "0.1.0",
+  "spt_version": "4.0.13",
+  "created_at": "2026-12-14T22:05:00-03:00"
+}
