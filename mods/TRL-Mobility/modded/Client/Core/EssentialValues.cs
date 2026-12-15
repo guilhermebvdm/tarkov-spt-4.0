@@ -100,7 +100,11 @@ internal static class EssentialValues
         try
         {
             State = "requesting";
+            ItemLog.Server.Debug($"Request {Route} started.");
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             string json = await RequestHandler.GetJsonAsync(Route);
+            if (ItemLog.Server.On)
+                ItemLog.Server.Debug($"Answer in {(System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms, {json?.Length ?? 0} chars.");
             if (string.IsNullOrWhiteSpace(json)) { Fail("empty answer", definitive: false); return; }
 
             JObject root = JObject.Parse(json);   // schema first: a newer server may use fields this client cannot read
@@ -115,8 +119,11 @@ internal static class EssentialValues
             p.Curves ??= new Dictionary<string, double[][]>();
             DropInvalid(p);
             _payload = p;
+            if (ItemLog.Server.On)
+                foreach (KeyValuePair<string, EssentialValue> kv in p.Values)
+                    ItemLog.Server.Debug($"Value {kv.Key}: base {kv.Value.Base}, {kv.Value.Mode}, factory {kv.Value.Factory}, adjust {kv.Value.AdjustMin}..{kv.Value.AdjustMax}.");
             State = $"loaded from server {p.Version} ({p.Values.Count} values, {p.Curves.Count} curves)";
-            Plugin.Log.LogInfo($"[TRL-Mobility] Essential values {State}.");
+            ItemLog.Server.Info($"Essential values {State}.");
         }
         catch (Exception ex)
         {
@@ -141,7 +148,7 @@ internal static class EssentialValues
         }
         if (bad == null) return;
         foreach (string k in bad) p.Values.Remove(k);
-        Plugin.Log.LogWarning($"[TRL-Mobility] Ignored invalid server values: {string.Join(", ", bad)}.");
+        ItemLog.Server.Warn($"Ignored invalid server values: {string.Join(", ", bad)}.");
     }
 
     private static void Fail(string reason, bool definitive)
@@ -150,6 +157,6 @@ internal static class EssentialValues
         State = "no answer: " + reason;
         if (_warned) return;   // one warning per game run; retries at each session start stay silent
         _warned = true;
-        Plugin.Log.LogWarning($"[TRL-Mobility] Server values unavailable, mechanics stay off and the game stays vanilla: {reason}");
+        ItemLog.Server.Warn($"Server values unavailable, mechanics stay off and the game stays vanilla: {reason}");
     }
 }

@@ -26,7 +26,7 @@ public class EssentialsRouter : StaticRouter
         // Serialized once: the catalog is constant for the server's lifetime.
         EssentialsResponse catalog = EssentialsCatalog.Build();
         string json = jsonUtil.Serialize(catalog) ?? "{}";
-        logger.Info($"[TRL-Mobility-Server] {catalog.Version} ready at {Route}.");
+        logger.Info($"[TRL-Mobility][M-010] TRL-Mobility-Server {catalog.Version} ready at {Route}.");
         return
         [
             new RouteAction<EmptyRequestData>(Route, (url, info, sessionId, output) => new ValueTask<string>(json)),

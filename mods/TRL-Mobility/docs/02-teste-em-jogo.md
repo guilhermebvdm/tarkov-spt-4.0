@@ -13,7 +13,18 @@ Tudo o que foi construído e ainda não foi testado em jogo, item por item, para
 
 1. Instalar `builds/client/TRL-Mobility.dll` em `BepInEx/plugins/TRL-Mobility/` e `builds/server/TRL-Mobility.Server.dll` em `SPT/user/mods/TRL-Mobility-Server/`.
 2. FIKA: `com.trl.mobility` em `client.mods.required` do servidor FIKA e os outros mods de cliente do grupo em `client.mods.optional`, todos com as mesmas DLLs.
-3. No F12, marcar "Advanced settings" para ver as chaves `Dev Test`.
+3. No F12, marcar "Advanced settings" para ver as chaves `Dev Test` e as de log.
+4. Para o teste final, ligar `Debug Log (All)` (seção `9. Debug`, avançada); para olhar um item só, ligar a chave `Debug Log M-NNN (...)` dele.
+
+## Como ler o log de cada item
+
+O log do jogo fica em `BepInEx/LogOutput.log`, na pasta do jogo. Cada linha do mod começa com `[TRL-Mobility][M-NNN]`, onde M-NNN é o item do backlog. Para ver só um item (troque `M-009` pelo item):
+
+```powershell
+Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[M-009\]"
+```
+
+Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
 
 ## 001 — Esqueleto ([as-built](../backlog/001-esqueleto-mod/001-esqueleto-mod-05-asbuild.md))
 
@@ -21,7 +32,7 @@ Tudo o que foi construído e ainda não foi testado em jogo, item por item, para
 |---|---|---|
 | 001-1 | Abrir o jogo só com o TRL-Mobility | F12 mostra a versão do mod, `Enable Mod (Global)` ligada, `Debug Overlay` desligada; `com.trl.mobility.cfg` criado |
 | 001-2 | Ligar `Dev Test Feature`; menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid | Log: `Session N (...) started`, `On: Dev Test Feature`, `Session N ended (...)`, `0 features on` em cada troca |
-| 001-3 | No meio da raid, desligar e religar `Enable Mod (Global)`, `Dev Test Feature` e `Debug Overlay` | Linhas `Enable Mod (Global) OFF/ON`, `On/Off: Dev Test Feature`, `Debug overlay created/removed`; total da tela abaixo de 0,05 ms |
+| 001-3 | No meio da raid, desligar e religar `Enable Mod (Global)`, `Dev Test Feature` e `Debug Overlay` | Linhas `[M-001] Enable Mod (Global) OFF/ON`, `[M-001] On/Off: Dev Test Feature` e, com `Debug Log M-001`, `Debug overlay created/removed` e o motivo de cada recurso desligado; total da tela abaixo de 0,05 ms |
 | 001-4 | Ligar `Dev Test Feature Fails` e entrar numa raid | Um único aviso `failed to turn on`; a tela de depuração liga normalmente |
 | 001-5 | Raid FIKA com headless e um jogador com a chave geral desligada | Nenhum erro do TRL-Mobility no log de nenhum lado |
 
@@ -56,6 +67,20 @@ Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e 
 | 002-4 | Desligar `Speed Readout` | Linhas somem do overlay e do log |
 | 002-5 | Sair da raid e entrar em outra | Picos começam do zero |
 
+## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
+
+Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multiplier` e `Lean Speed Multiplier` dele em 1,0 (senão as velocidades se multiplicam).
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 009-1 | Raid solo: agachar, levantar e deitar com `Faster Crouch & Prone` ligada e depois desligada | Ligada, a troca é mais rápida (base ×1,5); log `[M-009] Own character: crouch/prone x1.50, lean x1.00` |
+| 009-2 | Q/E com `Lean Speed Adjust` em 1, depois 2 e 5, no meio da raid | Em 1, igual ao jogo; em 2 e 5, a inclinação chega ao fim mais rápido, na hora, sem sair da raid |
+| 009-3 | `Crouch & Prone Speed Adjust` em 0,25 e 4 | Mais lento e mais rápido; com `Debug Log M-009`, a linha com o multiplicador final (limitado pelo servidor a ×1 a ×5) |
+| 009-4 | Raid solo com `Bots Too (Host/Headless)` ligada, perto de um bot que agacha ou deita | Log `[M-009] Bots simulated here: N`; o bot troca de postura mais rápido. Desligar no meio da raid: log `Off: Crouch & Lean Speed (Bots)` e o bot volta ao normal |
+| 009-5 | FIKA com headless: `Bots Too` ligada **no headless**; no anfitrião humano, desligada | Os bots usam a escolha do headless (o `.cfg` do headless decide); log do headless com `[M-009] Bots simulated here` |
+| 009-6 | FIKA com dois jogadores, um com `Faster Crouch & Prone` ligada e outro desligada | Cada um com a própria velocidade; o outro jogador vê a troca de postura na velocidade normal do jogo dele (conferido em código, ver as-built) |
+| 009-7 | Sair da raid e entrar em outra | Log `Off:` dos dois recursos no fim; na raid seguinte, `On:` de novo |
+
 ## Histórico de Alterações
 
 | Data | Autor | Alteração |
@@ -63,3 +88,4 @@ Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e 
 | 2026-12-14 | Claude | Criado com os roteiros dos itens 001 e 010 |
 | 2026-12-14 | Claude | Itens 010 (0.3.0) e 008 |
 | 2026-12-14 | Claude | Item 002 |
+| 2026-12-14 | Claude | Como ler o log de cada item (M-NNN); item 009 |

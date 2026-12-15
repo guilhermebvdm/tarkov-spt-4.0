@@ -22,8 +22,8 @@ internal static class SessionLifecycle
         Current = new MobilitySession(kind, world, ++_serial);
         Plugin.RequestServerValues();   // retry while the server has not answered (async)
         bool hasPlayer = Current.TryResolvePlayer();
-        Plugin.Log.LogInfo($"[TRL-Mobility] Session {Current.Serial} ({kind}) started; local player: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "not yet")}.");
-        Plugin.Log.LogInfo($"[TRL-Mobility] Essential values: {EssentialValues.State}.");
+        ItemLog.Base.Info($"Session {Current.Serial} ({kind}) started; local player: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "not yet")}.");
+        ItemLog.Base.Info($"Essential values: {EssentialValues.State}.");
         if (!hasPlayer) WaitForPlayer(world);
         Sync();
     }
@@ -36,7 +36,7 @@ internal static class SessionLifecycle
         Current = null;                // Sync below sees "no session" and turns everything off
         Sync();
         CostMeter.Reset();
-        Plugin.Log.LogInfo($"[TRL-Mobility] Session {serial} ended ({reason}); 0 features on.");
+        ItemLog.Base.Info($"Session {serial} ended ({reason}); 0 features on.");
     }
 
     /// <summary>Turns on or off only the difference. Called on start, end, player arrival and every F12 change.</summary>
@@ -55,17 +55,20 @@ internal static class SessionLifecycle
                         && (!f.IsMechanic || master)
                         && (!f.NeedsServerValues || values)
                         && (!f.NeedsLocalPlayer || s.TryResolvePlayer());
+            if (!want && ItemLog.Base.On && s != null && !f.IsActive)
+                ItemLog.Base.Debug($"{f.Id} stays off: " + (!f.ToggleOn ? "its F12 key is off" : f.IsMechanic && !master ? "Enable Mod (Global) is off"
+                    : f.NeedsServerValues && !values ? "no server values" : "no local player yet"));
             f.SetActive(want, s);
             if (f.IsActive) { on++; if (f.IsMechanic) mechanicsOn++; }
         }
         if (master != _lastMaster)
         {
             _lastMaster = master;
-            Plugin.Log.LogInfo(master
-                ? $"[TRL-Mobility] Enable Mod (Global) ON: mechanics of your character follow their own keys ({mechanicsOn} on)."
-                : "[TRL-Mobility] Enable Mod (Global) OFF: all mechanics of your character are off.");
+            ItemLog.Base.Info(master
+                ? $"Enable Mod (Global) ON: mechanics of your character follow their own keys ({mechanicsOn} on)."
+                : "Enable Mod (Global) OFF: all mechanics of your character are off.");
         }
-        if (s != null) Plugin.Log.LogInfo($"[TRL-Mobility] Features on: {on} ({mechanicsOn} mechanics).");
+        if (s != null) ItemLog.Base.Info($"Features on: {on} ({mechanicsOn} mechanics).");
     }
 
     // ref: Assembly-CSharp/EFT/GameWorld.cs:991 (OnPersonAdd), invoked at :2305 after MainPlayer is set at :2277
@@ -91,9 +94,9 @@ internal static class SessionLifecycle
             StopWaiting();
             MobilitySession? s = Current;
             if (s == null || !s.TryResolvePlayer()) return;
-            Plugin.Log.LogInfo($"[TRL-Mobility] Session {s.Serial}: local player arrived ({s.LocalPlayer!.ProfileId}).");
+            ItemLog.Base.Info($"Session {s.Serial}: local player arrived ({s.LocalPlayer!.ProfileId}).");
             Sync();
         }
-        catch (Exception ex) { ThrottledLog.Error("local player arrival", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "local player arrival", ex); }
     }
 }

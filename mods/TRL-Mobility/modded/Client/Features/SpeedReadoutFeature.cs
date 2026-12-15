@@ -30,6 +30,8 @@ internal sealed class SpeedReadoutFeature : Feature
     private float _nextLog;
     private readonly StringBuilder _log = new StringBuilder(256);
 
+    internal SpeedReadoutFeature() : base(ItemLog.For("M-002", "Speed Readout")) { }
+
     internal override string Id => "Speed Readout";
     internal override bool ToggleOn => Plugin.Cfg.SpeedReadout.Value && Plugin.Cfg.DebugOverlay.Value; // drawn by the overlay
     internal override bool IsMechanic => false;   // diagnostic: independent of the master key and of the server
@@ -41,7 +43,7 @@ internal sealed class SpeedReadoutFeature : Feature
         _myPeak = _otherPeak = 0f;
         _other = null;
         Active = this;
-        Plugin.Log.LogInfo($"[TRL-Mobility] Speed readout on; TRL-StancesAndMobility loaded: {(OldModLoaded ? "yes" : "no")}.");
+        Log.Info($"Speed readout on; TRL-StancesAndMobility loaded: {(OldModLoaded ? "yes" : "no")}.");
     }
 
     protected override void OnDisable()
@@ -75,12 +77,12 @@ internal sealed class SpeedReadoutFeature : Feature
             {
                 _nextLog = now + 2f;
                 _log.Length = 0;
-                Line(_log.Append("[TRL-Mobility] speed "), "Me", me, _mySpeed, _myPeak);
+                Line(_log.Append("speed "), "Me", me, _mySpeed, _myPeak);
                 if (_other != null) Line(_log.Append(" | nearest "), _other.Profile?.Nickname ?? "?", _other, _otherSpeed, _otherPeak);
-                Plugin.Log.LogInfo(_log.ToString().Replace('\n', ' '));
+                Log.Info(_log.ToString().Replace('\n', ' '));
             }
         }
-        catch (System.Exception ex) { ThrottledLog.Error("speed readout", ex); }
+        catch (System.Exception ex) { ThrottledLog.Error(Log, "speed readout", ex); }
         finally { CostMeter.End(CostSlot, t0); }
     }
 

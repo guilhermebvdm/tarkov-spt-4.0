@@ -22,14 +22,18 @@ internal sealed class ProneHandsBusyFeature : Feature
     internal override string Id => "Prone Hands Busy Block";
     internal override bool ToggleOn => Plugin.Cfg.ProneHandsBusyBlock.Value;
 
-    internal ProneHandsBusyFeature()
+    internal static ItemLog L = null!;
+    internal static bool Blocking;          // last state, for the debug line on change only
+
+    internal ProneHandsBusyFeature() : base(ItemLog.For("M-008", "Prone Hands Busy"))
     {
+        L = Log;
         Slot = CostSlot;
         Patches.Add(new ProneHandsBusyPatch());
     }
 
-    protected override void OnEnable(MobilitySession session) => Local = session.LocalPlayer;
-    protected override void OnDisable() => Local = null;
+    protected override void OnEnable(MobilitySession session) { Local = session.LocalPlayer; Blocking = false; }
+    protected override void OnDisable() { Local = null; Blocking = false; }
 }
 
 internal sealed class ProneHandsBusyPatch : MobilityPatch
@@ -50,13 +54,23 @@ internal sealed class ProneHandsBusyPatch : MobilityPatch
         try
         {
             // ref: Assembly-CSharp/EFT/MovementContext.cs:676 (IsInPronePose)
-            if (!local.MovementContext.IsInPronePose) return;
+            if (!local.MovementContext.IsInPronePose)
+            {
+                if (ProneHandsBusyFeature.Blocking) { ProneHandsBusyFeature.Blocking = false; ProneHandsBusyFeature.L.Debug("Left prone: movement released."); }
+                return;
+            }
             // "Hands busy" = the same signal the game uses to refuse a new hand action:
             // ref: Assembly-CSharp/FirearmsAnimator.cs:116 (IsIdling); EFT/Player.cs:20012 (HandsController.FirearmsAnimator)
             FirearmsAnimator? anim = local.HandsController?.FirearmsAnimator;
-            if (anim != null && !anim.IsIdling()) motion = Vector3.zero;
+            bool block = anim != null && !anim.IsIdling();
+            if (block) motion = Vector3.zero;
+            if (block != ProneHandsBusyFeature.Blocking)   // debug line only when the state changes, never per frame
+            {
+                ProneHandsBusyFeature.Blocking = block;
+                if (ProneHandsBusyFeature.L.On) ProneHandsBusyFeature.L.Debug(block ? "Prone and hands busy: movement blocked." : "Hands free: movement released.");
+            }
         }
-        catch (Exception ex) { ThrottledLog.Error("prone hands busy", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ProneHandsBusyFeature.L, "prone hands busy", ex); }
         finally { CostMeter.End(ProneHandsBusyFeature.Slot, t); }
     }
 }

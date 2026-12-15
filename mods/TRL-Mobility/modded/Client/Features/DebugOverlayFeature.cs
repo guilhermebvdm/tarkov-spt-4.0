@@ -10,6 +10,8 @@ internal sealed class DebugOverlayFeature : Feature
 {
     private GameObject? _go;
 
+    internal DebugOverlayFeature() : base(ItemLog.Base) { }
+
     internal override string Id => "Debug Overlay";
     internal override bool ToggleOn => Plugin.Cfg.DebugOverlay.Value && !Application.isBatchMode; // headless has no screen
     internal override bool IsMechanic => false;        // independent of "Enable Mod (Global)"
@@ -22,7 +24,7 @@ internal sealed class DebugOverlayFeature : Feature
         _go.AddComponent<DebugOverlay>();
         CostMeter.Reset();
         CostMeter.Enabled = true;
-        Plugin.Log.LogInfo("[TRL-Mobility] Debug overlay created.");
+        Log.Debug("Debug overlay created.");
     }
 
     protected override void OnDisable()
@@ -31,7 +33,7 @@ internal sealed class DebugOverlayFeature : Feature
         if (_go != null)
         {
             Object.Destroy(_go);
-            Plugin.Log.LogInfo("[TRL-Mobility] Debug overlay removed.");
+            Log.Debug("Debug overlay removed.");
         }
         _go = null;
     }

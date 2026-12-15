@@ -1,5 +1,13 @@
 # Changelog — TRL-Mobility
 
+## 0.6.0 — 2026-12-14
+
+- Item 009: velocidade de agachar e deitar (base ×1,5) e de inclinar com Q/E (base ×1,0, ajustável até ×5), por personagem; chave `Bots Too (Host/Headless)` para os bots de quem os simula.
+
+## 0.5.0 — 2026-12-14
+
+- Log por item: toda linha começa com `[TRL-Mobility][M-NNN]`; chaves `Debug Log M-NNN (...)` e `Debug Log (All)` (seção Debug, avançada).
+
 ## 0.4.0 — 2026-12-14
 
 - Item 002: chave `Speed Readout` (Debug) mede a velocidade real do seu personagem e do mais próximo, para decidir o item 003. Só mede.

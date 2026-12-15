@@ -8,6 +8,16 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 |---|---|---|---|
 | `Enable Mod (Global)` | bool | `true` | Chave geral. Desligada, nenhuma mecânica do TRL-Mobility age no seu personagem, mesmo as que estão ligadas uma a uma; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid. Religada, volta ao que cada chave de mecânica indica naquele momento. |
 
+## 2. Crouch & Lean
+
+| Nome (EN) | Tipo | Padrão | Efeito |
+|---|---|---|---|
+| `Faster Crouch & Prone` | bool | `true` | Muda a velocidade de agachar, levantar e deitar do seu personagem (base do servidor ×1,5, a mesma do mod antigo). Os outros veem a troca na velocidade normal do jogo deles. |
+| `Crouch & Prone Speed Adjust` | float | `1` | Multiplica a base; o servidor limita o resultado a ×1 a ×5. |
+| `Faster Lean (Q/E)` | bool | `true` | Muda a velocidade de inclinar com Q/E do seu personagem (base do servidor ×1,0, igual ao jogo de hoje). |
+| `Lean Speed Adjust` | float | `1` | Multiplica a base; o servidor limita o resultado a ×1 a ×5. |
+| `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots: os bots dela usam as mesmas velocidades. No convidado, não faz nada. |
+
 ## 3. Prone
 
 | Nome (EN) | Tipo | Padrão | Efeito |
@@ -19,6 +29,8 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 | Nome (EN) | Tipo | Padrão | Efeito |
 |---|---|---|---|
 | `Debug Overlay` | bool | `false` | Mostra na tela o custo de cada recurso do mod em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout; não depende da chave geral. Desligado, a tela não existe e nada é medido. No headless do FIKA nunca aparece. |
+| `Debug Log (All)` | bool | `false` | Avançada. Liga as linhas de depuração de todos os itens no log. Erros e avisos saem sempre. |
+| `Debug Log M-NNN (...)` | bool | `false` | Avançada, uma por item (M-001 Base, M-002, M-008, M-009, M-010 Server Values). Liga as linhas de depuração daquele item; cada linha começa com `[TRL-Mobility][M-NNN]`. |
 | `Speed Readout` | bool | `false` | Mostra no Debug Overlay a velocidade real (m/s) do seu personagem e do personagem mais próximo, e os limites de velocidade que o jogo informa para cada um. Grava uma linha no log a cada 2 segundos. Só mede. Precisa do Debug Overlay ligado. |
 | `Dev Test Feature` | bool | `false` | Teste de desenvolvimento: recurso vazio que liga e desliga sem efeito no jogo, para conferir no log o ciclo de raid e hideout e a chave geral. |
 | `Dev Test Feature Fails` | bool | `false` | Teste de desenvolvimento: faz o recurso de teste falhar ao ligar, para conferir que a falha fica isolada e gera um único aviso no log. |

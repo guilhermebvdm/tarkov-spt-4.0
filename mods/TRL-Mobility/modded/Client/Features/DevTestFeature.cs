@@ -6,6 +6,8 @@ namespace TarkovRedLine.Mobility.Features;
 /// <summary>Empty mechanic used only to check the session cycle and failure isolation. No game effect.</summary>
 internal sealed class DevTestFeature : Feature
 {
+    internal DevTestFeature() : base(ItemLog.Base) { }
+
     internal override string Id => "Dev Test Feature";
     internal override bool ToggleOn => Plugin.Cfg.DevTest.Value;
     internal override bool NeedsLocalPlayer => true;
@@ -15,8 +17,8 @@ internal sealed class DevTestFeature : Feature
         if (Plugin.Cfg.DevTestFails.Value) throw new InvalidOperationException("test failure requested in F12");
         // Channel check of item 010: read one value and one curve from the server answer.
         if (EssentialValues.TryGet("devtest.sample", out EssentialValue v) && EssentialValues.TryGetCurve("devtest.curve", out double[][] c))
-            Plugin.Log.LogInfo($"[TRL-Mobility] Dev test: devtest.sample = {v.Apply(v.Factory)} (base {v.Base}, {v.Mode}), devtest.curve has {c.Length} points.");
+            Log.Info($"Dev test: devtest.sample = {v.Apply(v.Factory)} (base {v.Base}, {v.Mode}), devtest.curve has {c.Length} points.");
         else
-            Plugin.Log.LogWarning("[TRL-Mobility] Dev test: server answer has no devtest.sample/devtest.curve.");
+            Log.Warn("Dev test: server answer has no devtest.sample/devtest.curve.");
     }
 }

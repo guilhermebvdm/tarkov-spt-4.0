@@ -15,11 +15,16 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.4.0",
+        Version = "0.6.0",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
             ["devtest.sample"] = new() { Base = 1.0, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.5, AdjustMax = 1.5 },
+            // Item 009. Crouch/prone: base x1.5 = the old mod's default (today's feel); final x1..x5 like the old range.
+            ["pose.speed"] = new() { Base = 1.5, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.6667, AdjustMax = 3.3334 },
+            // Q/E lean: base x1.0, because the old mod's lean multiplier never had effect (reanalysis D11 / §5.5),
+            // so x1.0 is what players have today; the player can raise it up to x5.
+            ["lean.speed"] = new() { Base = 1.0, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 1.0, AdjustMax = 5.0 },
         },
         Curves = new Dictionary<string, double[][]>
         {

@@ -13,7 +13,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.4.0";
+    public const string Version = "0.6.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -27,10 +27,11 @@ public sealed class Plugin : BaseUnityPlugin
         {
             // Config first: if it fails, nothing is patched and the game stays vanilla.
             Cfg = new MobilityConfig(Config);
+            ItemLog.Init(Config);   // per-item log keys (M-001, M-010; each feature adds its own)
         }
         catch (Exception ex)
         {
-            Log.LogError("[TRL-Mobility] Config failed to load; the mod is OFF for this boot. " + ex);
+            Log.LogError("[TRL-Mobility][M-001] Config failed to load; the mod is OFF for this boot. " + ex);
             enabled = false;
             return;
         }
@@ -39,13 +40,32 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new DevTestFeature());
         Features.Add(new ProneHandsBusyFeature());
         Features.Add(new SpeedReadoutFeature());
+        Features.Add(new PoseSpeedFeature());
+        Features.Add(new BotPoseSpeedFeature());
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;
+        Cfg.PoseKeysChanged += OnPoseKeysChanged;
+        Cfg.PoseAdjustChanged += OnPoseAdjustChanged;
 
         SessionPatches.EnableAll();
         Instance = this;
         enabled = false;         // no Update until a server request is in flight
         RequestServerValues();   // async: never blocks the boot
-        Log.LogInfo($"[TRL-Mobility] {Version} loaded; 0 features on (outside a session).");
+        ItemLog.Base.Info($"{Version} loaded; 0 features on (outside a session).");
+    }
+
+    // Item 009: crouch/lean on/off decides what is wrapped on each character, so both features restart.
+    private static void OnPoseKeysChanged()
+    {
+        MobilitySession? s = SessionLifecycle.Current;
+        PoseSpeedFeature.Instance?.SetActive(false, s);
+        BotPoseSpeedFeature.Instance?.SetActive(false, s);
+        SessionLifecycle.Sync();
+    }
+
+    private static void OnPoseAdjustChanged()
+    {
+        PoseSpeedFeature.Instance?.Reapply();
+        BotPoseSpeedFeature.Instance?.Reapply();
     }
 
     /// <summary>Main thread only. Update runs only while a request is in flight, then turns itself off.</summary>

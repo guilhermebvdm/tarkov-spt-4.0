@@ -25,6 +25,8 @@ Li cada arquivo de corpo e o histórico dos itens 001, 003, 005, 007, 011, 012, 
 **Sessão de jogo**: raid ou hideout; o mod funciona nas duas (D9). Menu e telas de carregamento ficam fora.
 **Patch de raid**: patch Harmony ligado ao entrar na sessão de jogo (raid ou hideout) e desligado ao sair, como o `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:563`).
 **Filtro por referência**: comparar o objeto recebido pelo patch com o `MovementContext`/`Physical` do jogador local guardado no início da raid, em vez de buscar o jogador por reflection a cada chamada.
+**M-NNN**: identificador do item do backlog do TRL-Mobility (M-001 a M-010) que aparece em cada linha de log do mod, `[TRL-Mobility][M-NNN]`; no TRL-Handling o mesmo papel é do `H-NNN`.
+**Simulador dos bots**: a máquina que calcula os bots da raid: o próprio jogo no modo solo, o anfitrião do FIKA quando não há headless, ou o headless quando há.
 **Canal nativo de consumo**: `PlayerPhysicalClass.GClass773` + `AddConsumption`, o mecanismo do próprio jogo para gastar stamina, já usado pela sobretaxa do correr agachado.
 
 ## 3. Decisões
@@ -81,6 +83,13 @@ Fora do escopo: o resto de `StanceManager.cs` e `Plugin.cs` (postura, teclas, mi
 8. **Tudo opcional por jogador** (mesmo princípio): cada chave do F12 vale só para o próprio personagem; quem desliga continua vendo os amigos usarem a mecânica, e a config de um jogador nunca decide o personagem de outro. Há uma chave geral "Enable Mod (Global)" acima das chaves de cada mecânica (D12): desligada, nenhuma mecânica age no próprio personagem, mas o que serve para ver os outros (como receber o pacote do rastejar rápido) continua ligado.
 9. **Guardar o que já buscou** (D6): referência ao jogador, componentes e valores de config ficam guardados no início da raid ou quando mudam; nenhuma busca repetida a cada quadro.
 10. **Valores essenciais de uma fonte trocável** (D13): toda mecânica lê os valores e curvas de que depende de um único lugar do mod, preenchido hoje por padrões no próprio cliente e, depois do item 010, pela resposta da parte de servidor. Nenhuma mecânica embute esses valores no próprio código. As chaves do F12 de cada mecânica guardam só o ajuste do jogador (deslocamento ou multiplicador sobre a base) e as chaves de ligar e desligar; o valor final = base do servidor + ajuste do jogador, dentro do mínimo e do máximo enviados pelo servidor (D13).
+11. **Log de depuração por item** (Guilherme, 2026-12-14 22:12: "para que o log mostre referente a cada parte construída, a cada item [...] quando alguma coisa quebrar, eu sei de onde veio"; mesmo desenho do TRL-Handling, §5.1 item 9 do documento dele). Regra para todo item, a partir da base:
+    - toda linha de log do mod leva o item que a escreveu: `[TRL-Mobility][M-NNN]` (cliente e parte de servidor); a base é o M-001 e os valores do servidor, o M-010;
+    - cada item tem uma chave própria no F12, seção `9. Debug` (avançada), `Debug Log M-NNN (<nome curto>)`, desligada por padrão; a chave `Debug Log (All)` liga todas;
+    - erros, avisos, início e fim de sessão e cada liga/desliga de recurso saem sempre, com o ID; as linhas de depuração só com a chave;
+    - desligada, o custo é ler um booleano guardado (`ItemLog.On`, atualizado pelo F12), e a mensagem nem é montada; nada a cada quadro sem limite (no item 008, por exemplo, a linha sai só quando o bloqueio muda de estado);
+    - **um arquivo só, com prefixo, em vez de um arquivo por item.** Motivo (o mesmo do TRL-Handling): o prefixo basta para filtrar com um comando do PowerShell (roteiro em `docs/02-teste-em-jogo.md`), e o arquivo único do BepInEx mantém a ordem real entre os itens, que mostra qual parte disparou a outra quando algo quebra. Arquivo por item exigiria escrita própria em disco, com risco de perder as últimas linhas num fechamento forçado do jogo, e separaria eventos que precisam ser lidos juntos.
+    - Implementação: `Core/ItemLog.cs` (0.5.0). Todo item novo cria o próprio log com `ItemLog.For("M-NNN", "<nome>")`.
 
 ### 5.1.1 Limite do FIKA para pacotes próprios
 
@@ -191,6 +200,17 @@ Pontos de convivência a respeitar:
 
 Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog e só com sua autorização.
 
+## 9. Requisito futuro: bônus por mecânica difícil (não implementar agora)
+
+Aprovado pelo Guilherme em 2026-12-14, por chamada de voz na sessão BodyCamera (22:24: "Eu quero sim"; regra às 22:26: "Sim, concordo"). Vale para o TRL-Mobility e o TRL-Handling.
+
+- **Objetivo:** um mod futuro dá bônus (por exemplo XP por partida) a quem usa mecânicas que deixam o jogo mais difícil, como andar mais devagar.
+- **O que o mod precisa poder dizer:** quais mecânicas de cada jogador estiveram ligadas, e por quanto tempo, em cada partida, mecânica por mecânica (não só "o mod está ativo"). Não cria uma chave nova por mecânica.
+- **Fonte confiável:** a parte de servidor (item 010), não a palavra do cliente. O cliente avisa ao servidor cada vez que liga ou desliga uma mecânica durante a raid, com o horário, e o servidor guarda isso por partida. Editar o `.cfg` só na hora de reportar não engana.
+- **Regra do bônus:** proporcional ao tempo de uso de cada mecânica na raid; abaixo de um mínimo de uso (por exemplo 50%; valor exato no desenho do mod de bônus), o bônus daquela mecânica é zero.
+- **Aberto para depois:** quem desliga só nos momentos de combate não é pego pela regra do tempo; uma saída é dar mais peso ao tempo em combate.
+- **Porta deixada aberta agora:** todo liga/desliga de recurso passa por um único ponto, `Feature.SetActive` (`modded/Client/Core/Feature.cs`), seja qual for a causa (início e fim de sessão, chave do F12, chave geral, resposta do servidor, falha). O aviso ao servidor entra ali e em nenhum outro lugar; a rota nova entra no `EssentialsRouter` da parte de servidor. Nada disso está implementado.
+
 ## Histórico de Alterações
 
 | Data | Autor | Alteração |
@@ -210,3 +230,4 @@ Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog 
 | 2026-12-14 | Claude | Princípios de dependência passiva e opção por jogador (regras 7 e 8); limite do FIKA para pacotes próprios e proposta de rastejar rápido sem pacote |
 | 2026-12-14 | Claude | Respostas D2 e D7: o Mobility deixa de ler o WeaponHandling; seção 6 reescrita; item de fonte de postura removido |
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
+| 2026-12-14 | Claude | Regra 11 (log por item, M-NNN) e §9 requisito futuro do bônus |

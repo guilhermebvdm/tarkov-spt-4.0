@@ -34,7 +34,7 @@ internal static class SessionPatches
     private static void TryEnable(ModulePatch p)
     {
         try { p.Enable(); }
-        catch (Exception ex) { Plugin.Log.LogError($"[TRL-Mobility] Session patch {p.GetType().Name} unavailable: {ex.Message}"); }
+        catch (Exception ex) { ItemLog.Base.Error($"Session patch {p.GetType().Name} unavailable: {ex.Message}"); }
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ internal sealed class RaidStartPatch : MobilityPatch
             if (__instance is NarrateGameWorld || __instance is HideoutGameWorld) return; // trader scenes and hideout
             SessionLifecycle.Begin(SessionKind.Raid, __instance);
         }
-        catch (Exception ex) { ThrottledLog.Error("raid start", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "raid start", ex); }
     }
 }
 
@@ -89,7 +89,7 @@ internal sealed class WorldDisposePatch : MobilityPatch
             MobilitySession? s = SessionLifecycle.Current;
             if (s != null && ReferenceEquals(s.World, __instance)) SessionLifecycle.End("world disposed");
         }
-        catch (Exception ex) { ThrottledLog.Error("world disposed", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "world disposed", ex); }
     }
 }
 
@@ -108,7 +108,7 @@ internal sealed class WorldDestroyPatch : MobilityPatch
             MobilitySession? s = SessionLifecycle.Current;
             if (s != null && ReferenceEquals(s.World, __instance)) SessionLifecycle.End("world destroyed");
         }
-        catch (Exception ex) { ThrottledLog.Error("world destroyed", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "world destroyed", ex); }
     }
 }
 
@@ -127,7 +127,7 @@ internal sealed class HideoutShowPatch : MobilityPatch
             GameWorld? world = Singleton<GameWorld>.Instance;   // set at TarkovApplication.cs:469
             if (world != null) SessionLifecycle.Begin(SessionKind.Hideout, world);
         }
-        catch (Exception ex) { ThrottledLog.Error("hideout shown", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout shown", ex); }
     }
 }
 
@@ -143,7 +143,7 @@ internal sealed class HideoutHidePatch : MobilityPatch
     private static void Prefix()
     {
         try { if (SessionLifecycle.Current?.Kind == SessionKind.Hideout) SessionLifecycle.End("hideout hidden"); }
-        catch (Exception ex) { ThrottledLog.Error("hideout hidden", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout hidden", ex); }
     }
 }
 
@@ -158,6 +158,6 @@ internal sealed class HideoutUnloadPatch : MobilityPatch
     private static void Prefix()
     {
         try { if (SessionLifecycle.Current?.Kind == SessionKind.Hideout) SessionLifecycle.End("hideout unloaded"); }
-        catch (Exception ex) { ThrottledLog.Error("hideout unloaded", ex); }
+        catch (Exception ex) { ThrottledLog.Error(ItemLog.Base, "hideout unloaded", ex); }
     }
 }

@@ -20,8 +20,16 @@ internal abstract class Feature
     private bool _broken;                           // failed to turn on: stays off until the game restarts
     protected readonly List<ModulePatch> Patches = new List<ModulePatch>();
 
-    protected Feature() { CostSlot = CostMeter.Register(this); }
+    /// <summary>The backlog item's log ("[TRL-Mobility][M-NNN]").</summary>
+    internal readonly ItemLog Log;
 
+    protected Feature(ItemLog log) { Log = log; CostSlot = CostMeter.Register(this); }
+
+    /// <summary>
+    /// The single point where a feature changes state (on/off), for every cause: session start/end, F12 key,
+    /// master key, server answer, failure. Future bonus mod (reanalysis §9): the report of each change to the
+    /// server part, with time, goes here and nowhere else.
+    /// </summary>
     internal void SetActive(bool want, MobilitySession? session)
     {
         if (_broken || want == IsActive) return;
@@ -33,14 +41,14 @@ internal abstract class Feature
                 OnEnable(session!);
                 for (int i = 0; i < Patches.Count; i++) if (!Patches[i].IsActive) Patches[i].Enable();
                 IsActive = true;
-                Plugin.Log.LogInfo($"[TRL-Mobility] On: {Id}.");
+                Log.Info($"On: {Id}.");
             }
             else
             {
                 for (int i = 0; i < Patches.Count; i++) if (Patches[i].IsActive) Patches[i].Disable();
                 OnDisable();
                 IsActive = false;
-                Plugin.Log.LogInfo($"[TRL-Mobility] Off: {Id}.");
+                Log.Info($"Off: {Id}.");
             }
         }
         catch (Exception ex)
@@ -55,7 +63,7 @@ internal abstract class Feature
             try { OnDisable(); } catch { /* reported below */ }
             IsActive = false;
             string phase = turningOn ? "turn on" : "turn off";
-            Plugin.Log.LogWarning($"[TRL-Mobility] Feature {Id} failed to {phase} and stays off until the game restarts: {ex.GetType().Name}: {ex.Message}");
+            Log.Warn($"Feature {Id} failed to {phase} and stays off until the game restarts: {ex.GetType().Name}: {ex.Message}");
         }
     }
 

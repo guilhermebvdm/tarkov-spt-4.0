@@ -6,10 +6,16 @@ namespace TarkovRedLine.Mobility.Core;
 internal sealed class MobilityConfig
 {
     internal const string GeneralSection = "1. General";
+    internal const string PoseSection = "2. Crouch & Lean";
     internal const string ProneSection = "3. Prone";
     internal const string DebugSection = "9. Debug";
 
     internal readonly ConfigEntry<bool> MasterEnabled;
+    internal readonly ConfigEntry<bool> FasterPose;
+    internal readonly ConfigEntry<float> PoseSpeedAdjust;
+    internal readonly ConfigEntry<bool> FasterLean;
+    internal readonly ConfigEntry<float> LeanSpeedAdjust;
+    internal readonly ConfigEntry<bool> PoseBotsToo;
     internal readonly ConfigEntry<bool> ProneHandsBusyBlock;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
@@ -24,6 +30,27 @@ internal sealed class MobilityConfig
             new ConfigDescription(
                 "Chave geral. Desligada, nenhuma mecânica do TRL-Mobility age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid.",
                 null, new ConfigurationManagerAttributes { Order = 100 }));
+
+        FasterPose = cfg.Bind(PoseSection, "Faster Crouch & Prone", true,
+            new ConfigDescription(
+                "Muda a velocidade de agachar, levantar e deitar do seu personagem. A velocidade base vem da parte de servidor; o ajuste abaixo multiplica a base. Vale só para o seu personagem; os outros jogadores veem a troca de postura na velocidade normal do jogo deles.",
+                null, new ConfigurationManagerAttributes { Order = 50 }));
+        PoseSpeedAdjust = cfg.Bind(PoseSection, "Crouch & Prone Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de agachar e deitar enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.25f, 4f), new ConfigurationManagerAttributes { Order = 49 }));
+        FasterLean = cfg.Bind(PoseSection, "Faster Lean (Q/E)", true,
+            new ConfigDescription(
+                "Muda a velocidade de inclinar o corpo com Q/E do seu personagem. A velocidade base vem da parte de servidor; o ajuste abaixo multiplica a base. Vale só para o seu personagem.",
+                null, new ConfigurationManagerAttributes { Order = 40 }));
+        LeanSpeedAdjust = cfg.Bind(PoseSection, "Lean Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de inclinar (Q/E) enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.25f, 5f), new ConfigurationManagerAttributes { Order = 39 }));
+        PoseBotsToo = cfg.Bind(PoseSection, "Bots Too (Host/Headless)", true,
+            new ConfigDescription(
+                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina agacham, deitam e inclinam com as mesmas velocidades acima. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
+                null, new ConfigurationManagerAttributes { Order = 30 }));
 
         ProneHandsBusyBlock = cfg.Bind(ProneSection, "Block Movement While Hands Busy", true,
             new ConfigDescription(
@@ -52,6 +79,11 @@ internal sealed class MobilityConfig
 
         MasterEnabled.SettingChanged += OnToggleChanged;
         ProneHandsBusyBlock.SettingChanged += OnToggleChanged;
+        FasterPose.SettingChanged += OnPoseKeyChanged;
+        FasterLean.SettingChanged += OnPoseKeyChanged;
+        PoseBotsToo.SettingChanged += OnToggleChanged;
+        PoseSpeedAdjust.SettingChanged += OnPoseAdjustChanged;
+        LeanSpeedAdjust.SettingChanged += OnPoseAdjustChanged;
         DebugOverlay.SettingChanged += OnToggleChanged;
         SpeedReadout.SettingChanged += OnToggleChanged;
         DevTest.SettingChanged += OnToggleChanged;
@@ -59,6 +91,13 @@ internal sealed class MobilityConfig
     }
 
     private void OnToggleChanged(object sender, EventArgs e) => AnyToggleChanged?.Invoke();
+
+    // Item 009: which of crouch/lean is changed is decided when a character is wrapped, so a change of either key
+    // restarts both features (off, then Sync turns them on again with the new choice).
+    private void OnPoseKeyChanged(object sender, EventArgs e) => PoseKeysChanged?.Invoke();
+    private void OnPoseAdjustChanged(object sender, EventArgs e) => PoseAdjustChanged?.Invoke();
+    internal event Action? PoseKeysChanged;
+    internal event Action? PoseAdjustChanged;
 }
 
 /// <summary>Read by ConfigurationManager by type name (standard BepInEx pattern, no dependency).</summary>
