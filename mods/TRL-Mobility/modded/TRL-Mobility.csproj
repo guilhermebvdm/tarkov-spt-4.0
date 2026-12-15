@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TRL-Mobility</AssemblyName>
+    <RootNamespace>TarkovRedLine.Mobility</RootNamespace>
+
+    <!-- Keep in sync with Plugin.Version ([BepInPlugin], shown in F12 and logs). -->
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+  </PropertyGroup>
+
+  <!--
+    HintPaths are relative to References\, filled by .agents/scripts/compile-mod.sh
+    (resolve_references) from the SPT install. References\*.dll is gitignored.
+  -->
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>References\BepInEx.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>References\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>References\UnityEngine.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>References\UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>References\UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Comfort"><HintPath>References\Comfort.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="SPT.Reflection"><HintPath>References\SPT.Reflection.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>References\0Harmony.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+</Project>

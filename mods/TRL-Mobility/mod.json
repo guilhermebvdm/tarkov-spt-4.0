@@ -1,0 +1,11 @@
+{
+  "name": "TRL-Mobility",
+  "upstream_url": "",
+  "upstream_sha": "",
+  "upstream_branch": "",
+  "forge_url": "",
+  "license": "TBD (own code; decided in the publishing item)",
+  "version_base": "0.1.0",
+  "spt_version": "4.0.13",
+  "created_at": "2026-12-14T21:57:00-03:00"
+}
