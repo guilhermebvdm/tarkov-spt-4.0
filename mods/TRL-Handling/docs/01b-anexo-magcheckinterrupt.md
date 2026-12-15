@@ -30,8 +30,8 @@ manual:** o jogador decide se aperta a próxima tecla; nada acontece sozinho.
 - **Pacotes do original:** o `ReloadCalledPacket` só serve para o observador repetir a mesma animação (cosmético); o
   `ConfigPacket` faz o host impor a config dele a todos, o que fere a regra "por jogador" (§5.1 item 7 do 01). Os
   dois obrigam o host e todos a ter o mod. **Descartar os dois.**
-- **Caminho sem dependência:** a **checagem silenciosa** (abaixo) faz a mecânica ser só local. Custo: os outros não
-  veem a animação de checagem de quem usa o mod.
+- **Caminho escolhido** (revisto às 21:05, com o mod obrigatório para todos): correção no receptor sempre ligada e um
+  sinal de "recarga interrompida", para os outros verem a checagem e a mesma recarga encurtada (§2).
 - **Checagem de câmara:** a troca da bala na câmara é operação de inventário que o FIKA já replica, então a
   interrupção é só local. Colocar a primeira bala com a câmara vazia não tem caminho no jogo; já é o H-016 (Manual
   Chambering).
@@ -79,8 +79,10 @@ todo (`MagCheckInterrupt.cs:23-24`); nenhum roda por quadro, salvo o MCI-06 dura
 | **B — correção no receptor** | Patch sem config e sem pacote: no observado, a chegada da recarga encerra a checagem | Todos da raid | Quem não tiver o mod descarta a recarga; dá para exigir pela lista de mods do servidor FIKA (`Fika.Core/Main/Utils/FikaModHandler.cs:39-100`) |
 | C — a do original | Dois pacotes próprios | Todos, host incluído | Descartar |
 
-Recomendação: **A como padrão**; B opcional para grupos em que todos usam o TRL-Handling. Decisão D-16 no 01. Nada
-disso foi testado em raid; a primeira prova é o H-027.
+Recomendação revista às 21:05 de 14/12/2026, quando o Guilherme tornou o TRL-Handling obrigatório para todos na raid:
+**B sempre ligada, mais um sinal "recarga interrompida"** no canal de rede do Handling, para os outros verem a mesma
+recarga encurtada. A opção A sai, porque existia só para não exigir o mod dos outros. Decisão D-16 no 01. Nada disso
+foi testado em raid; a primeira prova é o H-027.
 
 ## 3. Defeitos e pontos frágeis do original
 
@@ -130,3 +132,4 @@ permanentes; a build de depuração segura o `Player` por referência estática.
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criação a partir da leitura do subagente; afirmações de rede conferidas por amostra |
+| 2026-12-14 | Claude | Recomendação de rede revista com o mod obrigatório para todos (B + sinal) |
