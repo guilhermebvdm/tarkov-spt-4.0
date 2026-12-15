@@ -285,6 +285,22 @@ reenvio de eventos por reflexão, testar o canal nativo de consumo (`PlayerPhysi
 público continua útil para o CustomClasses (perks na stamina de braço) e para mods futuros: classe estática com
 `ApiVersion`, `Posture` (0 a 3), `IsPassiveBracing` e os eventos de troca, ligada por dependência passiva (§5.1 item 7).
 
+### 4.9 Interromper as checagens (SPT-MagCheckInterrupt e checagem de câmara)
+
+Pedido do Guilherme em 14/12/2026: durante a checagem do carregador, R vai direto para a recarga sem devolver o
+carregador (mecânica do `mods/SPT-MagCheckInterrupt/`, ozen-m, MIT, **reescrita**); durante a checagem de câmara,
+apertar a tecla de esvaziar a câmara executa a ação (e, com a câmara vazia, põe a primeira bala). **Tudo manual:** o
+jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17, DEF-01 a DEF-12) em
+[01b-anexo-magcheckinterrupt.md](./01b-anexo-magcheckinterrupt.md). O essencial:
+
+- Os dois pacotes do original obrigam o host e todos a ter o mod, e um deles impõe a config do host; descartar.
+- ✅ Provado no código: quem observa **sem** o mod descarta a recarga que chega durante a checagem e fica com o
+  carregador antigo. A **checagem silenciosa** (o próprio personagem checa sem avisar o FIKA) resolve sem dependência,
+  ao custo de os outros não verem a animação de checagem. D-16.
+- O painel de munição tem que ter um dono só: hoje o original e o `MagCheckDelayPatch` do StancesAndMobility somam o
+  atraso e mostram o painel velho depois de interromper. Resolve também a D-11 (revelar pelo progresso da animação).
+- Checagem de câmara: só local (a troca da bala já é replicada); a câmara vazia fica com o H-016.
+
 ## 5. Proposta de arquitetura
 
 ### 5.1 Princípios
@@ -401,7 +417,14 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-008 | Tiro a partir de postura e postura de ação (depois de a ação ser aceita) | SNAP-01 a 04, ACT-01 a 08 | H-002 |
 | H-009 | Corrida tática por postura | MOV-09 | H-002 |
 | H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
-| H-011 | Checar câmara (painel) e atraso do painel de munição | CC-01, MD-01 | H-001 |
+| H-011 | Checar câmara (painel) e painel de munição com dono único: revela pelo progresso da animação, cancela a revelação pendente quando a checagem termina, vale para arma fixa | CC-01, MD-01, MCI-07, MCI-08 | H-001 |
+| H-027 | Prova em raid FIKA (2 jogadores + headless): observador sem o mod descarta a recarga durante a checagem; a checagem silenciosa mantém o inventário igual em todas as máquinas | §4.9 | H-001 |
+| H-028 | Interromper a checagem do carregador com R (manual): operação própria só no próprio personagem, janela de recarga, recarga normal e rápida, vigia de 2,5 s do jogo preservado, velocidade restaurada no fim, interruptor por jogador | MCI-01 a 04, 11; DEF-01 a 04 | H-001, H-013 |
+| H-029 | Passagem da checagem para a recarga sem marca global (estados da animação por arma, resolvidos uma vez) | MCI-05; DEF-05, 12 | H-013, H-028 |
+| H-030 | Rede das checagens: checagem silenciosa como padrão; correção no receptor opcional (D-16) | MCI-12 a 14 | H-027 |
+| H-031 | Interromper a checagem de câmara com a tecla de esvaziar a câmara (manual); câmara vazia entrega ao H-016; transição de animação se faltar | §4.9; anexo 01b §4 | H-013, H-016 |
+| H-032 | Checagem lenta, opcional e só no próprio personagem | MCI-06 | H-028 |
+| H-033 | (Se pedido depois) Troca de carregador pelo inventário durante a checagem, com o UIFixes, sem copiar operações do jogo | MCI-09; DEF-07 | H-028 |
 | H-025 | Stamina de braço: 15 cenários, bloqueio do consumo nativo só no jogador local, F12 "Stamina Management", ponto de ligação do CustomClasses sem reflexão | §4.8 | H-002, H-010 |
 | H-026 | Limite de velocidade por postura e suspensão ao deitar (só no próprio personagem), na troca de postura em vez de conferir a cada quadro | ST-01 | H-002 |
 | H-012 | Manual Chambering, estudo FIKA: como a bala colocada à mão é replicada; regra para peers com config diferente; o que observadores e headless veem | MC-18, 30, 31, 35; NET-09 | H-001 |
@@ -438,10 +461,11 @@ Chambering no host) e as decisões que esperam o item em que aparecem.
 | D-7 | Dono da stamina de braço | — | ✅ **Handling** (Guilherme, 14/12/2026, decisão D1 na sessão do Mobility) → item H-025 |
 | D-8 | `Passive Stamina Save` | — | ✅ **Handling**, junto da stamina de braço |
 | D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7); o CustomClasses liga ao Handling por referência direta à DLL, com guarda, sem reflexão. Nome curto TRL-Handling confirmado |
+| D-16 | Rede da interrupção da checagem | (A) checagem silenciosa: só quem usa precisa do mod; os outros não veem a animação de checagem; (B) correção no receptor: todos precisam do mod; todos veem a checagem | (A) como padrão; (B) opcional para grupos em que todos usam o TRL-Handling. Decidir depois do H-027 |
 | D-15 | Interruptores por jogador: quais mecânicas ganham interruptor próprio | posturas (inclui custo de stamina por postura), movimento por curvas, tranco, apoio passivo, Manual Chambering, checagens | Um interruptor por mecânica, todos desligáveis sem afetar o "ver os outros" |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
-| D-11 | Atraso do painel de munição | tempo fixo (hoje) ou evento da animação de checagem | Evento, se existir um confiável; investigar no H-011 |
+| D-11 | Atraso do painel de munição | tempo fixo (hoje) ou evento da animação de checagem | Progresso da animação de checagem (técnica do SPT-MagCheckInterrupt, MCI-07), com dono único do painel; confirmar no H-011 |
 | D-13 | Fonte do Manual Chambering | v2.29.0 validada (tag `stances-v2.29.0-holdopen`) ou `modded/` 2.29.1 (difere só no interruptor) | Ler a 2.29.1, tratar a 2.29.0 como a referência de comportamento |
 
 ## Histórico de Alterações
@@ -450,5 +474,6 @@ Chambering no host) e as decisões que esperam o item em que aparecem.
 |---|---|---|
 | 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
 | 2026-12-14 | Claude | Stamina de braço e gancho do CustomClasses passam ao Handling (D1/D3 do Mobility); item H-025; D-7 e D-8 fechadas; D-14 nova |
+| 2026-12-14 | Claude | Decisões da chamada de voz (D-1, D-2, D-3, D-12, D-14 ✅; raid e hideout; editor com cotovelos e mãos; tudo manual); interrupção das checagens (§4.9, anexo 01b, H-027 a H-033, D-16) |
 | 2026-12-14 | Claude | Limite de velocidade por postura fica no Handling (D7 do Mobility); item H-026; Mobility não depende mais do Handling |
 | 2026-12-14 | Claude | Princípio do Guilherme: tudo opcional por jogador e dependência passiva (§5.1 item 7); D-14 fechada; D-15 nova; limite do FIKA com jogador sem o mod |
