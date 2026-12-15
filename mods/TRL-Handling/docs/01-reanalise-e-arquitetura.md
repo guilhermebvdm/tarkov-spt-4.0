@@ -425,7 +425,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 | H-009 | Corrida tática por postura | MOV-09 | H-002 |
 | H-010 | Apoio passivo da arma, com filtro de dono no recuo | PM-01 a 06, 08 | H-002 |
 | H-011 | Checar câmara (painel) e painel de munição com dono único: revela pelo progresso da animação, cancela a revelação pendente quando a checagem termina, vale para arma fixa | CC-01, MD-01, MCI-07, MCI-08 | H-001 |
-| H-027 | Prova em raid FIKA (2 jogadores + headless): sem correção, o observador descarta a recarga feita durante a checagem; com a correção no receptor, o inventário fica igual em todas as máquinas | §4.9 | H-001 |
+| H-027 | Prova em raid FIKA (2 jogadores + headless): sem correção, o observador descarta a recarga feita durante a checagem; com a correção no receptor, o inventário fica igual em todas as máquinas; medir a ordem de chegada do sinal "recarga interrompida" × recarga do FIKA | §4.9 | H-001 |
 | H-028 | Interromper a checagem do carregador com R (manual): operação própria só no próprio personagem, janela de recarga, recarga normal e rápida, vigia de 2,5 s do jogo preservado, velocidade restaurada no fim, interruptor por jogador | MCI-01 a 04, 11; DEF-01 a 04 | H-001, H-013 |
 | H-029 | Passagem da checagem para a recarga sem marca global (estados da animação por arma, resolvidos uma vez) | MCI-05; DEF-05, 12 | H-013, H-028 |
 | H-030 | Rede das checagens: correção no receptor sempre ligada + sinal de "recarga interrompida" no canal do Handling para os outros verem a mesma animação (D-16) | MCI-12 a 14 | H-007, H-027 |
@@ -454,8 +454,8 @@ Descartados sem item: MOV-11, NET-05, PL-10, MC-09, MC-10, MC-13.
 
 D-1, D-2, D-3, D-12 e D-14 foram decididas em 14/12/2026 (chamada de voz, repassada pela sessão BodyCamera); o código
 pode começar pelo H-001. As duas dependências entre jogadores (pacote de postura do H-007 e Manual Chambering no host)
-fecharam às 21:05 com o mod obrigatório para todos (§5.1 item 7). Seguem abertas a D-16 e as decisões que esperam o item
-em que aparecem.
+fecharam às 21:05 com o mod obrigatório para todos (§5.1 item 7). A D-16 fechou às 21:09 (B+). Seguem abertas só as
+decisões que esperam o item em que aparecem.
 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|
@@ -469,7 +469,7 @@ em que aparecem.
 | D-7 | Dono da stamina de braço | — | ✅ **Handling** (Guilherme, 14/12/2026, decisão D1 na sessão do Mobility) → item H-025 |
 | D-8 | `Passive Stamina Save` | — | ✅ **Handling**, junto da stamina de braço |
 | D-14 | Como o Mobility e o CustomClasses se ligam ao Handling | — | ✅ **Decidido** (Guilherme, 14/12/2026): dependência passiva, cada mod funciona sozinho (§5.1 item 7); o CustomClasses liga ao Handling por referência direta à DLL, com guarda, sem reflexão. Nome curto TRL-Handling confirmado |
-| D-16 | Rede da interrupção da checagem (reavaliada às 21:05 com o mod obrigatório) | (A) checagem silenciosa: os outros não veem a checagem; (B) correção no receptor, sem pacote: os outros veem a checagem e depois a recarga **inteira**, mais longa do que a real; (B+) B mais um sinal "recarga interrompida" no canal do Handling: os outros veem a mesma recarga encurtada | **(B+)**. A correção no receptor fica sempre ligada e sem config, para a recarga nunca se perder, mesmo se o sinal chegar depois da recarga do FIKA (os dois vão por canais diferentes, 🔶 ordem a medir no H-027); o sinal só deixa a animação igual. A velocidade da checagem lenta de quem observa nunca se aplica ao outro. A (A) sai: existia para não exigir o mod dos outros |
+| D-16 ✅ | Rede da interrupção da checagem (reavaliada às 21:05 com o mod obrigatório) | (A) checagem silenciosa: os outros não veem a checagem; (B) correção no receptor, sem pacote: os outros veem a checagem e depois a recarga **inteira**, mais longa do que a real; (B+) B mais um sinal "recarga interrompida" no canal do Handling: os outros veem a mesma recarga encurtada | **(B+)**. A correção no receptor fica sempre ligada e sem config, para a recarga nunca se perder, mesmo se o sinal chegar depois da recarga do FIKA (os dois vão por canais diferentes, 🔶 ordem a medir no H-027); o sinal só deixa a animação igual. A velocidade da checagem lenta de quem observa nunca se aplica ao outro. A (A) sai: existia para não exigir o mod dos outros. ✅ **Decidido (B+)** pelo Guilherme às 21:09 de 14/12/2026 ("Sim, aprovo"); a medição da ordem de chegada (sinal × recarga do FIKA) fica no H-027 |
 | D-15 | Interruptores por jogador: quais mecânicas ganham interruptor próprio | posturas (inclui custo de stamina por postura), movimento por curvas, tranco, apoio passivo, Manual Chambering, checagens | Um interruptor por mecânica, todos desligáveis sem afetar o "ver os outros" |
 | D-9 | Postura de ação | Stance 0 (código atual) ou High Ready (spec do 008) | Você decide pela sensação |
 | D-10 | Alimentação adiada (MC-18) | entra só se o FIKA for provado no H-012, ou sai | Decidir depois do H-012 |
@@ -482,6 +482,7 @@ em que aparecem.
 |---|---|---|
 | 2026-12-14 | Claude | Criação: reanálise da parte de arma, comparação com o BodyCamera, arquitetura e backlog proposto |
 | 2026-12-14 | Claude | Stamina de braço e gancho do CustomClasses passam ao Handling (D1/D3 do Mobility); item H-025; D-7 e D-8 fechadas; D-14 nova |
+| 2026-12-14 | Claude | D-16 fechada: B+ (Guilherme, 21:09); medição da ordem de chegada no H-027 |
 | 2026-12-14 | Claude | Mod obrigatório para todos na raid, mecânicas opcionais por jogador (§5.1 item 7); H-007 e Manual Chambering no host fechados; D-16 reavaliada para B+ |
 | 2026-12-14 | Claude | Decisões da chamada de voz (D-1, D-2, D-3, D-12, D-14 ✅; raid e hideout; editor com cotovelos e mãos; tudo manual); interrupção das checagens (§4.9, anexo 01b, H-027 a H-033, D-16) |
 | 2026-12-14 | Claude | Limite de velocidade por postura fica no Handling (D7 do Mobility); item H-026; Mobility não depende mais do Handling |
