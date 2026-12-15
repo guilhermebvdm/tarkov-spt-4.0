@@ -70,6 +70,8 @@ Decisões já tomadas, que servem de referência para o critério:
 | TRL-Handling | H-002 | `Enable Stances` (postura da arma) | ✅ entra | base do mod; muda muito o jogo (Guilherme, 22:44) |
 | TRL-Handling | H-014 a H-022 | Manual Chambering (câmara manual, ferrolho, bomba, revólver) | ✅ entra | base do mod e a mecânica mais difícil, mais até que a postura; cada chave própria vira um `mechanics[].id` (Guilherme, 22:45) |
 | TRL-Handling | H-002 | `Block Active Mount In Stance` | fora | as posturas 1 a 3 já não apoiam na parede; a trava não acrescenta dificuldade (Guilherme, 22:43) |
+| TRL-Handling | H-004 | curvas da troca de postura | dentro de `posture` | fazem parte da postura; não têm registro próprio (decisão do agente pelo critério) |
+| TRL-Handling | H-004 | `ADS Speed Compression (%)` | fora | ajuste de sensação; facilita armas pesadas (decisão do agente pelo critério) |
 | TRL-Mobility | 008 | `Block Movement While Hands Busy` | fora | fica ligada por padrão para todos; não conta como dificuldade (Guilherme, 22:36) |
 | TRL-Mobility | 009 | agachar, deitar e inclinar mais rápido | fora | deixa o jogo igual ao normal ou mais fácil (Guilherme, 22:39) |
 | TRL-Mobility | 003 | `walk-speed` (andar mais devagar) e `sprint-speed` (correr mais devagar) | ✅ entram | base do mod; deixam o jogo mais difícil (decisão do agente pelo critério; Guilherme confirmou às 22:46) |
@@ -105,3 +107,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): isolate max speed, acceleration and bot speed in the final tests |
 | 2026-12-14 | Umbigo Preto | fix(TRL-Mobility): independent review of items 006-007 applied (0.11.1) |
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 003 technical review 01 applied (0.4.1) |
+| 2026-12-15 | Umbigo Preto | feat(TRL-Handling): item 004 per-channel transition curves, aim camera without dip, ADS speed compression (0.5.0, bef... |
