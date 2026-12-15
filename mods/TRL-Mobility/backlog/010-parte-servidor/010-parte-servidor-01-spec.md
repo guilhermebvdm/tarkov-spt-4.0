@@ -17,7 +17,7 @@ Parte de servidor SPT própria do TRL-Mobility ([reanálise](../../docs/01-reana
 
 - **Parte de servidor própria**, instalada no servidor SPT (`SPT/user/mods/`), separada da do TRL-Handling.
 - **O servidor guarda e envia** ao cliente: valor-base de cada valor essencial, valor de fábrica do ajuste do jogador, mínimo e máximo desse ajuste e as curvas. A resposta é igual para todos os jogadores.
-- **O cliente pede os valores ao servidor** no boot, sem travar o jogo, e pede de novo no início de cada sessão enquanto não tiver recebido.
+- **O cliente pede os valores ao servidor** no boot, sem travar o jogo, e pede de novo no início de cada sessão enquanto não tiver recebido, a não ser que o servidor tenha dito que não tem a parte de servidor ou que é de outra versão: aí para de pedir até reiniciar o jogo.
 - **Sem resposta** (parte de servidor ausente, servidor fora do ar, versão incompatível): nenhuma mecânica liga, o jogo segue vanilla e o log registra **um** aviso por execução do jogo, com o motivo.
 - **Não dependem do servidor** (preferências locais, D13): `Enable Mod (Global)`, a chave de cada mecânica e `Debug Overlay`.
 - **Ajuste do jogador:** cada mecânica futura terá no F12 um ajuste (multiplicador ou deslocamento) aplicado pelo cliente sobre a base do servidor, limitado ao mínimo e máximo enviados. Sem a base, o ajuste não tem efeito.
@@ -26,9 +26,9 @@ Parte de servidor SPT própria do TRL-Mobility ([reanálise](../../docs/01-reana
 
 ## Critérios de aceite
 
-- [ ] Com a parte de servidor instalada, o log do servidor SPT mostra `TRL-Mobility-Server 0.2.0 ready at /trl/mobility/essentials` e o log do cliente mostra `Essential values loaded from server 0.2.0 (1 values, 1 curves)` no boot.
+- [ ] Com a parte de servidor instalada, o log do servidor SPT mostra `TRL-Mobility-Server 0.3.0 ready at /trl/mobility/essentials` e o log do cliente mostra `Essential values loaded from server 0.3.0 (1 values, 1 curves)` no boot.
 - [ ] Com `Dev Test Feature` ligado, ao entrar numa raid o log mostra `Dev test: devtest.sample = 1 (base 1, Multiplier), devtest.curve has 2 points`.
-- [ ] Sem a parte de servidor: o log do cliente mostra um único aviso `Server values unavailable, mechanics stay off...`; `Dev Test Feature` (mecânica) não liga; `Debug Overlay` liga e mostra `Server values: no answer: ...`; o jogo segue normal.
+- [ ] Sem a parte de servidor: o log do cliente mostra um único aviso `Server values unavailable, mechanics stay off and the game stays vanilla: TRL-Mobility-Server is not installed...` (os erros do próprio cliente do SPT para a rota inexistente aparecem uma vez, no boot); `Dev Test Feature` (mecânica) não liga; `Debug Overlay` liga e mostra `Server values: no answer: ...`; o jogo segue normal.
 - [ ] Ligar e desligar `Enable Mod (Global)` e `Debug Overlay` funciona com e sem a parte de servidor.
 - [ ] **Fika/multiplayer:** host, headless e jogadores recebem os valores do mesmo servidor SPT; cada um registra `Essential values loaded` no próprio log. A parte de servidor não manda nada pela rede do FIKA.
 - [ ] **Estado entre raids:** os valores recebidos valem até fechar o jogo; raid 1 → sair → raid 2 não pede de novo nem perde os valores. Sem resposta na raid 1, a raid 2 tenta de novo e, se receber, as mecânicas ligam já na raid 2.
@@ -38,7 +38,7 @@ Parte de servidor SPT própria do TRL-Mobility ([reanálise](../../docs/01-reana
 - [ ] Servidor responde com erro ou texto que não é o esperado: tratado como "sem resposta", sem exceção no log além do aviso único.
 - [ ] Servidor de versão diferente (formato de resposta diferente): recusado com aviso que diz que as versões diferem.
 - [ ] Vários inícios de sessão seguidos sem resposta: no máximo um pedido em andamento por vez.
-- [ ] Resposta chega durante uma sessão: as mecânicas ligam no próximo início de sessão ou na próxima mudança no F12 (não no meio da sessão, se a resposta chegar fora da linha principal do jogo).
+- [ ] Resposta chega durante uma sessão: as mecânicas ligam na hora, como se fossem ligadas pelo F12 no meio da raid.
 - [ ] Hideout: o pedido também é feito ao abrir o hideout, se ainda faltar a resposta.
 
 ## Fora de escopo
@@ -56,3 +56,4 @@ Parte de servidor SPT própria do TRL-Mobility ([reanálise](../../docs/01-reana
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Item criado (D13) e spec funcional escrita, com revisão inline (`/review-spec`): critérios Fika e entre raids preenchidos, corner cases de resposta inválida e versão |
+| 2026-12-14 | Ajustes da review técnica 01 (resposta definitiva para de pedir; resposta no meio da sessão liga na hora) |

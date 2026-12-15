@@ -17,7 +17,7 @@ Memória do mod: não existe. Docs técnicos lidos: `docs/technical/spt-antipatt
 
 - **Servidor:** mod de servidor SPT 4.0 (`net9.0`) com metadados próprios (`com.trl.mobility.server`) e uma rota estática `GET /trl/mobility/essentials` que devolve o catálogo em JSON. Mesmo padrão do `SkillMultipliersRouter` do CustomClasses (`StaticRouter` + `RouteAction<EmptyRequestData>`). O JSON é montado uma vez, no construtor da rota, porque o catálogo não muda enquanto o servidor roda.
 - **Catálogo compilado na DLL, não num arquivo de configuração:** é o trabalho de ajuste do autor; um arquivo editável ao lado seria copiado junto do mesmo jeito e abriria espaço para o dono do servidor mudar o comportamento sem querer. Decisão técnica reversível (não muda o jogo).
-- **Cliente:** `EssentialValues` é a fonte única da regra 10. Pede a rota com `RequestHandler.GetJsonAsync` (não trava a linha principal; o `GetJson` síncrono travaria, aviso em `mods/CustomClasses/modded/Client/ClassIdentities.cs:155`) no `Awake` e no início de cada sessão enquanto não tiver resposta. Um pedido por vez (`Interlocked`).
+- **Cliente:** `EssentialValues` é a fonte única da regra 10. A resposta é aplicada na linha principal pelo `Plugin.Update`, que só fica ligado enquanto há pedido em andamento. Resposta definitiva (rota inexistente, outra versão) para de pedir até reiniciar o jogo (review 01). Pede a rota com `RequestHandler.GetJsonAsync` (não trava a linha principal; o `GetJson` síncrono travaria, aviso em `mods/CustomClasses/modded/Client/ClassIdentities.cs:155`) no `Awake` e no início de cada sessão enquanto não tiver resposta. Um pedido por vez (`Interlocked`).
 - **Bloqueio:** `Feature.NeedsServerValues` (padrão = `IsMechanic`) entra na decisão do `SessionLifecycle.Sync`. A tela de depuração e a chave geral não dependem do servidor.
 - **Versão do formato:** campo `schema` (1). Diferente → recusado com aviso.
 - **Ajuste do jogador:** `EssentialValue.Apply(ajuste)` limita o ajuste entre `adjustMin` e `adjustMax` e aplica `base × ajuste` (multiplicador) ou `base + ajuste` (deslocamento). As chaves do F12 de cada mecânica entram nos itens 003 a 009.
@@ -49,7 +49,7 @@ Nenhuma neste item.
 
 ## 5. Stubs de código
 
-São o próprio código, compilado com `/compile-mod TRL-Mobility` em 2026-12-14 22:16: cliente 0.2.0 (25.600 bytes) e servidor 0.2.0 (15.872 bytes), 0 avisos, 0 erros. Trecho do bloqueio:
+São o próprio código, compilado com `/compile-mod TRL-Mobility` em 2026-12-14 22:20: cliente 0.3.0 (28.672 bytes) e servidor 0.3.0 (15.872 bytes), 0 avisos, 0 erros. Trecho do bloqueio:
 
 ```csharp
 // modded/Client/Core/SessionLifecycle.cs
@@ -107,3 +107,4 @@ Mecânica:      EssentialValues.TryGet(chave) → EssentialValue.Apply(ajuste do
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada junto com o código compilado |
+| 2026-12-14 | Ajustes da review técnica 01 (0.3.0) |

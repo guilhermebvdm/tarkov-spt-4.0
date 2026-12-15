@@ -14,7 +14,7 @@ internal abstract class Feature
     internal abstract bool ToggleOn { get; }
     internal virtual bool IsMechanic => true;       // mechanics obey "Enable Mod (Global)"
     internal virtual bool NeedsLocalPlayer => true;
-    internal virtual bool NeedsServerValues => IsMechanic;   // D13: no server answer, no mechanic
+    internal bool NeedsServerValues => IsMechanic;   // D13: no server answer, no mechanic (not overridable on purpose)
     internal bool IsActive { get; private set; }
     internal readonly int CostSlot;
     private bool _broken;                           // failed to turn on: stays off until the game restarts

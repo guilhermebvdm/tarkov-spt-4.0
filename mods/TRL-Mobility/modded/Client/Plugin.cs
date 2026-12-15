@@ -13,11 +13,12 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.2.0";
+    public const string Version = "0.3.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
     internal static readonly List<Feature> Features = new List<Feature>();
+    internal static Plugin? Instance;
 
     private void Awake()
     {
@@ -36,11 +37,29 @@ public sealed class Plugin : BaseUnityPlugin
 
         Features.Add(new DebugOverlayFeature());
         Features.Add(new DevTestFeature());
+        Features.Add(new ProneHandsBusyFeature());
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;
 
         SessionPatches.EnableAll();
-        EssentialValues.Init();
-        EssentialValues.RequestIfNeeded();   // async: never blocks the boot
+        Instance = this;
+        enabled = false;         // no Update until a server request is in flight
+        RequestServerValues();   // async: never blocks the boot
         Log.LogInfo($"[TRL-Mobility] {Version} loaded; 0 features on (outside a session).");
+    }
+
+    /// <summary>Main thread only. Update runs only while a request is in flight, then turns itself off.</summary>
+    internal static void RequestServerValues()
+    {
+        if (EssentialValues.RequestIfNeeded() && Instance != null) Instance.enabled = true;
+    }
+
+    // Runs only while a server request is in flight (enabled by RequestServerValues): one bool read per frame
+    // for that short time, then disabled. Applies the answer on the main thread, also in the middle of a session
+    // (same as turning a mechanic on in F12).
+    private void Update()
+    {
+        if (!EssentialValues.TakeCompleted()) return;
+        enabled = false;
+        if (EssentialValues.Ready) SessionLifecycle.Sync();
     }
 }

@@ -29,14 +29,24 @@ Tudo o que foi construído e ainda não foi testado em jogo, item por item, para
 
 | # | O que fazer | O que conferir |
 |---|---|---|
-| 010-1 | Subir o servidor SPT com a parte de servidor | Log do servidor: `TRL-Mobility-Server 0.2.0 ready at /trl/mobility/essentials` |
-| 010-2 | Abrir o jogo | Log do cliente: `Essential values loaded from server 0.2.0 (1 values, 1 curves)` |
+| 010-1 | Subir o servidor SPT com a parte de servidor | Log do servidor: `TRL-Mobility-Server 0.3.0 ready at /trl/mobility/essentials` (pode sair só na primeira requisição) |
+| 010-2 | Abrir o jogo | Log do cliente: `Essential values loaded from server 0.3.0 (1 values, 1 curves)` |
 | 010-3 | `Dev Test Feature` ligado, entrar numa raid | Log: `Dev test: devtest.sample = 1 (base 1, Multiplier), devtest.curve has 2 points` |
-| 010-4 | Tirar a parte de servidor, reiniciar servidor e jogo, entrar numa raid | Um único aviso `Server values unavailable...`; `Dev Test Feature` não liga; `Debug Overlay` liga e mostra `Server values: no answer: ...` |
+| 010-4 | Tirar a parte de servidor, reiniciar servidor e jogo, entrar em duas raids | Um único aviso `... TRL-Mobility-Server is not installed ...` e nenhum pedido novo nas raids; `Dev Test Feature` não liga; `Debug Overlay` liga e mostra `Server values: no answer: ...` |
 | 010-5 | Raid FIKA | Host, headless e jogadores registram `Essential values loaded` |
+
+## 008 — Mão ocupada em prone ([as-built](../backlog/008-mao-ocupada-prone/008-mao-ocupada-prone-05-asbuild.md))
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 008-1 | Deitado, checar o carregador e apertar W | Não sai do lugar até a animação terminar; depois rasteja |
+| 008-2 | Agachado e em pé, checar o carregador e andar | Anda (vanilla) |
+| 008-3 | Desligar `Block Movement While Hands Busy` (e depois a chave geral) no meio da raid e repetir o 008-1 | Rasteja durante a ação (vanilla) |
+| 008-4 | FIKA com dois jogadores, um com a chave ligada e outro desligada | Cada um com o próprio comportamento; o outro vê o personagem parado; sem erro no log |
 
 ## Histórico de Alterações
 
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criado com os roteiros dos itens 001 e 010 |
+| 2026-12-14 | Claude | Itens 010 (0.3.0) e 008 |

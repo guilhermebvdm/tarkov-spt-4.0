@@ -20,7 +20,7 @@ internal static class SessionLifecycle
         }
 
         Current = new MobilitySession(kind, world, ++_serial);
-        EssentialValues.RequestIfNeeded();   // retry while the server has not answered (async)
+        Plugin.RequestServerValues();   // retry while the server has not answered (async)
         bool hasPlayer = Current.TryResolvePlayer();
         Plugin.Log.LogInfo($"[TRL-Mobility] Session {Current.Serial} ({kind}) started; local player: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "not yet")}.");
         Plugin.Log.LogInfo($"[TRL-Mobility] Essential values: {EssentialValues.State}.");

@@ -24,8 +24,9 @@ public class EssentialsRouter : StaticRouter
     private static List<RouteAction> GetRoutes(JsonUtil jsonUtil, ISptLogger<EssentialsRouter> logger)
     {
         // Serialized once: the catalog is constant for the server's lifetime.
-        string json = jsonUtil.Serialize(EssentialsCatalog.Build()) ?? "{}";
-        logger.Info($"[TRL-Mobility-Server] {EssentialsCatalog.Build().Version} ready at {Route}.");
+        EssentialsResponse catalog = EssentialsCatalog.Build();
+        string json = jsonUtil.Serialize(catalog) ?? "{}";
+        logger.Info($"[TRL-Mobility-Server] {catalog.Version} ready at {Route}.");
         return
         [
             new RouteAction<EmptyRequestData>(Route, (url, info, sessionId, output) => new ValueTask<string>(json)),
