@@ -26,7 +26,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora; mudança fora da raid fica guardada e vale na próxima raid.
 - **Chaves do F12 deste item** (nomes em inglês, como o resto do F12):
   - **"Enable Mod (Global)"** no topo ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D12), acima da chave de cada mecânica, **ligada por padrão**. Desligada, desliga de uma vez todas as mecânicas do próprio personagem, mesmo as que estão ligadas individualmente; religada, volta ao que cada chave individual indica **naquele momento** (inclusive mudanças feitas enquanto ela estava desligada). O que serve para ver os outros jogadores usarem as mecânicas continua ligado.
-  - **Chave da tela de depuração**, desligada por padrão, independente da chave geral (serve para conferir que o mod desligado custa zero). <!-- review: nome da chave em inglês a confirmar; proposta "Debug Overlay" -->
+  - **Chave da tela de depuração "Debug Overlay"**, desligada por padrão, independente da chave geral (serve para conferir que o mod desligado custa zero). Nome: **"Debug Overlay"** (Guilherme, 2026-12-14 21:54, por voz na sessão BodyCamera: "Sim").
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso único no log e não impede os demais.
 - **Configuração quebrada no boot:** se a leitura da configuração falhar, o mod não liga nenhum recurso em nenhuma raid, registra um aviso no log e o jogo segue vanilla.
 - **Tela de depuração única.** Ligada, mostra para cada recurso o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. O custo de desenhar a própria tela não entra no total. Desligada, a tela não existe e **o mod não mede nada** (medir também custa).
@@ -88,3 +88,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 | 2026-12-14 | Chave geral "TRL-Mobility ligado" (D12) |
 | 2026-12-14 | Chave geral renomeada para "Enable Mod (Global)" (D12) |
 | 2026-12-14 | Revisão `/review-spec` — 6 gaps + 5 corner cases corrigidos; 2 marcações `review` |
+| 2026-12-14 | Chave da tela de depuração: "Debug Overlay" |
