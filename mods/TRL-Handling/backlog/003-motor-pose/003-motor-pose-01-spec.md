@@ -44,7 +44,7 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 
 **Mira em trilho lateral (MOV-08).** `Straighten Weapon On Canted Sights` (seção `2. Stances`, padrão desligada): ligada, ao mirar por uma mira lateral, a arma fica reta (sem o tombamento do jogo); desligada, o jogo decide.
 
-**Posição da câmera em primeira pessoa (MOV-10).** Chave própria `Enable Camera Position` (seção `3. Camera`, padrão desligada) e três valores (lado, altura, frente, em metros, com mínimo e máximo), aplicados uma vez quando a sessão começa e quando a chave ou um valor muda. Desligada, a câmera fica como o jogo faz. Código próprio, reescrito do zero (D-1).
+**Posição da câmera em primeira pessoa (MOV-10).** Chave própria `Enable Camera Position` (seção `3. Camera`, padrão ligada, como o Guilherme usa hoje no StancesAndMobility) e três ajustes finos (lado, altura, frente, em metros) somados à posição-base do servidor, aplicados uma vez quando a sessão começa e quando a chave ou um valor muda. Desligada, a câmera fica como o jogo faz. Código próprio, reescrito do zero (D-1).
 
 **Terceira pessoa (MOV-11).** Não existe: o motor age só no jogador local em primeira pessoa.
 
@@ -84,7 +84,7 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 - **Troca de arma:** a pose continua aplicada na arma nova, partindo de zero diferença para a arma que entra (sem herdar a da anterior); referências relidas uma vez.
 - **Arma sem coronha:** o ponto de giro coronha usa o ponto do jogo para arma sem coronha.
 - **Arma não de fogo nas mãos (faca, granada, remédio):** sem pose; a diferença vai a zero.
-- **Travas do H-002 (deitar, apoio, bipé, arma fixa, escada):** a postura vai a 0 pelo dono; o motor leva a diferença a zero com a transição. Na arma fixa e no apoio o jogo usa outra rotina de pose; o motor não age nelas.
+- **Travas do H-002 (deitar, apoio, bipé, arma fixa, escada):** a postura vai a 0 pelo dono; o motor leva a diferença a zero com a transição. Na arma fixa e no apoio o motor só termina de levar a diferença a zero; não aplica postura.
 - **StancesAndMobility instalado:** se a parte de arma dele estiver ligada, ele pode reescrever a pose depois do motor; o guia de convivência ([02](../../docs/02-convivencia-stancesandmobility.md)) diz o que desligar nele. A spec técnica confirma a ordem.
 - **Morte:** sem pose a partir da morte; nenhuma linha de erro.
 - **FPS muito baixo ou travada longa (alt-tab):** a transição avança pelo tempo real, limitada a um passo máximo por quadro; não salta além do alvo.
@@ -108,3 +108,4 @@ A Stance 0 não tem pose: é o jogo base. Os valores de fábrica partem dos núm
 | --- | --- |
 | 2026-12-14 | Spec criada via `/create-spec` |
 | 2026-12-14 | Revisão `/review-spec` — 1 gap (duração da mira) + 3 corner cases (mira no meio da troca, valores tarde, chave geral) |
+| 2026-12-14 | Ajustes da spec técnica: câmera ligada por padrão (valor em uso hoje), apoio e arma fixa só terminam a transição |

@@ -41,7 +41,8 @@ A Stance 0 limita a velocidade a 80% por padrão (`Plugin.cs:54`). Sem esta chav
 | Seção | Chave | Padrão | Valor que desliga | Linha | Substituída por |
 |---|---|---|---|---|---|
 | Stance Transition & Kick | `Stance Kick Intensity (Toward the Chest)` | -0.025 | 0 | 628 | H-006 |
-| Stance Transition & Kick | `Straighten Weapon On Canted Sights` | false | false | 656 | parte de mira do Handling |
+| Stance Transition & Kick | `Straighten Weapon On Canted Sights` | false | false (ligada nos dois mods, endireita duas vezes) | 656 | H-003 |
+| Camera Position | `Enable Camera Position` | true | false | 501 | H-003 |
 
 O waypoint de mira (`Stance N ADS Waypoint`, nas seções de cada postura) só age a partir das Stances 1 a 3 e não existe na Stance 0: sem as posturas, não precisa mexer.
 
@@ -68,7 +69,8 @@ Com `Reset Positions When Aiming` ligado e os seis valores de ADS em 0, a pose a
 - **Stamina de braço:** a Stance 0 gasta stamina de braço com multiplicador 0,5 (`Plugin.cs:54`, seção `Stamina Management`). Continua assim até o H-025, que precisa de uma chave nova no código do StancesAndMobility (autorização pendente).
 - **Custo por quadro:** o patch de pose do StancesAndMobility continua rodando a cada quadro (`Patches/ApplyComplexRotationPatch.cs:198-218`), mas na Stance 0 escreve a mesma pose do jogo (leitura de código, não medido em jogo). O guia desliga o comportamento, não o custo.
 - **Entre raids:** a mola de pose do StancesAndMobility não volta a zero entre raids. Se a raid anterior terminou fora da Stance 0, pode haver um retorno breve da arma no início da próxima.
-- **Câmera:** `Enable Camera Position` (seção `Camera Position`, linha 501) não é parte de arma e fica fora desta troca.
+- **Câmera:** os dois mods gravam a mesma posição da câmera, e os valores de fábrica são iguais. Desligar a do StancesAndMobility antes de entrar na raid: mudada no meio dela, ele regrava a câmera por cima do TRL-Handling.
+- **Ordem dos patches de pose:** o StancesAndMobility reescreve a pose a cada quadro; o TRL-Handling foi registrado para rodar depois dele e antes do BodyCamera. Se uma postura não mover a arma com os dois instalados, conferir essa ordem primeiro.
 
 Nada deste guia foi testado em jogo ainda.
 
@@ -77,3 +79,4 @@ Nada deste guia foi testado em jogo ainda.
 | Data | Autor | Alteração |
 |---|---|---|
 | 2026-12-14 | Claude | Criado no H-001, a partir do `Plugin.cs` do StancesAndMobility 2.29.x |
+| 2026-12-14 | Claude | H-003: câmera, mira lateral e ordem dos patches de pose |

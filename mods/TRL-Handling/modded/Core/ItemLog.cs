@@ -21,6 +21,7 @@ internal sealed class ItemLog
     internal static ItemLog Base = null!;     // H-001: plugin, sessão, recursos, cronômetro, recurso de teste
     internal static ItemLog Server = null!;   // H-034: valores da parte de servidor
     internal static ItemLog Stances = null!;  // H-002: dono da postura, teclas, travas
+    internal static ItemLog Pose = null!;     // H-003: motor de pose, posição da câmera
 
     internal readonly string Id;
     private readonly string _tag;
@@ -47,6 +48,7 @@ internal sealed class ItemLog
         Base = For("H-001", "Base");
         Server = For("H-034", "Server Values");
         Stances = For("H-002", "Stance Owner");
+        Pose = For("H-003", "Pose Engine");
     }
 
     /// <summary>Um log por item; o mesmo ID retorna o mesmo log. Registra a chave "Debug Log H-NNN (nome)".</summary>

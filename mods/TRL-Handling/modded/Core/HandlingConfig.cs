@@ -26,6 +26,14 @@ internal sealed class HandlingConfig
     internal readonly ConfigEntry<ScrollMode> MouseWheelMode;
     internal readonly ConfigEntry<bool> StartInLowReady;
     internal readonly ConfigEntry<bool> BlockActiveMountInStance;
+
+    // H-003: pose e câmera
+    internal readonly ConfigEntry<bool> StraightenCantedSights;
+    internal readonly ConfigEntry<bool> CameraPositionEnabled;
+    internal readonly ConfigEntry<float> CameraSide;
+    internal readonly ConfigEntry<float> CameraUp;
+    internal readonly ConfigEntry<float> CameraForward;
+    internal event Action? CameraOffsetChanged;
 #if DEBUG
     internal readonly ConfigEntry<bool> DevTest;
     internal readonly ConfigEntry<bool> DevTestFails;
@@ -75,6 +83,23 @@ internal sealed class HandlingConfig
             "Começa cada raid na Stance 2 (Low Ready), na primeira vez que as posturas ligam na raid. Não vale no hideout.", 60));
         BlockActiveMountInStance = cfg.Bind(S, "Block Active Mount In Stance", true, Desc(
             "Nas Stances 1 a 3, sem mirar e fora do deitado, a tecla de apoiar a arma numa superfície não apoia. Na Stance 0, mirando ou deitado, apoia normalmente. O bipé não é afetado.", 50));
+        StraightenCantedSights = cfg.Bind(S, "Straighten Weapon On Canted Sights", false, Desc(
+            "Ligada, ao mirar por uma mira lateral a arma fica reta, sem o tombamento do jogo. Desligada, a arma tomba como no jogo. Só age com Enable Stances ligada.", 40));
+
+        const string C = "3. Camera";
+        CameraPositionEnabled = cfg.Bind(C, "Enable Camera Position", true, Desc(
+            "Usa a posição da câmera em primeira pessoa do TRL-Handling. Desligada, a câmera fica na posição do jogo. Não age enquanto você mira.", 100));
+        CameraSide = cfg.Bind(C, "Camera Sideways Offset", 0f, Range(
+            "Ajuste fino da câmera para o lado, em metros, somado à posição do mod. Positivo: direita.", 90));
+        CameraUp = cfg.Bind(C, "Camera Up/Down Offset", 0f, Range(
+            "Ajuste fino da altura da câmera, em metros, somado à posição do mod. Positivo: cima.", 89));
+        CameraForward = cfg.Bind(C, "Camera Forward/Backward Offset", 0f, Range(
+            "Ajuste fino da câmera para frente ou para trás, em metros, somado à posição do mod. Positivo: frente.", 88));
+        CameraPositionEnabled.SettingChanged += OnChanged;
+        CameraSide.SettingChanged += OnCameraOffset;
+        CameraUp.SettingChanged += OnCameraOffset;
+        CameraForward.SettingChanged += OnCameraOffset;
+
         StancesEnabled.SettingChanged += OnChanged;
         BlockActiveMountInStance.SettingChanged += OnChanged;
         CostOverlay.SettingChanged += OnChanged;
@@ -91,6 +116,11 @@ internal sealed class HandlingConfig
 
     // Assinado uma vez por boot, em entradas que vivem o jogo todo: não acumula.
     private void OnChanged(object sender, EventArgs e) => AnyToggleChanged?.Invoke();
+
+    private void OnCameraOffset(object sender, EventArgs e) => CameraOffsetChanged?.Invoke();
+
+    private static ConfigDescription Range(string text, int order)
+        => new ConfigDescription(text, new AcceptableValueRange<float>(-0.1f, 0.1f), new ConfigurationManagerAttributes { Order = order });
 
     private static ConfigDescription Desc(string text, int order)
         => new ConfigDescription(text, null, new ConfigurationManagerAttributes { Order = order });

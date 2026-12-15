@@ -1,5 +1,11 @@
 # Changelog — TRL-Handling
 
+## 0.4.0 — 2026-12-14
+
+- Motor de pose (item H-003): as Stances 1 a 3 movem a arma do jogador local. Pose do servidor em seis canais nos eixos da câmera, somada à pose do jogo, com ponto de giro por postura (coronha, mão direita ou cano) e desvio por cotovelo. Transição simples e provisória até as curvas do H-004.
+- Posição da câmera em primeira pessoa (`Enable Camera Position`, seção `3. Camera`) e `Straighten Weapon On Canted Sights`.
+- Parte de servidor: 45 valores novos de pose e câmera no `config/values.json`; cliente e servidor precisam ser da mesma versão.
+
 ## 0.3.1 — 2026-12-14
 
 - Revisão técnica do H-002 aplicada: patch da velocidade pela roda ligado desde o carregamento; desligar recurso à prova de falha por patch; `HandlingApi.ApiVersion` lida da DLL instalada; escada resolvida sem varrer assemblies e lida ao ligar; limite de log por item e contexto.

@@ -14,7 +14,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.handling";
     public const string Name = "TRL-Handling";
-    public const string Version = "0.3.1";
+    public const string Version = "0.4.0";
 
     internal static Plugin Instance = null!;   // dono das corrotinas do mod (pedido de valores, H-034)
     internal static ManualLogSource Log = null!;
@@ -48,6 +48,8 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new CostOverlayFeature());
         Features.Add(new StancesFeature());            // H-002
         Features.Add(new ActiveMountBlockFeature());   // H-002 (PM-07); depois das posturas no Sync
+        Features.Add(new PoseFeature());               // H-003; depois das posturas no Sync (precisa do dono)
+        Features.Add(new CameraPositionFeature());     // H-003 (MOV-10)
 #if DEBUG
         Features.Add(new DevTestFeature());
 #endif
