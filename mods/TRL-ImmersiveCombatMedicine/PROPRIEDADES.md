@@ -308,8 +308,8 @@ Esforço, agravante e sub-concussão (item 034, **protótipo**): uma **barra de 
 | Landing Max Effort | float | `0.6` | 0.1–1 | — | Teto do esforço de um único pouso. |
 | Weight Effort Multiplier Max | float | `1.5` | 1–3 | — | Multiplicador do esforço de sprint e pouso com sobrepeso máximo (peso leve = ×1). |
 | Turn Burst Window Seconds | float | `0.15` | 0.05–0.5 | — | Janela curta em que os graus girados são somados para detectar giro MUITO rápido. |
-| Turn Burst Threshold Degrees | float | `30` | 10–120 | — | Graus girados na janela a partir dos quais o giro conta como esforço. |
-| Effort Per Degree | float | `0.0022` | 0–0.01 | — | Quanto cada grau girado em rajada soma na barra (90° rápido ≈ 0,13; 180° ≈ 0,33). |
+| Turn Burst Threshold Degrees | float | `60` | 10–120 | — | Graus girados na janela a partir dos quais o giro conta como esforço. |
+| Effort Per Degree | float | `0.003` | 0–0.01 | — | Quanto cada grau girado em rajada soma na barra (estalo de 90° ≈ 0,09; de 180° ≈ 0,36). |
 | Rest Seconds To Empty | float | `8` | 5–120 | — | Tempo de repouso para esvaziar a barra cheia. |
 | Aggravation Max Shock | float | `0.5` | 0–0.5 | — | Acréscimo máximo de choque pelo esforço. 0 = sem agravante. |
 | Warning From Bar | float | `0.7` | 0–1 | — | A partir de quanto da barra o aviso (visão estreita e som abafado) começa. 1 = sem aviso. |
@@ -456,3 +456,5 @@ Pálpebras **próprias** da concussão (shader `Hidden/ICM/Lids` no `icm_concuss
 | 2026-11-18 | Claude | v1.24.8: `Ring Volume` 0,1 → 0,2. |
 | 2026-11-20 | Claude | v1.24.9: removida a tecla de teste da concussão própria (`Test Key Enabled`, `Test Key`, `Test Duration Seconds`). Ficam as teclas de teste do bot, do 035 e do esforço. |
 | 2026-11-20 | Claude | v1.24.10: removidos o tiro simulado (`Test Key Simulate Hit`, as 6 opções `Test Shot …` e a função `Simulate`). |
+| 2026-11-28 | Claude | v1.24.11: giro menos sensível (`Turn Burst Threshold Degrees` 30 → 60; `Effort Per Degree` 0,0022 → 0,003); o giro passa a ser medido pela rotação real do personagem (graus, independe de sensibilidade/DPI); linha de log por giro rápido. |
+| 2026-11-28 | Claude | v1.25.0: só a adrenalina injetável age sobre a concussão (90 s, esconde 80% de imagem e som; esforço vira dívida; rebote 10/20/30 s conforme a dívida). Ibuprofeno, morfina, bálsamo e demais estimulantes não afetam mais; `Analgesic Attenuation Percent`, `Morphine Attenuation Percent`, `Stimulant Mask Percent`, `Stimulant Rebound Percent` e `Meds Protect Subconcussion` ficam sem efeito. Corrigido: pulsos e vertigem da recuperação não apareciam desde a 1.24.9. |
