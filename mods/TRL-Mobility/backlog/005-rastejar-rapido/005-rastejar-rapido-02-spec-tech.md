@@ -36,7 +36,7 @@ Todos filtram pelo próprio personagem por referência, na primeira linha.
 
 | Seção | Nome (EN) | Tipo | Padrão | Faixa | Tooltip (pt-BR) |
 |---|---|---|---|---|---|
-| `4. Walk & Sprint` | `Prone Run` | bool | `false` | — | Segurar a tecla de correr deitado faz o personagem rastejar mais rápido, gastando stamina (o jogo não gasta stamina rastejando). Acaba a stamina, volta ao rastejo normal. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem; os outros jogadores veem as pernas no ritmo certo. |
+| `4. Walk & Sprint` | `Prone Run` | bool | `true` | — | Segurar a tecla de correr deitado faz o personagem rastejar mais rápido, gastando stamina (o jogo não gasta stamina rastejando). Acaba a stamina, volta ao rastejo normal. Com a chave ligada, a rodinha do mouse também deixa o rastejo mais lento. Desligada, rastejo normal do jogo. Vale só para o seu personagem; os outros jogadores veem as pernas no ritmo certo. |
 | `4. Walk & Sprint` | `Prone Run Speed Adjust` | float | `1` | 0,5–2 | Multiplica a velocidade base de rastejar rápido enviada pelo servidor (×1,25). 1 = a base. O servidor limita o resultado. |
 | `4. Walk & Sprint` | `Prone Run Stamina Adjust` | float | `0` | −8–22 | Soma ao gasto base de stamina por segundo ao rastejar rápido (8). 0 = a base. O servidor limita o resultado. |
 | `4. Walk & Sprint` | `Prone Slow Crawl Floor Adjust` | float | `0` | −0,3–0,6 | Com a chave ligada, a rodinha do mouse também deixa o rastejo normal mais lento. Isto soma ao limite mínimo base dessa lentidão (0,4 = 40% do normal). 0 = a base. O servidor limita o resultado. |
@@ -76,3 +76,4 @@ Servidor: `pronerun.speed` ×1,25 (final ×1 a ×2), `pronerun.stamina` 8/s (fin
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada junto com o código |
+| 2026-12-14 | `Prone Run` ligada por padrão (0.12.4) |

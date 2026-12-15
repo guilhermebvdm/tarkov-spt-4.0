@@ -117,9 +117,9 @@ internal sealed class MobilityConfig
                 "Gasto extra de stamina por segundo ao correr agachado, somado ao gasto normal de corrida. 0 = só o gasto do jogo. O servidor limita o resultado.",
                 new AcceptableValueRange<float>(0f, 30f), new ConfigurationManagerAttributes { Order = 17 }));
 
-        ProneRunOn = cfg.Bind(WalkSection, "Prone Run", false,
+        ProneRunOn = cfg.Bind(WalkSection, "Prone Run", true,
             new ConfigDescription(
-                "Segurar a tecla de correr deitado faz o personagem rastejar mais rápido, gastando stamina (o jogo não gasta stamina rastejando). Acaba a stamina, volta ao rastejo normal. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem; os outros jogadores veem as pernas no ritmo certo.",
+                "Segurar a tecla de correr deitado faz o personagem rastejar mais rápido, gastando stamina (o jogo não gasta stamina rastejando). Acaba a stamina, volta ao rastejo normal. Com a chave ligada, a rodinha do mouse também deixa o rastejo mais lento. Desligada, rastejo normal do jogo. Vale só para o seu personagem; os outros jogadores veem as pernas no ritmo certo.",
                 null, new ConfigurationManagerAttributes { Order = 10 }));
         ProneRunSpeedAdjust = cfg.Bind(WalkSection, "Prone Run Speed Adjust", 1f,
             new ConfigDescription(

@@ -15,7 +15,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.12.3";
+    public const string Version = "0.12.4";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;

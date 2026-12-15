@@ -14,7 +14,7 @@ Refaz o C7 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 ## Comportamento desejado
 
-- Chave `Prone Run` na seção `4. Walk & Sprint`, **desligada por padrão** (igual ao mod antigo).
+- Chave `Prone Run` na seção `4. Walk & Sprint`, **ligada por padrão** (Guilherme, 2026-12-14 23:58, por chamada de voz na sessão BodyCamera: "e o rastejar também"). Desligada, o rastejo normal do jogo.
 - Ligada, deitado e se movendo com a tecla de correr: o rastejo acelera até ×1,25 do normal (base do servidor), no ritmo de arrancada da corrida do jogo.
 - Gasto de stamina próprio, base 8 por segundo (o jogo não gasta stamina rastejando). Stamina ou fôlego no vermelho: volta ao rastejo normal até sair do vermelho.
 - Com a chave ligada, a rodinha do mouse também deixa o rastejo normal mais lento, até o limite mínimo base de 40% (como no mod antigo).
@@ -55,3 +55,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): FIKA, saídas do rastejo, stamina, versões diferentes, pendências antigas |
+| 2026-12-14 | Ligada por padrão (Guilherme, 23:58); ×1,25 e gasto de 8 por segundo mantidos (0.12.4) |

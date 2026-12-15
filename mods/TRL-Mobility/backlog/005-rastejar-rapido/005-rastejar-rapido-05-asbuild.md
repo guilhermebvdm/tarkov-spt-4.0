@@ -28,3 +28,4 @@ Build: cliente 0.9.0 (67.584 bytes), servidor 0.9.0 (17.408 bytes), 0 avisos. **
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Build concluído via `/code-mod` |
+| 2026-12-14 | 0.12.4: `Prone Run` ligada por padrão (Guilherme, 23:58) |

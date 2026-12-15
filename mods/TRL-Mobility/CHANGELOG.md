@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.12.4 — 2026-12-14
+
+- Item 005: `Prone Run` ligada por padrão.
+
 ## 0.12.3 — 2026-12-14
 
 - Item 004: `Crouch Run` ligada por padrão.

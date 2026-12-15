@@ -51,10 +51,10 @@ Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`
 
 | # | StancesAndMobility | O que fazer | O que conferir |
 |---|---|---|---|
-| 010-1 | Tanto faz | Subir o servidor SPT com a parte de servidor | Log do servidor: `TRL-Mobility-Server 0.12.3 ready at /trl/mobility/essentials` (pode sair só na primeira requisição) |
-| 010-2 | Tanto faz | Abrir o jogo | Log do cliente: `Essential values loaded from server 0.12.3 (14 values, 1 curves)` |
+| 010-1 | Tanto faz | Subir o servidor SPT com a parte de servidor | Log do servidor: `TRL-Mobility-Server 0.12.4 ready at /trl/mobility/essentials` (pode sair só na primeira requisição) |
+| 010-2 | Tanto faz | Abrir o jogo | Log do cliente: `Essential values loaded from server 0.12.4 (14 values, 1 curves)` |
 | 001-1 | Fora | Abrir o jogo | F12 mostra a versão do mod, `Enable Mod (Global)` ligada, `Debug Overlay` desligada; `com.trl.mobility.cfg` criado |
-| 003-8 | Fora ou neutro | Primeira raid com o mod, sem mexer no F12 | `Walk & Sprint Speed`, `Bots Too` (seção 4), `Crouch Run` e `Body Inertia` já ligadas; `Bots Too` da inércia desligada |
+| 003-8 | Fora ou neutro | Primeira raid com o mod, sem mexer no F12 | `Walk & Sprint Speed`, `Bots Too` (seção 4), `Crouch Run`, `Prone Run` e `Body Inertia` já ligadas; `Bots Too` da inércia desligada |
 
 ### ⭐ Inércia do corpo (006): sensação nova
 
@@ -130,7 +130,7 @@ Ligar `Debug Overlay` e `Speed Readout`. Os 80% foram construídos pela leitura 
 
 ### Rastejar rápido (005)
 
-Ligar `Prone Run` (desligada por padrão).
+`Prone Run` já vem ligada.
 
 | # | StancesAndMobility | O que fazer | O que conferir |
 |---|---|---|---|
@@ -244,3 +244,4 @@ Usar a mesma raid FIKA com headless e um amigo para todas, trocando as chaves no
 | 2026-12-14 | Claude | Lista reordenada em três grupos (sozinho, montagem especial, com outros), com o estado do StancesAndMobility por linha; 007-9 separada da 007-5; 010-1 e 010-2 com a versão e a contagem atuais |
 | 2026-12-14 | Claude | 003-9, 003-10 e 003-11 e versão 0.12.2 (revisão 03 do item 003) |
 | 2026-12-14 | Claude | `Crouch Run` ligada por padrão (0.12.3): bloco do 004 e linha 003-8 |
+| 2026-12-14 | Claude | `Prone Run` ligada por padrão (0.12.4): bloco do 005 e linha 003-8 |
