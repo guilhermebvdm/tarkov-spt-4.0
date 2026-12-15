@@ -9,6 +9,8 @@
 
 Tudo o que foi construído e ainda não foi testado em jogo, item por item, para o teste final. O Guilherme decidiu testar só quando o mod estiver basicamente pronto (2026-12-14 22:12). Cada item acrescenta aqui o próprio roteiro quando é compilado; o roteiro detalhado fica no as-built de cada item.
 
+> ⭐ **Sensação nova: inércia do corpo (item 006).** Nunca agiu no personagem do Guilherme e agora vem **ligada**. Testar primeiro as linhas 006-1 e 006-7, com a chave `Body Inertia` ligada e desligada, e dizer se gostou do peso do corpo.
+
 ## Preparação
 
 1. Instalar `builds/client/TRL-Mobility.dll` em `BepInEx/plugins/TRL-Mobility/` e `builds/server/TRL-Mobility.Server.dll` em `SPT/user/mods/TRL-Mobility-Server/`.
@@ -94,12 +96,14 @@ Construído pela leitura do código, sem medição: este bloco confere a leitura
 
 | # | O que fazer | O que conferir |
 |---|---|---|
-| 003-1 | Raid solo, andar em linha reta com `Walk & Sprint Speed` desligada e depois ligada | Pico de Me andando ligado ≈ 90% do desligado |
-| 003-2 | O mesmo correndo | Pico de Me correndo ligado ≈ 80% do desligado. Se não mudar, a leitura do código estava errada: avisar |
-| 003-3 | `Walk Speed Adjust` e `Sprint Speed Adjust` em 0,5 e 2 no meio da raid | Velocidades mudam na hora; com `Debug Log M-003`, linha com os multiplicadores finais |
+| 003-1 | Raid solo com menos de 35 kg, sem colete que reduza a velocidade: andar em linha reta com `Walk & Sprint Speed` desligada e depois ligada | Pico de Me andando ligado ≈ 90% do desligado |
+| 003-2 | O mesmo correndo | Pico de Me correndo ligado ≈ 90% do desligado. Se não mudar, a leitura do código estava errada: avisar |
+| 003-3 | `Walk Speed Adjust` em 0,5 e 1,11; `Sprint Speed Adjust` em 0,5 e 2, no meio da raid | Velocidades mudam na hora; andar em 1,11 = igual ao jogo; com `Debug Log M-003`, linha com os multiplicadores finais |
 | 003-4 | `Bots Too` ligada e desligada, perto de um bot correndo | Ligada, pico do bot menor; anotar os dois picos (se igual, a IA grava depois da rampa: avisar) |
 | 003-5 | FIKA com headless e um amigo: cada um com a própria chave; `Bots Too` só no headless | Cada um com a própria velocidade; bots pela escolha do headless |
-| 003-6 | Personagem pesado (mochila cheia) andando | Fica mais lento que sem o mod, na mesma proporção |
+| 003-6 | Personagem com 40 kg ou mais andando, chave ligada e desligada | Mesma velocidade nos dois: o limite do peso já é menor que 90% |
+| 003-7 | Olhar o medidor de velocidade do HUD andando no máximo | As marcas acima de 90% somem, como no excesso de peso. Dizer se incomoda |
+| 003-8 | StancesAndMobility com os multiplicadores em 1,0 e o limite por postura em 80% | Andar em 80% (o menor), não em 72% |
 
 ## 004 — Correr agachado ([as-built](../backlog/004-correr-agachado/004-correr-agachado-05-asbuild.md))
 
@@ -107,12 +111,12 @@ Ligar `Crouch Run` (desligada por padrão). StancesAndMobility fora ou com `Enab
 
 | # | O que fazer | O que conferir |
 |---|---|---|
-| 004-1 | Agachado, segurar correr + W | Continua agachado, mais rápido (Speed Readout ≈ ×1,25 do andar agachado), braços abaixados; soltar volta ao normal; com `Debug Log M-004`, `Crouch run started/stopped` |
+| 004-1 | Agachado, segurar correr + W | Continua agachado, mais rápido (Speed Readout ≈ ×1,25 do andar agachado, também com `Walk & Sprint Speed` ligada), braços abaixados; soltar volta ao normal; com `Debug Log M-004`, `Crouch run started/stopped` |
 | 004-2 | Quase em pé (postura acima da metade), segurar correr | Levanta e corre normal |
 | 004-3 | Mirando parado, segurar correr (prender a respiração) | Não acelera nem gasta stamina extra |
 | 004-4 | Correr agachado → levantar correndo → soltar → tentar agachar andando | Agacha normal; não volta a correr em pé sozinho |
 | 004-5 | `Crouch Run Stamina Surcharge` em 10 e desligar `Crouch Run` no meio de uma corrida agachada | Stamina cai mais rápido; ao desligar, braços e gasto voltam ao normal na hora |
-| 004-6 | Correndo agachado, andar de lado; e trocar de colete no meio da raid com `Walk & Sprint Speed` ligada | De lado, a aceleração para; com colete, o andar fica ≈ 90% do andar sem o mod com o mesmo colete |
+| 004-6 | Correndo agachado, andar de lado; e trocar de colete no meio da raid com `Walk & Sprint Speed` ligada | De lado, a aceleração para; com colete, o andar fica no menor entre 90% e o limite do colete, também depois de correr agachado |
 
 ## 005 — Rastejar rápido ([as-built](../backlog/005-rastejar-rapido/005-rastejar-rapido-05-asbuild.md))
 
@@ -130,16 +134,17 @@ Ligar `Prone Run` (desligada por padrão). StancesAndMobility fora ou com `Enabl
 
 ## 006 — Inércia só no corpo ([as-built](../backlog/006-inercia-so-corpo/006-inercia-so-corpo-05-asbuild.md))
 
-Chave `Body Inertia` **desligada até o Guilherme escolher o padrão**: ligar para testar.
+⭐ **Em destaque: sensação nova para o Guilherme.** Chave `Body Inertia` ligada por padrão, leve.
 
 | # | O que fazer | O que conferir |
 |---|---|---|
-| 006-1 | Com a chave ligada: arrancar, frear, trocar de direção, pular, inclinar | Corpo mais pesado que com a chave desligada; com `Debug Log M-006`, `inertia X -> Y` |
+| 006-1 | Com a chave ligada: arrancar, frear, trocar de direção, pular, inclinar | Corpo um pouco mais pesado que com a chave desligada; com `Debug Log M-006`, `inertia X -> Y` |
 | 006-2 | Virar a arma rápido para os lados, com a chave ligada e desligada | Igual nos dois |
 | 006-3 | Desligar no meio da raid; trocar mochila pesada por leve | Volta na hora; o peso novo muda a inércia |
-| 006-4 | `Inertia Strength Adjust` em 0,7 (força 1) | Muito pesado, como se estivesse no peso máximo |
+| 006-4 | `Inertia Strength Adjust` em 0,7 (força 1) | Bem pesado, mas a corrida chega à velocidade máxima |
 | 006-5 | FIKA com "Use Inertia" desligado | Nada muda; o log diz que a inércia do FIKA está desligada |
 | 006-6 | Com a chave ligada, morrer e terminar a raid | Nenhuma linha `inertia recompute` no log |
+| 006-7 | Gravar a tela: arrancada da corrida com 20, 28 e 40 kg, chave ligada e desligada (`Walk & Sprint Speed` desligada nas duas) | Pelo cálculo, cerca de 0,3 s a mais com a chave ligada (20 kg: 1,2 → 1,5 s; 28 kg: 1,3 → 1,5 s; 40 kg: 1,3 → 1,6 s) |
 
 ## 007 — Respiração e oxigênio ([as-built](../backlog/007-prender-respiracao-oxigenio/007-prender-respiracao-oxigenio-05-asbuild.md))
 
@@ -189,3 +194,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Itens 006 e 007 |
 | 2026-12-14 | Claude | 002-6 a 002-10: separar velocidade máxima, arrancada e bot, com e sem o mod antigo; chave geral do Mobility desligada nas medições do 002 |
 | 2026-12-14 | Claude | 006-6, 007-5, 007-7 e 007-8 (review 01 dos itens 006 e 007) |
+| 2026-12-14 | Claude | Novo desenho dos itens 003 e 006 (0.12.0): 003-1 a 003-3, 003-6 a 003-8, 004-1, 004-6, 006-4, 006-7; inércia em destaque |

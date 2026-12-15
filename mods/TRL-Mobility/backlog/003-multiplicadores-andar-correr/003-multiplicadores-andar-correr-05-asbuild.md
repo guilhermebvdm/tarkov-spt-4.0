@@ -24,6 +24,7 @@ Build: cliente 0.7.0 (51.712 bytes), servidor 0.7.0 (16.384 bytes), 0 avisos. **
 | Data | Mudança |
 |---|---|
 | 2026-12-14 | Review 02 aplicada (0.10.1, cliente 75.264 bytes): R-01, R-05, R-07, R-08 |
+| 2026-12-14 | 0.12.0 (cliente 594.432 bytes): andar como mais um limite na lista do jogo, sem patch e sem multiplicar com peso, armadura e postura; correr ×0,9 no lugar de ×0,8. Não passou por revisão independente |
 
 ## Histórico
 

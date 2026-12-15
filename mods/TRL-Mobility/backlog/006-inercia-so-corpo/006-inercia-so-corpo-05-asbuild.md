@@ -5,7 +5,7 @@
 **Spec técnica:** [006-inercia-so-corpo-02-spec-tech.md](006-inercia-so-corpo-02-spec-tech.md)
 **Build inicial:** 2026-12-14
 
-Build: 0.10.0 (código) e 0.10.1. **Não instalado. Não testado em jogo. Padrão pendente do Guilherme** (chave desligada até a resposta). Roteiro: [docs/02-teste-em-jogo.md](../../docs/02-teste-em-jogo.md), linhas 006-1 a 006-5. Log: `[TRL-Mobility][M-006]`.
+Build: 0.10.0 (código) e 0.10.1. **Não instalado. Não testado em jogo.** Ligada por padrão desde a 0.12.0. Roteiro: [docs/02-teste-em-jogo.md](../../docs/02-teste-em-jogo.md), linhas 006-1 a 006-7. Log: `[TRL-Mobility][M-006]`.
 
 ## Arquivos alterados (build inicial)
 
@@ -20,6 +20,7 @@ Build: 0.10.0 (código) e 0.10.1. **Não instalado. Não testado em jogo. Padrã
 | Data | Mudança |
 |---|---|
 | 2026-12-14 | 0.11.1: correções da [review 01](006-inercia-so-corpo-03-spec-tech-review-01.md) (R-13, R-15 e R-20) |
+| 2026-12-14 | 0.12.0 (cliente 594.432 bytes): conta leve com teto 0,7, ligada por padrão, `Bots Too` desligada, `Inertia Cap Adjust`. Não passou por revisão independente |
 
 ## Histórico
 

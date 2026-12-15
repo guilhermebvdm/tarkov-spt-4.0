@@ -34,6 +34,7 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<float> ProneRunFloorAdjust;
     internal readonly ConfigEntry<bool> InertiaOn;
     internal readonly ConfigEntry<float> InertiaStrengthAdjust;
+    internal readonly ConfigEntry<float> InertiaCapAdjust;
     internal readonly ConfigEntry<bool> InertiaBotsToo;
     internal readonly ConfigEntry<bool> OxygenDrainOn;
     internal readonly ConfigEntry<float> OxygenDrainAdjust;
@@ -84,12 +85,12 @@ internal sealed class MobilityConfig
 
         WalkSprint = cfg.Bind(WalkSection, "Walk & Sprint Speed", true,
             new ConfigDescription(
-                "Muda a velocidade de andar e de correr do seu personagem. As velocidades base vêm da parte de servidor (andar ×0,9 e correr ×0,8 do jogo); os ajustes abaixo multiplicam a base. Vale só para o seu personagem.",
+                "Reduz a velocidade de andar e de correr do seu personagem para 90% da do jogo (valores da parte de servidor; os ajustes abaixo multiplicam a base). O andar não soma com as reduções de peso, armadura e postura: vale a menor delas. Desligada, velocidade normal do jogo. Vale só para o seu personagem.",
                 null, new ConfigurationManagerAttributes { Order = 50 }));
         WalkSpeedAdjust = cfg.Bind(WalkSection, "Walk Speed Adjust", 1f,
             new ConfigDescription(
-                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
-                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 49 }));
+                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base (90% do jogo); 1,11 = a do jogo, que é o máximo.",
+                new AcceptableValueRange<float>(0.1f, 1.12f), new ConfigurationManagerAttributes { Order = 49 }));
         SprintSpeedAdjust = cfg.Bind(WalkSection, "Sprint Speed Adjust", 1f,
             new ConfigDescription(
                 "Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
@@ -133,16 +134,20 @@ internal sealed class MobilityConfig
                 "Com a chave ligada, a rodinha do mouse também deixa o rastejo normal mais lento. Isto soma ao limite mínimo base dessa lentidão (0,4 = 40% do normal). 0 = a base. O servidor limita o resultado.",
                 new AcceptableValueRange<float>(-0.3f, 0.6f), new ConfigurationManagerAttributes { Order = 7 }));
 
-        // Item 006. DEFAULT PENDING the user's decision (asked 2026-12-14 22:58): off until he answers.
-        InertiaOn = cfg.Bind(InertiaSection, "Body Inertia", false,
+        // Item 006. On by default, light (user, 2026-12-14 23:34 and 23:39).
+        InertiaOn = cfg.Bind(InertiaSection, "Body Inertia", true,
             new ConfigDescription(
-                "Deixa o corpo do seu personagem mais pesado: arrancada, freada, troca de direção, inclinar e pular ficam mais lentos. Quem está leve sente mais a diferença; no peso máximo do jogo não muda nada. A velocidade de virar a arma fica a do jogo. Se \"Use Inertia\" estiver desligado no FIKA, não faz nada.",
+                "Deixa o corpo do seu personagem um pouco mais pesado: arrancada, freada, troca de direção, inclinar e pular ficam mais lentos. O jogo já conta o peso que você carrega, então o acréscimo diminui com a carga e some quando você já está muito pesado. Desligada, inércia normal do jogo. A velocidade de virar a arma fica a do jogo. Se \"Use Inertia\" estiver desligado no FIKA, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 50 }));
         InertiaStrengthAdjust = cfg.Bind(InertiaSection, "Inertia Strength Adjust", 0f,
             new ConfigDescription(
-                "Soma à força base enviada pelo servidor. A força leva a inércia do jogo em direção ao máximo do jogo: 0 = a do jogo, 1 = sempre o máximo. O servidor limita o resultado.",
-                new AcceptableValueRange<float>(-1f, 1f), new ConfigurationManagerAttributes { Order = 49 }));
-        InertiaBotsToo = cfg.Bind(InertiaSection, "Bots Too (Host/Headless)", true,
+                "Soma à força base enviada pelo servidor (0,3). A força leva a inércia do jogo em direção ao teto: 0 = a do jogo, 1 = direto no teto.",
+                new AcceptableValueRange<float>(-0.3f, 0.7f), new ConfigurationManagerAttributes { Order = 49 }));
+        InertiaCapAdjust = cfg.Bind(InertiaSection, "Inertia Cap Adjust", 0f,
+            new ConfigDescription(
+                "Soma ao teto base enviado pelo servidor (0,7). Acima do teto, vale a inércia do jogo. Teto mais alto deixa a arrancada da corrida mais demorada; o limite é 0,9 porque em 1 a corrida não acelera.",
+                new AcceptableValueRange<float>(-0.6f, 0.2f), new ConfigurationManagerAttributes { Order = 48 }));
+        InertiaBotsToo = cfg.Bind(InertiaSection, "Bots Too (Host/Headless)", false,
             new ConfigDescription(
                 "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina recebem a mesma inércia. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));

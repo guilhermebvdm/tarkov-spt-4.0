@@ -15,7 +15,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.11.1";
+    public const string Version = "0.12.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -53,12 +53,14 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new OxygenDrainFeature());
         Features.Add(new BreathAudioFeature());
         Features.Add(new OxygenBarFeature());
-        Cfg.InertiaStrengthAdjust.SettingChanged += (_, __) =>
+        EventHandler onInertia = (_, __) =>
         {
             if (InertiaFeature.Instance?.IsActive != true && BotInertiaFeature.Instance?.IsActive != true) return;
             Inertia.Refresh();
             Inertia.RecomputeAll();
         };
+        Cfg.InertiaStrengthAdjust.SettingChanged += onInertia;
+        Cfg.InertiaCapAdjust.SettingChanged += onInertia;
         if (ProneRun.FikaLoaded)
         {
             try { ProneRun.NetInit(); }
@@ -85,7 +87,7 @@ public sealed class Plugin : BaseUnityPlugin
         SessionLifecycle.Sync();
     }
 
-    // Item 003: new multipliers; the walk postfix reads them on the next call, sprint needs a limits recompute.
+    // Item 003: new multipliers; the walk limit is written again and the sprint limit recomputed.
     private static void OnWalkAdjustChanged()
     {
         if (WalkSprintFeature.Instance?.IsActive != true && BotWalkSprintFeature.Instance?.IsActive != true) return;

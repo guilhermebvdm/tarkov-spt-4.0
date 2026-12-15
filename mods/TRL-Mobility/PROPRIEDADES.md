@@ -28,8 +28,8 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 
 | Nome (EN) | Tipo | Padrão | Efeito |
 |---|---|---|---|
-| `Walk & Sprint Speed` | bool | `true` | Muda a velocidade de andar (base ×0,9) e de correr (base ×0,8) do seu personagem. |
-| `Walk Speed Adjust` | float | `1` | Multiplica a base de andar; o servidor limita o resultado a ×0,1 a ×2,0. |
+| `Walk & Sprint Speed` | bool | `true` | Reduz a velocidade de andar e de correr do seu personagem para 90% da do jogo. O andar não soma com peso, armadura e postura: vale a menor redução. |
+| `Walk Speed Adjust` | float | `1` | Multiplica a base de andar; final ×0,1 a ×1,0 (1,11 = a do jogo). |
 | `Sprint Speed Adjust` | float | `1` | Multiplica a base de correr; o servidor limita o resultado a ×0,1 a ×2,0. |
 | `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots: os bots dela andam e correm com as mesmas velocidades. No convidado, não faz nada. |
 | `Crouch Run` | bool | `false` | Segurar correr agachado mantém a postura e acelera (base ×1,25), em vez de levantar. Só o seu personagem. |
@@ -45,9 +45,10 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 
 | Nome (EN) | Tipo | Padrão | Efeito |
 |---|---|---|---|
-| `Body Inertia` | bool | `false` | Deixa o corpo mais pesado (arrancada, freada, direção, inclinar, pular); a arma fica a do jogo. Quem está leve sente mais; no peso máximo do jogo, nada muda. Padrão aguardando o Guilherme. |
-| `Inertia Strength Adjust` | float | `0` | Soma à força base 0,3; final 0 (jogo) a 1 (máximo do jogo). |
-| `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots. |
+| `Body Inertia` | bool | `true` | Deixa o corpo um pouco mais pesado (arrancada, freada, direção, inclinar, pular); a arma fica a do jogo. O acréscimo diminui com a carga e some perto de 60 kg. |
+| `Inertia Strength Adjust` | float | `0` | Soma à força base 0,3; final 0 (jogo) a 1 (direto no teto). |
+| `Inertia Cap Adjust` | float | `0` | Soma ao teto base 0,7; final 0,1 a 0,9. Acima do teto, vale a inércia do jogo. |
+| `Bots Too (Host/Headless)` | bool | `false` | Só na máquina que simula os bots. |
 
 ## 6. Hold Breath
 

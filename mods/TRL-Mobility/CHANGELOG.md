@@ -1,5 +1,10 @@
 # Changelog — TRL-Mobility
 
+## 0.12.0 — 2026-12-14
+
+- Item 003: o andar (90%) deixa de multiplicar com peso, armadura e postura; vale a menor redução. Correr passa de ×0,8 para ×0,9.
+- Item 006: inércia leve com teto (força 0,3 em direção a 0,7), ligada por padrão; `Bots Too` dela desligada; `Inertia Cap Adjust`.
+
 ## 0.11.1 — 2026-12-14
 
 - Review independente dos itens 006 e 007: a morte encerra o batimento, o gasto e a barra; sons recarregados quando chegam vazios à raid; barra de oxigênio aparece mesmo com o painel de stamina apagado; inércia não recalcula personagem morto; aviso quando o StancesAndMobility está junto.

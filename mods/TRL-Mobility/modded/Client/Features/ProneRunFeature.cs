@@ -85,9 +85,9 @@ internal static class ProneRun
         }
         else
         {
-            // Scroll-wheel speed of the crawl, never above normal (the 003 walk multiplier lowers MaxSpeed under
-            // a CharacterMovementSpeed set before it, which would otherwise read as > 1), with the floor.
-            float baseline = mc.MaxSpeed;
+            // Scroll-wheel speed of the crawl, never above normal, with the floor. "Normal" is the walk limit of
+            // item 003 when it is on, so the top of the scroll wheel still reads as 1.
+            float baseline = mc.MaxSpeed * (WalkSprint.Applies(mc) ? Mathf.Min(1f, WalkSprint.WalkMult) : 1f);
             float ratio = baseline > 0.0001f ? Mathf.Min(1f, mc.CharacterMovementSpeed / baseline) : 1f;
             _playback = Mathf.Max(Floor, ratio);
         }

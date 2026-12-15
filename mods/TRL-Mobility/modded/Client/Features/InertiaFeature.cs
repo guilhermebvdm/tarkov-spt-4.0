@@ -27,12 +27,16 @@ namespace TarkovRedLine.Mobility.Features;
 /// inertia: it writes the adjusted inertia and recomputes only the body values. The global curve
 /// EFTHardSettings.MovementAccelerationRange is left to the game (every character rewrites it on its own weight
 /// change; reanalysis §5.3 risk b). No getter patch, so the inlining risk of §5.3 (a) does not apply.
-/// Adjusted = Lerp(game inertia, 1, strength): never above the game's maximum (finding 2: the old x3 saturated).
+/// Adjusted = max(I, I + strength x (cap - I)), I = the game's inertia, which already counts the weight: light, smaller
+/// as the weight goes up, and nothing once the game itself is past the cap (user request, 2026-12-14 23:39).
+/// The cap stays below 1 because the game's sprint acceleration is 1 - inertia (SprintAccelerationLimits 1..0,
+/// MovementContext.SprintAcceleration :2546): at 1 the sprint never gets past its starting speed.
 /// A character on FIKA's NoInertiaMovementContext ("Use Inertia" off in FIKA) is left alone (§5.3 risk c).
 /// </summary>
 internal static class Inertia
 {
     internal static float Strength;
+    internal static float Cap;
     internal static PlayerPhysicalClass? Own;
     internal static readonly HashSet<PlayerPhysicalClass> Bots = new HashSet<PlayerPhysicalClass>();
     internal static ItemLog Log = null!;
@@ -43,9 +47,10 @@ internal static class Inertia
 
     internal static bool Refresh()
     {
-        if (!EssentialValues.TryGet("inertia.strength", out EssentialValue v)) return false;
+        if (!EssentialValues.TryGet("inertia.strength", out EssentialValue v) || !EssentialValues.TryGet("inertia.cap", out EssentialValue cap)) return false;
         Strength = Mathf.Clamp01(v.Apply(Plugin.Cfg.InertiaStrengthAdjust.Value));
-        if (Log.On) Log.Debug($"Inertia strength {Strength:F2} (base {v.Base}).");
+        Cap = Mathf.Clamp(cap.Apply(Plugin.Cfg.InertiaCapAdjust.Value), 0f, 0.9f);
+        if (Log.On) Log.Debug($"Inertia strength {Strength:F2} (base {v.Base}), cap {Cap:F2} (base {cap.Base}).");
         return true;
     }
 
@@ -79,7 +84,7 @@ internal static class Inertia
         MovementContext? mc = p != null ? p.MovementContext : null;
         if (mc == null || mc.GetType().Name == "NoInertiaMovementContext") return;
         float native = ph.Inertia;
-        float adj = Mathf.Lerp(native, 1f, Strength);
+        float adj = Mathf.Max(native, native + Strength * (Cap - native));
         if (Mathf.Approximately(adj, native)) return;
         var s = Singleton<BackendConfigSettingsClass>.Instance.Inertia;
         ph.Inertia = adj;
@@ -111,7 +116,7 @@ internal sealed class InertiaFeature : Feature
 
     protected override void OnEnable(MobilitySession session)
     {
-        if (!Inertia.Refresh()) throw new InvalidOperationException("server answer has no inertia.strength (older TRL-Mobility-Server?)");
+        if (!Inertia.Refresh()) throw new InvalidOperationException("server answer has no inertia.strength/inertia.cap (older TRL-Mobility-Server?)");
         if (session.LocalPlayer!.Physical is not PlayerPhysicalClass ph) throw new InvalidOperationException("own character has no PlayerPhysicalClass");
         Inertia.Patch.Acquire();
         _holding = true;
@@ -120,7 +125,7 @@ internal sealed class InertiaFeature : Feature
         if (session.LocalPlayer.MovementContext?.GetType().Name == "NoInertiaMovementContext")
             Log.Info("FIKA \"Use Inertia\" is off for this character: the game's no-inertia mode wins, nothing changed.");
         else
-            Log.Info($"Own character: inertia strength {Inertia.Strength:F2}.");
+            Log.Info($"Own character: inertia strength {Inertia.Strength:F2}, cap {Inertia.Cap:F2}.");
     }
 
     protected override void OnDisable()
@@ -148,7 +153,7 @@ internal sealed class BotInertiaFeature : Feature
 
     protected override void OnEnable(MobilitySession session)
     {
-        if (!Inertia.Refresh()) throw new InvalidOperationException("server answer has no inertia.strength (older TRL-Mobility-Server?)");
+        if (!Inertia.Refresh()) throw new InvalidOperationException("server answer has no inertia.strength/inertia.cap (older TRL-Mobility-Server?)");
         Inertia.Patch.Acquire();
         _holding = true;
         _session = session;

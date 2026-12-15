@@ -1,7 +1,7 @@
 # 006 — Inércia só no corpo
 
 **Mod:** TRL-Mobility
-**Status:** Em progresso (**padrão da chave e da força aguardando o Guilherme**)
+**Status:** Em progresso
 **Criado:** 2026-12-14
 
 ## Visão geral
@@ -14,18 +14,29 @@ Refaz o C5 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 ## Comportamento desejado
 
-- Seção `5. Inertia`: `Body Inertia` (chave), `Inertia Strength Adjust` (soma à força base do servidor), `Bots Too (Host/Headless)`.
-- Força de 0 a 1 que leva a inércia do jogo em direção ao máximo do jogo: 0 = a do jogo, 1 = sempre o máximo. Nunca passa do máximo (o ×3 antigo passaria, achado 2).
+- Seção `5. Inertia`: `Body Inertia` (ligada), `Inertia Strength Adjust` (soma à força base 0,3 do servidor), `Inertia Cap Adjust` (soma ao teto base 0,7), `Bots Too (Host/Headless)` (**desligada**).
+- A força, de 0 a 1, leva a inércia do jogo em direção ao teto: 0 = a do jogo, 1 = direto no teto. Acima do teto vale a do jogo. O teto vai até 0,9, porque em 1 a corrida do jogo não acelera.
 - Próprio personagem pela chave dele; bots pela chave `Bots Too` de quem os simula (desenho do 003 e do 009); personagem de outro jogador nunca.
 - Com "Use Inertia" desligado no FIKA, o personagem fica sem a inércia do Mobility.
 
-## Padrão (decisão do Guilherme, pendente)
+## Padrão (decidido)
 
-Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca foi testado como ele sente em jogo), ligada com força leve 0,3, ou ligada com força média 0,5. Até a resposta, o código fica com a chave **desligada** (o jogo como ele joga hoje) e força base 0,3, usada só por quem ligar a chave.
+- 2026-12-14 23:34, Guilherme, por chamada de voz na sessão BodyCamera: ligada por padrão; desligada, o jogo normal.
+- 2026-12-14 23:39, idem: "Faz um recomendado aí, só para a gente reduzir a velocidade, que não afete tanto, ainda mais quando tiver com peso. Tem que ser algo meio que padrão, para a gente não ficar gerando cálculo extremamente pesado." Os números são recomendação da sessão BodyCamera; ele não os escolheu.
+- **Conta:** `final = max(I, I + 0,3 × (0,7 − I))`, em que I é a inércia do jogo, que já conta o peso. O acréscimo diminui com a carga e some quando o jogo passa de 0,7 (perto de 60 kg). Calculada só quando o peso muda.
 
-**Para a escolha:** a força pesa mais em quem está leve. Com 0,3, a inércia 0 vira 0,30; a inércia 1 (peso máximo do jogo) continua 1. Se a ideia for que o peso da carga é que deixe o corpo mais lento, a conta precisa ser outra.
+Tempo da arrancada da corrida, do início até a velocidade máxima, em linha reta. Cálculo pela leitura do código, com os valores do banco de dados do SPT, força no nível 0 e velocidade inicial de corrida 0,5 (valor do código; o do arquivo do jogo não foi conferido). **Não medido em jogo.**
 
-### Resposta do Guilherme e o que ainda falta
+| Peso | Inércia do jogo | Inércia nova | Tempo no jogo | Só com a inércia nova | Com a inércia e o correr ×0,9 |
+|---|---|---|---|---|---|
+| 20 kg | 0,15 | 0,31 | 1,17 s | 1,46 s | 1,24 s |
+| 25 kg | 0,19 | 0,34 | 1,24 s | 1,52 s | 1,30 s |
+| 28 kg | 0,22 | 0,36 | 1,26 s | 1,54 s | 1,31 s |
+| 40 kg | 0,36 | 0,46 | 1,34 s | 1,60 s | 1,34 s |
+
+A última coluna é menor que a anterior porque a velocidade máxima também é menor: ele acelera mais devagar, mas tem menos a alcançar.
+
+### Histórico da decisão: a conta antiga, descartada
 
 2026-12-14 23:34, por chamada de voz na sessão BodyCamera: "Coloca esse padrão igual, só que daí quem desligar a função volta à velocidade vanilla." Ou seja: chave **ligada** por padrão, com o padrão do StancesAndMobility; desligada, o jogo normal. Leitura da sessão BodyCamera: a mesma conta do mod antigo (inércia do jogo × curva de peso × 3,0, limitada a 1,0), ajuste do F12 na mesma escala, `Bots Too` desligada por padrão no 006.
 
@@ -43,11 +54,11 @@ Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca
 | 25 kg | 0,9 s | 3,9 s |
 | 28 kg ou mais | 0,9 s em 28 kg | nunca |
 
-Tempos já com o ×0,8 do item 003 e força no nível 0. Proposta levada ao Guilherme: a mesma conta com teto de 0,7 (pior arrancada de uns 2,3 s). Até a resposta, a chave continua desligada.
+Tempos já com o ×0,8 do item 003 e força no nível 0. Levado ao Guilherme às 23:36; a resposta das 23:39 trocou a conta antiga pela leve, acima.
 
 ## Critérios de aceite
 
-- [ ] Chave ligada: arrancada, freada e troca de direção ficam visivelmente mais lentas; com `Debug Log M-006`, linha com a inércia antes e depois.
+- [ ] Chave ligada: arrancada, freada e troca de direção ficam um pouco mais lentas, e a corrida sempre chega à velocidade máxima; com `Debug Log M-006`, linha com a inércia antes e depois.
 - [ ] Virar a arma para os lados: igual ao jogo, com a chave ligada ou desligada.
 - [ ] Desligar no meio da raid: volta à inércia do jogo na hora.
 - [ ] Trocar de equipamento com a chave ligada: a inércia é recalculada com o peso novo.
@@ -78,3 +89,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 |---|---|
 | 2026-12-14 | Padrão decidido (ligada, igual ao StancesAndMobility); conta antiga parada porque zera a aceleração da corrida acima de 28 kg |
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): arma intocada, FIKA sem inércia, padrão pendente |
+| 2026-12-14 | Conta leve com teto (23:39) no lugar da antiga; ligada por padrão, bots desligados (0.12.0) |
