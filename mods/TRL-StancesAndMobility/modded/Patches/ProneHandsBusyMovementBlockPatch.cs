@@ -46,7 +46,6 @@ namespace CameraRotationMod.Patches
         {
             try
             {
-                if (Plugin._EnableProneHandsBusyBlock != null && !Plugin._EnableProneHandsBusyBlock.Value) return; // F12 switch (2.30.0)
                 MovementContext mc = __instance.MovementContext;
                 if (mc == null || !mc.IsInPronePose) return;
 
