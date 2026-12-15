@@ -21,7 +21,7 @@ Padrão que **todo mod TRL** segue quando tem mecânica que pode valer bônus, p
 | R2 | A fonte confiável é a **parte de servidor de cada mod**, nunca o que o cliente diz no fim da partida. | "vamos fazer esses registros no servidor" |
 | R3 | O formato do registro é **um padrão único** para todos os mods TRL. | "ele precisará ser um padrão, pra que todos os mods que a gente for colocar essa mecânica de bônus sigam esse padrão" |
 | R4 | O bônus de cada mecânica é **proporcional ao tempo de uso** na raid. Abaixo de um mínimo de uso, por exemplo 50%, o bônus daquela mecânica é zero. | "Sim, concordo" |
-| R5 | **A cada mecânica nova, o agente pergunta ao Guilherme** se ela entra ou não no bônus. | "cada mecânica, você me pergunta se ela vai entrar ou não como bônus" |
+| R5 | **O agente decide sozinho**, pelo critério da §4, se cada mecânica nova entra no bônus. Ele registra a decisão e o motivo na spec e avisa o Guilherme, que pode mudar. Em 2026-12-14 às 22:44, essa regra substituiu a anterior, em que o agente perguntava ao Guilherme a cada mecânica. | "sobre você conseguir decidir sozinho… são mecânicas mais difíceis, que é a base do mod. Por exemplo, a postura… entra como bônus" |
 | R6 | A dependência corre num sentido só: o mod de bônus depende dos registros. Os mods de mecânica funcionam iguais sem o mod de bônus. | — |
 
 ## 2. O que cada mod entrega
@@ -48,11 +48,29 @@ A versão 1 fica fechada quando o primeiro mod implementar o registro. Depois di
 
 O mod de bônus calcula o tempo ligado de cada mecânica a partir dos eventos. Ele não precisa saber como a mecânica funciona.
 
-## 4. Pergunta obrigatória na spec de cada mecânica
+## 4. Decisão obrigatória na spec de cada mecânica
 
-Ao escrever a spec funcional de uma mecânica nova num mod TRL, o agente pergunta ao Guilherme se ela **entra no bônus**. A resposta fica registrada na spec. Se entrar, a mecânica:
+Ao escrever a spec funcional de uma mecânica nova num mod TRL, o agente decide se ela **entra no bônus**, pelo critério abaixo.
+
+**Entra** a mecânica que é base do mod e muda muito o jeito de jogar, deixando o jogo mais difícil. Exemplo: a troca de postura da arma. Quem não usa não ganha o bônus dela; quem usa ganha.
+
+**Fica fora** a mecânica que:
+- é ajuste de conforto;
+- deixa o jogo igual ao normal ou mais fácil;
+- só garante algo que outra mecânica já faz.
+
+A decisão e o motivo ficam registrados na spec, e o Guilherme recebe um aviso. Ele pode mudar a decisão. Se entrar, a mecânica:
 - recebe um `mechanics[].id` estável;
 - passa a avisar o servidor, conforme a §2.
+
+Decisões já tomadas, que servem de referência para o critério:
+
+| Mod | Item | Mecânica | Bônus | Motivo |
+|---|---|---|---|---|
+| TRL-Handling | H-002 | `Enable Stances` (postura da arma) | ✅ entra | base do mod; muda muito o jogo (Guilherme, 22:44) |
+| TRL-Handling | H-002 | `Block Active Mount In Stance` | fora | as posturas 1 a 3 já não apoiam na parede; a trava não acrescenta dificuldade (Guilherme, 22:43) |
+| TRL-Mobility | 008 | `Block Movement While Hands Busy` | fora | fica ligada por padrão para todos; não conta como dificuldade (Guilherme, 22:36) |
+| TRL-Mobility | 009 | agachar, deitar e inclinar mais rápido | fora | deixa o jogo igual ao normal ou mais fácil (Guilherme, 22:39) |
 
 ## 5. Em aberto
 
@@ -70,3 +88,5 @@ Ao escrever a spec funcional de uma mecânica nova num mod TRL, o agente pergunt
 | 2026-12-14 | Umbigo Preto | docs(handling): H-035 bonus rule, proportional to usage time with a minimum |
 | 2026-12-14 | Claude | §2.1: ponto único do TRL-Mobility e caso de um recurso com mais de uma chave |
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 034 server part and per-item log (0.2.0) |
+| 2026-12-14 | Claude | R5 e §4: o agente decide pelo critério "base do mod, muda muito o jogo"; tabela das decisões já tomadas |
+| 2026-12-14 | Umbigo Preto | docs(TRL-Mobility): item 009 stays out of the bonus |
