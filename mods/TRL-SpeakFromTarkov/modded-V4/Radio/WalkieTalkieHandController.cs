@@ -226,7 +226,7 @@ namespace TRL_SpeakFromTarkov.Radio
             {
                 desiredState = _isTxPose ? Network.SftRadioStatePacket.StateTransmitting : Network.SftRadioStatePacket.StateRaised;
             }
-            else if (RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
+            else if (RadioEquipmentManager.LocalCarriesRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
             {
                 desiredState = Network.SftRadioStatePacket.StatePoweredOnStowed;
             }
@@ -984,16 +984,25 @@ namespace TRL_SpeakFromTarkov.Radio
             ReleaseProp();
 
             Transform? leftPalm = player.PlayerBones?.LeftPalm;
-            if (leftPalm == null) return;
+            if (leftPalm == null)
+            {
+                LogPropFailure("osso LeftPalm do seu personagem ainda não existe");
+                return;
+            }
 
             try
             {
+                if (!Singleton<PoolManagerClass>.Instantiated)
+                    LogPropFailure("PoolManagerClass não está instanciado");
                 if (Singleton<PoolManagerClass>.Instantiated)
                 {
                     var fromPool = Singleton<PoolManagerClass>.Instance.CreateFromPool<Transform>(new ResourceKey
                     {
                         path = RadioEquipmentManager.WalkieTalkieBundlePath
                     });
+
+                    if (fromPool == null)
+                        LogPropFailure("o bundle item_r12_walkie_talkie.bundle não está no pool de recursos da raid (CreateFromPool retornou null)");
 
                     if (fromPool != null)
                     {
@@ -1015,6 +1024,16 @@ namespace TRL_SpeakFromTarkov.Radio
             {
                 Network.SftNetwork.LogErrorThrottled("Erro ao instanciar prefab 3D do R-12 na mão esquerda", ex);
             }
+        }
+
+        private static float _lastPropFailureLog = -100f;
+
+        private static void LogPropFailure(string reason)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now - _lastPropFailureLog < 10f) return;
+            _lastPropFailureLog = now;
+            VoIPPlugin.Log.LogWarning("[SFT][Radio3D] R-12 3D na sua mão não criado: " + reason);
         }
 
         private void UpdatePropTransform()

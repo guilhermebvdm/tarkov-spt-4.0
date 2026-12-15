@@ -647,17 +647,37 @@ namespace TRL_SpeakFromTarkov.Audio
             return false;
         }
 
-        private static void ComputeRoomReverbProfile(ISpatialAudioRoom room, float intensity, out float wet, out float decay, out float damp, out string statusTag)
+        /// <summary>
+        /// true enquanto o jogador controla o personagem em primeira pessoa no hideout (botão "Entrar").
+        /// Fica false na visão isométrica. Atualizado pelo patch HideoutCameraController.SetActiveState.
+        /// </summary>
+        public static volatile bool HideoutFirstPerson;
+
+        /// <summary>
+        /// true somente dentro do Hideout (HideoutGameWorld), em primeira pessoa. No menu o GameWorld não existe, então retorna false.
+        /// O Hideout não tem salas do SpatialAudioSystem, então recebe um perfil fixo de bunker (v1.27.0).
+        /// </summary>
+        public static bool IsInHideoutReverbZone
+        {
+            get
+            {
+                if (VoIPPlugin.EnableHideoutReverb == null || !VoIPPlugin.EnableHideoutReverb.Value) return false;
+                if (!HideoutFirstPerson) return false;
+                return Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance is HideoutGameWorld;
+            }
+        }
+
+        private static void ComputeRoomReverbProfile(ISpatialAudioRoom room, float intensity, out float wet, out float decay, out float damp, out string statusTag, bool hideoutProfile = false)
         {
             wet = 0f;
             decay = 0.55f;
             damp = 0.30f;
             statusTag = "NO ROOM";
 
-            if (room == null || !room.IsValid)
+            if (!hideoutProfile && (room == null || !room.IsValid))
                 return;
 
-            string? roomName = room.Name;
+            string? roomName = hideoutProfile ? "Hideout" : room.Name;
 
             // Prioridade 1: Blacklist manual por nome vence sempre (mesmo em bunker/escadaria)
             if (MatchesAnyToken(roomName, _excludedTokens))
@@ -669,14 +689,14 @@ namespace TRL_SpeakFromTarkov.Audio
             // Prioridade 2: Whitelist manual por nome (força ativação mesmo em sala pequena/outdoor)
             bool isForced = MatchesAnyToken(roomName, _forcedTokens);
 
-            if (!isForced && room.IsOutdoor)
+            if (!hideoutProfile && !isForced && room.IsOutdoor)
             {
                 statusTag = "DRY (OUTDOOR)";
                 return;
             }
 
-            EAudioRoomTypeMask type = room.Type;
-            float roomSize = room.RoomSize;
+            EAudioRoomTypeMask type = hideoutProfile ? EAudioRoomTypeMask.IndoorBasement : room.Type;
+            float roomSize = hideoutProfile ? 0f : room.RoomSize;
 
             float baseWet = 0f;
             float baseDecay = 0.58f;
@@ -724,7 +744,7 @@ namespace TRL_SpeakFromTarkov.Audio
             float sizeNorm = roomSize > 0f ? Mathf.Clamp01(roomSize / 400f) : 0.45f;
             float sizeWetScale = roomSize > 0f ? Mathf.Clamp(roomSize / 250f, 0.60f, 1.25f) : 1.0f;
             float bsgSendScale = 1.0f;
-            if (room.RoomAmbientData != null && room.RoomAmbientData.ReverbSendVolume > 0.01f)
+            if (!hideoutProfile && room.RoomAmbientData != null && room.RoomAmbientData.ReverbSendVolume > 0.01f)
             {
                 bsgSendScale = Mathf.Lerp(0.75f, 1.0f, Mathf.Clamp01(room.RoomAmbientData.ReverbSendVolume));
             }
@@ -772,7 +792,8 @@ namespace TRL_SpeakFromTarkov.Audio
             bool enabled = VoIPPlugin.EnableDynamicIndoorReverb == null || VoIPPlugin.EnableDynamicIndoorReverb.Value;
             float intensity = VoIPPlugin.DynamicIndoorReverbIntensity != null ? VoIPPlugin.DynamicIndoorReverbIntensity.Value : 1.0f;
 
-            if (!SpatialAudioSystem.Initialized || !MonoBehaviourSingleton<SpatialAudioSystem>.Instantiated)
+            bool inHideout = IsInHideoutReverbZone;
+            if (!inHideout && (!SpatialAudioSystem.Initialized || !MonoBehaviourSingleton<SpatialAudioSystem>.Instantiated))
             {
                 _cachedRoomWet = 0f;
                 wet = 0f;
@@ -790,13 +811,14 @@ namespace TRL_SpeakFromTarkov.Audio
                 _lastRoomQueryTime = now;
                 SyncRoomNameFilters();
 
-                SpatialAudioSystem? sys = MonoBehaviourSingleton<SpatialAudioSystem>.Instance;
-                ISpatialAudioRoom? room = sys?.ListenerCurrentRoom;
+                SpatialAudioSystem? sys = MonoBehaviourSingleton<SpatialAudioSystem>.Instantiated ? MonoBehaviourSingleton<SpatialAudioSystem>.Instance : null;
+                ISpatialAudioRoom? room = inHideout ? null : sys?.ListenerCurrentRoom;
 
                 float effectiveIntensity = (enabled && intensity > 0.001f) ? intensity : 0f;
 
                 // 1. Calcula o perfil da sala atual (0 se for área aberta, quarto pequeno ou excluída)
-                ComputeRoomReverbProfile(room!, effectiveIntensity > 0f ? effectiveIntensity : 1.0f, out float bestWet, out float bestDecay, out float bestDamp, out string statusTag);
+                ComputeRoomReverbProfile(room!, effectiveIntensity > 0f ? effectiveIntensity : 1.0f, out float bestWet, out float bestDecay, out float bestDamp, out string statusTag, hideoutProfile: inHideout);
+                if (inHideout && bestWet > 0f) statusTag = "HIDEOUT";
                 if (effectiveIntensity <= 0f)
                 {
                     bestWet = 0f;
@@ -881,7 +903,7 @@ namespace TRL_SpeakFromTarkov.Audio
                 {
                     LastRoomDebugInfo = new ReverbRoomDebugInfo
                     {
-                        Valid = room != null && room.IsValid,
+                        Valid = inHideout || (room != null && room.IsValid),
                         RoomName = room != null && !string.IsNullOrEmpty(room.Name) ? room.Name : "(sem nome)",
                         RoomType = room != null ? room.Type.ToString() : "None",
                         RoomSize = room != null ? room.RoomSize : 0f,

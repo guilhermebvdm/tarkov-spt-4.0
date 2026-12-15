@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace TRL_SpeakFromTarkov
 {
-    [BepInPlugin("trl.speakfromtarkov", "TRL-SpeakFromTarkov", "1.26.13")]
+    [BepInPlugin("trl.speakfromtarkov", "TRL-SpeakFromTarkov", "1.27.2")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("me.sol.sain", BepInDependency.DependencyFlags.SoftDependency)]
     public class VoIPPlugin : BaseUnityPlugin
@@ -71,6 +71,7 @@ namespace TRL_SpeakFromTarkov
         public static ConfigEntry<float> DynamicReverbTone { get; private set; } = null!;
         // Item 043 (v1.22.0): Aplica o mesmo reverb de convolução no áudio global do jogo (passos, tiros, ambiente)
         public static ConfigEntry<bool> EnableGameWorldReverb { get; private set; } = null!;
+        public static ConfigEntry<bool> EnableHideoutReverb { get; private set; } = null!;
         public static ConfigEntry<float> GameWorldReverbMix { get; private set; } = null!;
         public static ConfigEntry<bool> EnableSelfVoiceReverb { get; private set; } = null!;
         // Item 041: motor isolado WASAPI Shared Mode (~20ms) para Self-Voice Reverb sem atraso
@@ -227,7 +228,7 @@ namespace TRL_SpeakFromTarkov
         [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto, SetLastError = true)]
         private static extern IntPtr LoadLibrary(string libname);
 
-        // ── v1.26.13: migração de preset de configuração ──────────────────────────────────────────────
+        // ── v1.27.2: migração de preset de configuração ──────────────────────────────────────────────
         // Trocar o padrão no código NÃO muda um .cfg que já existe (o BepInEx só usa o padrão quando a linha
         // falta). Cada versão do preset lista as opções cujo padrão mudou; na primeira abertura com um número
         // maior que o gravado no .cfg, essas opções (e só elas) voltam ao padrão atual. Nunca entram: microfone,
@@ -524,6 +525,8 @@ namespace TRL_SpeakFromTarkov
             DynamicReverbTone = Config.Bind("Network & 3D Audio", "Dynamic Reverb Tone (Dark <-> Bright)", 0.8f,
                 new ConfigDescription("Tilt EQ / damping tone of the reverb tail (-1.0 = deep bassy/dark, 0.0 = neutral concrete, +1.0 = bright/trebly). Default: 0.8",
                     new AcceptableValueRange<float>(-1.0f, 1.0f)));
+            EnableHideoutReverb = Config.Bind("Network & 3D Audio", "Apply Reverb in Hideout", true,
+                new ConfigDescription("Applies a fixed bunker reverb profile (own voice tail, friends' voices, game audio) only while you control your character in first person inside the Hideout (after pressing Enter). Off in the isometric view, in menus and outside the Hideout. Default: true"));
             EnableGameWorldReverb = Config.Bind("Network & 3D Audio", "Apply Reverb to Game Audio (Shots/Steps)", true,
                 new ConfigDescription("Applies the same bunker convolution reverb to game audio (gunshots, footsteps, environment) on the active AudioListener in IndoorBasement / IndoorIsolated / Size > 5000 rooms. Automatically disables duplicate Schroeder reverb on remote 3D voices. Default: true"));
             GameWorldReverbMix = Config.Bind("Network & 3D Audio", "Game Audio Reverb Mix", 1.2f,
@@ -598,7 +601,7 @@ namespace TRL_SpeakFromTarkov
             RadioPowerToggleKey = Config.Bind("Walkie-Talkie (R-12)", "Radio Power Toggle Key", new KeyboardShortcut(KeyCode.CapsLock, KeyCode.LeftControl),
                 new ConfigDescription("Toggles the R-12 Walkie-Talkie power ON/OFF with mechanical click + half-animation. Default: Ctrl + CapsLock"));
             AllowRadioInPocketsOrRig = Config.Bind("Walkie-Talkie (R-12)", "Allow in Pockets / Rig", true,
-                new ConfigDescription("If false, the R-12 must be equipped in a Special Slot. If true (default), also works in Pockets or Tactical Rig."));
+                new ConfigDescription("If false, the R-12 must be equipped in a Special Slot. If true (default), also works in Pockets, Tactical Rig or the Belt (PackNStrap). A radio carried anywhere else (e.g. backpack) still RECEIVES if powered on, but cannot transmit."));
             RadioBlockAdsAndFire = Config.Bind("Walkie-Talkie (R-12)", "Block ADS & Fire While Holding Radio", true,
                 new ConfigDescription("When enabled (default), aiming (ADS) and firing your weapon are blocked while the R-12 Walkie-Talkie is equipped in your left hand."));
             RadioBlockLeftHandCommands = Config.Bind("Walkie-Talkie (R-12)", "Block Left-Hand Weapon Commands While Holding Radio", true,

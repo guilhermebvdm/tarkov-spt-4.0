@@ -760,7 +760,7 @@ namespace TRL_SpeakFromTarkov.Network
                 //   * Host notifica bots próximos de rádios ligados tocando (no corpo ou dropados no chão).
                 //   * Ouvinte vivo com R-12 ligado ouve do próprio aparelho;
                 //   * Ouvinte vivo SEM rádio ouve em 3D curto alcance se houver aliado próximo OU R-12 dropado ligado no chão.
-                bool localHasPoweredRadio = isLocalAlive && RadioEquipmentManager.RefreshLocalRadioState() && RadioEquipmentManager.IsRadioPoweredOn;
+                bool localHasPoweredRadio = isLocalAlive && (RadioEquipmentManager.RefreshLocalRadioState() | RadioEquipmentManager.LocalCarriesRadioCached) && RadioEquipmentManager.IsRadioPoweredOn;
                 Transform? nearbyRadioAnchor = null;
 
                 if (channel == RadioEquipmentManager.RadioChannelId)
@@ -852,7 +852,7 @@ namespace TRL_SpeakFromTarkov.Network
                     var mp = gameWorld.MainPlayer;
                     bool mpAlive = mp != null && mp.HealthController != null && mp.HealthController.IsAlive;
                     bool spatialEnabled = VoIPPlugin.RadioSpatial3DAudio == null || VoIPPlugin.RadioSpatial3DAudio.Value;
-                    bool ownRadio = mpAlive && RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn;
+                    bool ownRadio = mpAlive && RadioEquipmentManager.LocalCarriesRadioCached && RadioEquipmentManager.IsRadioPoweredOn;
 
                     if (ownRadio && spatialEnabled)
                     {
@@ -1009,7 +1009,7 @@ namespace TRL_SpeakFromTarkov.Network
             if (mp != null
                 && mp.ProfileId != senderProfileId
                 && mp.HealthController != null && mp.HealthController.IsAlive
-                && RadioEquipmentManager.LocalHasRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
+                && RadioEquipmentManager.LocalCarriesRadioCached && RadioEquipmentManager.IsRadioPoweredOn)
             {
                 Transform? anchor = Core.VoipController.Instance?.radioHandController?.GetLocalRadioAudioAnchor(mp);
                 Vector3 pos = anchor != null ? anchor.position : mp.Position + Vector3.up * 1.0f;

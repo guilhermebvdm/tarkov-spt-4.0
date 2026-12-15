@@ -23,6 +23,7 @@ namespace TRL_SpeakFromTarkov
                 TryEnablePatch(new RadioBlockFirePatch(), nameof(RadioBlockFirePatch));
                 TryEnablePatch(new RadioBlockAimPatch(), nameof(RadioBlockAimPatch));
                 TryEnablePatch(new RadioBlockLeftHandCommandsPatch(), nameof(RadioBlockLeftHandCommandsPatch));
+                TryEnablePatch(new HideoutCameraModePatch(), nameof(HideoutCameraModePatch));
             }
             TryEnablePatch(new GameWorldDisposePatch(), nameof(GameWorldDisposePatch));
         }
@@ -173,6 +174,18 @@ namespace TRL_SpeakFromTarkov
         /// Target: Class1730.TranslateCommand(ECommand) (FirearmHandsInputTranslator, o tradutor de teclas da arma do jogador local).
         /// Devolve Ignore sem executar o comando; os comandos de mão direita (disparo, modo de tiro, recarga) não são tocados.
         /// </summary>
+        internal class HideoutCameraModePatch : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(EFT.Hideout.HideoutCameraController), nameof(EFT.Hideout.HideoutCameraController.SetActiveState));
+
+            // state == true: câmera isométrica do hideout ativa. state == false: o botão "Entrar" passou o controle ao personagem (primeira pessoa).
+            [PatchPostfix]
+            static void Postfix(bool state)
+            {
+                Audio.RemoteSpeaker.HideoutFirstPerson = !state;
+            }
+        }
+
         internal class RadioBlockLeftHandCommandsPatch : ModulePatch
         {
             protected override MethodBase GetTargetMethod()

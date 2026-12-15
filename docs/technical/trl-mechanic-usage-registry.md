@@ -108,3 +108,4 @@ Decisões já tomadas, que servem de referência para o critério:
 | 2026-12-14 | Umbigo Preto | fix(TRL-Mobility): independent review of items 006-007 applied (0.11.1) |
 | 2026-12-14 | Umbigo Preto | feat(TRL-Handling): item 003 technical review 01 applied (0.4.1) |
 | 2026-12-15 | Umbigo Preto | feat(TRL-Handling): item 004 per-channel transition curves, aim camera without dip, ADS speed compression (0.5.0, bef... |
+| 2026-12-15 | Umbigo Preto | feat(TRL-Handling): item 004 technical review 01 applied (0.5.1) |

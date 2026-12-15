@@ -154,6 +154,16 @@ namespace TRL_SpeakFromTarkov.Core
                 // os envios num único NetDataWriter de instância sem lock — enviar daqui corromperia
                 // esse buffer compartilhado e colocaria um datagrama malformado na rede.
                 bool isRadioTx = processor.IsRadioPTTActive && CurrentChannel == 0 && RadioEquipmentManager.LocalHasRadioCached;
+                if (processor.IsRadioPTTActive && !isRadioTx)
+                {
+                    // Diagnóstico: PTT do rádio apertado, mas o pacote de rádio (canal 3) NÃO sai. Loga o motivo (1x a cada 5 s).
+                    float tNow = Time.realtimeSinceStartup;
+                    if (tNow - _lastRadioTxBlockedLog > 5f)
+                    {
+                        _lastRadioTxBlockedLog = tNow;
+                        VoIPPlugin.Log.LogWarning($"[SFT][RadioTX] PTT do rádio ativo mas sem envio no canal 3: canalAtual={CurrentChannel} (precisa 0), rádioAoAlcanceDaMão={RadioEquipmentManager.LocalHasRadioCached}");
+                    }
+                }
                 if (isRadioTx)
                 {
                     // Dupla Transmissão: envia no Canal 3 (Rádio 2D/3D global) + Canal 0 (Proximidade 3D)
@@ -764,6 +774,8 @@ namespace TRL_SpeakFromTarkov.Core
             RadioEquipmentManager.ResetCache();
         }
         
+        private static float _lastRadioTxBlockedLog = -100f;
+
         private void TickWasapiSelfReverb()
         {
             if (Time.unscaledTime - _lastWasapiSyncTime < 0.12f) return;
@@ -772,8 +784,9 @@ namespace TRL_SpeakFromTarkov.Core
             SyncGameWorldReverbAttachment();
             SelfVoiceTailChain.PublishVocoderSettings();
 
-            bool wantWasapi = CurrentChannel == 0
-                && global::Audio.SpatialSystem.SpatialAudioSystem.Initialized
+            bool inHideout = RemoteSpeaker.IsInHideoutReverbZone;
+            bool wantWasapi = (CurrentChannel == 0 || inHideout)
+                && (global::Audio.SpatialSystem.SpatialAudioSystem.Initialized || inHideout)
                 && (VoIPPlugin.EnableDynamicIndoorReverb == null || VoIPPlugin.EnableDynamicIndoorReverb.Value)
                 && (VoIPPlugin.EnableSelfVoiceReverb == null || VoIPPlugin.EnableSelfVoiceReverb.Value)
                 && (VoIPPlugin.EnableWasapiSelfReverb == null || VoIPPlugin.EnableWasapiSelfReverb.Value);
@@ -866,7 +879,7 @@ namespace TRL_SpeakFromTarkov.Core
 
         private void SyncGameWorldReverbAttachment()
         {
-            bool wantWorld = global::Audio.SpatialSystem.SpatialAudioSystem.Initialized
+            bool wantWorld = (global::Audio.SpatialSystem.SpatialAudioSystem.Initialized || RemoteSpeaker.IsInHideoutReverbZone)
                 && (VoIPPlugin.EnableDynamicIndoorReverb == null || VoIPPlugin.EnableDynamicIndoorReverb.Value)
                 && (VoIPPlugin.EnableGameWorldReverb == null || VoIPPlugin.EnableGameWorldReverb.Value);
 
