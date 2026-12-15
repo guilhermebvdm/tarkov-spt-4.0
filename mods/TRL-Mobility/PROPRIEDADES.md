@@ -32,7 +32,7 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 | `Walk Speed Adjust` | float | `1` | Multiplica a base de andar; o servidor limita o resultado a ×0,1 a ×1,4 (1,25 = a do jogo). |
 | `Sprint Speed Adjust` | float | `1` | Multiplica a base de correr; o servidor limita o resultado a ×0,1 a ×2,0. |
 | `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots: os bots dela andam e correm com as mesmas velocidades. No convidado, não faz nada. |
-| `Crouch Run` | bool | `false` | Segurar correr agachado mantém a postura e acelera (base ×1,25), em vez de levantar. Só o seu personagem. |
+| `Crouch Run` | bool | `true` | Segurar correr agachado mantém a postura e acelera (base ×1,25), em vez de levantar. Só o seu personagem. |
 | `Crouch Run Speed Adjust` | float | `1` | Multiplica a base; final ×1 a ×2. |
 | `Crouch Run Pose Threshold Adjust` | float | `0` | Soma ao nível de postura base 0,5; final 0,1 a 1. |
 | `Crouch Run Stamina Surcharge` | float | `0` | Gasto extra de stamina por segundo; final 0 a 30. |

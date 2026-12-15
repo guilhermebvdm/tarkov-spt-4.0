@@ -25,7 +25,7 @@ Mesma lógica do C6 (`mods/TRL-StancesAndMobility/modded/Patches/CrouchRunPatch.
 
 | Seção | Nome (EN) | Tipo | Padrão | Faixa | Tooltip (pt-BR) |
 |---|---|---|---|---|---|
-| `4. Walk & Sprint` | `Crouch Run` | bool | `false` | — | Segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Gasta a stamina de corrida do jogo. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem. |
+| `4. Walk & Sprint` | `Crouch Run` | bool | `true` | — | Segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Gasta a stamina de corrida do jogo. Desligada, segurar correr agachado levanta o personagem, como no jogo. Vale só para o seu personagem. |
 | `4. Walk & Sprint` | `Crouch Run Speed Adjust` | float | `1` | 0,5–2 | Multiplica a velocidade base de correr agachado enviada pelo servidor (×1,25). 1 = a base. O servidor limita o resultado. |
 | `4. Walk & Sprint` | `Crouch Run Pose Threshold Adjust` | float | `0` | −0,5–0,5 | Soma ao nível de postura base (0,5) abaixo do qual o correr agachado age. Acima dele, a tecla de correr levanta e corre normal, como no jogo. O servidor limita o resultado. |
 | `4. Walk & Sprint` | `Crouch Run Stamina Surcharge` | float | `0` | 0–30 | Gasto extra de stamina por segundo ao correr agachado, somado ao gasto normal de corrida. 0 = só o gasto do jogo. O servidor limita o resultado. |
@@ -62,3 +62,4 @@ Mesma lógica do C6 (`mods/TRL-StancesAndMobility/modded/Patches/CrouchRunPatch.
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec técnica criada junto com o código |
+| 2026-12-14 | `Crouch Run` ligada por padrão (0.12.3) |

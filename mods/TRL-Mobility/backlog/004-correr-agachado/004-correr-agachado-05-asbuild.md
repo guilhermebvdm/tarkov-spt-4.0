@@ -29,3 +29,4 @@ Build: cliente 0.8.0 (57.856 bytes), servidor 0.8.0 (16.896 bytes), 0 avisos. **
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Build concluído via `/code-mod` |
+| 2026-12-14 | 0.12.3 (cliente 595.968 bytes): `Crouch Run` ligada por padrão (Guilherme, 23:58) |

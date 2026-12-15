@@ -100,9 +100,9 @@ internal sealed class MobilityConfig
                 "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Só age com \"Walk & Sprint Speed\" ligada. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
                 null, new ConfigurationManagerAttributes { Order = 30 }));
 
-        CrouchRunOn = cfg.Bind(WalkSection, "Crouch Run", false,
+        CrouchRunOn = cfg.Bind(WalkSection, "Crouch Run", true,
             new ConfigDescription(
-                "Segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Gasta a stamina de corrida do jogo. Desligado por padrão, como no StancesAndMobility. Vale só para o seu personagem.",
+                "Segurar a tecla de correr agachado mantém o personagem agachado e aumenta a velocidade, em vez de levantá-lo. Gasta a stamina de corrida do jogo. Desligada, segurar correr agachado levanta o personagem, como no jogo. Vale só para o seu personagem.",
                 null, new ConfigurationManagerAttributes { Order = 20 }));
         CrouchRunSpeedAdjust = cfg.Bind(WalkSection, "Crouch Run Speed Adjust", 1f,
             new ConfigDescription(

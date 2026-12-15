@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.12.3 — 2026-12-14
+
+- Item 004: `Crouch Run` ligada por padrão.
+
 ## 0.12.2 — 2026-12-14
 
 - Item 003: correr logo depois de pular não recebe mais o multiplicador duas vezes; a velocidade de corrida que a IA grava nos bots também recebe o ×0,8; `Walk Speed Adjust` vai até 1,75.

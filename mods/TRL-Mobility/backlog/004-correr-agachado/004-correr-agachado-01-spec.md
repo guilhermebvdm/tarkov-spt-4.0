@@ -14,7 +14,7 @@ Porta o C6 do TRL-StancesAndMobility com a mesma lógica ([reanálise](../../doc
 
 ## Comportamento desejado
 
-- Chave `Crouch Run` na seção `4. Walk & Sprint`, **desligada por padrão** (igual ao mod antigo; o jogo continua igual para quem não ligar).
+- Chave `Crouch Run` na seção `4. Walk & Sprint`, **ligada por padrão** (Guilherme, 2026-12-14 23:58, por chamada de voz na sessão BodyCamera: "o correr agachado pode colocar como padrão ativado"). Desligada, o jogo normal: segurar correr levanta o personagem.
 - Ligada: abaixo do nível de postura base 0,5, segurar correr mantém a postura, acelera (base ×1,25) e abaixa os braços como na corrida; gasta a stamina de corrida do jogo, mais uma sobretaxa opcional (base 0/s). Acima do nível, a tecla levanta e corre normal.
 - Ajustes no F12 sobre as bases do servidor: velocidade (×), nível de postura (soma), sobretaxa (soma).
 - Só o próprio personagem (reage à tecla do próprio jogador). Bots não correm agachados por este mod.
@@ -53,3 +53,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 | Data | Evento |
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): tecla parada, defeito do estado de corrida em pé, desligar no meio, convivência |
+| 2026-12-14 | Ligada por padrão (Guilherme, 23:58); ×1,25 mantido (0.12.3) |
