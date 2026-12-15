@@ -25,6 +25,26 @@ Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca
 
 **Para a escolha:** a força pesa mais em quem está leve. Com 0,3, a inércia 0 vira 0,30; a inércia 1 (peso máximo do jogo) continua 1. Se a ideia for que o peso da carga é que deixe o corpo mais lento, a conta precisa ser outra.
 
+### Resposta do Guilherme e o que ainda falta
+
+2026-12-14 23:34, por chamada de voz na sessão BodyCamera: "Coloca esse padrão igual, só que daí quem desligar a função volta à velocidade vanilla." Ou seja: chave **ligada** por padrão, com o padrão do StancesAndMobility; desligada, o jogo normal. Leitura da sessão BodyCamera: a mesma conta do mod antigo (inércia do jogo × curva de peso × 3,0, limitada a 1,0), ajuste do F12 na mesma escala, `Bots Too` desligada por padrão no 006.
+
+**Parado antes de codar (leitura do código e cálculo com os valores de fábrica do SPT; não medido):** a aceleração da corrida no jogo é 1 menos a inércia (`SprintAccelerationLimits` de 1 a 0). Com a inércia em 1,0 ela é zero, e o personagem fica na velocidade inicial da corrida (`StartingSprintSpeed` 0,5) sem nunca chegar à máxima. No jogo, isso só acontece com 73 kg. Com a conta antiga:
+
+| Multiplicador | Peso em que a inércia chega a 1,0 |
+|---|---|
+| 3,0 | 28 kg |
+| 2,0 | 35 kg |
+| 1,0 | 48 kg |
+
+| Peso | Tempo até a corrida máxima, no jogo | Com 3,0 |
+|---|---|---|
+| 20 kg | 0,8 s | 1,7 s |
+| 25 kg | 0,9 s | 3,9 s |
+| 28 kg ou mais | 0,9 s em 28 kg | nunca |
+
+Tempos já com o ×0,8 do item 003 e força no nível 0. Proposta levada ao Guilherme: a mesma conta com teto de 0,7 (pior arrancada de uns 2,3 s). Até a resposta, a chave continua desligada.
+
 ## Critérios de aceite
 
 - [ ] Chave ligada: arrancada, freada e troca de direção ficam visivelmente mais lentas; com `Debug Log M-006`, linha com a inércia antes e depois.
@@ -44,7 +64,7 @@ Pergunta enviada em 2026-12-14 22:58: desligada (recomendação do Claude: nunca
 
 Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
 
-- **Entra no bônus? Sim** — decisão do Claude pelo critério (regra do Guilherme de 2026-12-14 22:44; ele pode mudar). Motivo: base do mod, muda muito o movimento e deixa o jogo mais difícil. Conta só com a chave ligada.
+- **Entra no bônus? Sim** — decisão do Claude pelo critério (regra do Guilherme de 2026-12-14 22:44; ele pode mudar). Motivo: base do mod, muda muito o movimento e deixa o jogo mais difícil. Conta só com a chave ligada e o valor final acima do jogo normal (decidido em 2026-12-14 23:34).
 - **`mechanics[].id`:** `body-inertia`.
 
 ## Fora de escopo
@@ -56,4 +76,5 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 
 | Data | Evento |
 |---|---|
+| 2026-12-14 | Padrão decidido (ligada, igual ao StancesAndMobility); conta antiga parada porque zera a aceleração da corrida acima de 28 kg |
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): arma intocada, FIKA sem inércia, padrão pendente |
