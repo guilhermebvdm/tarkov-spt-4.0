@@ -10,7 +10,7 @@ Revisão feita por um subagente independente, que não escreveu a spec. Ele leu 
 
 ## Resumo
 
-> 🔴 Bloqueadores: 1 · 🟡 Importantes: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 18 · Total: 19
+> 🔴 Bloqueadores: 0 · 🟡 Importantes: 0 · 🟢 Menores: 0 · ✅ Resolvidos: 19 · Total: 19
 >
 > Os pontos PA-01-02 a PA-01-19 são técnicos; o Claude aceitou as sugestões e as aplicou na spec técnica em 2026-12-14 (o Guilherme pode contestar qualquer um). O PA-01-01 é decisão do Guilherme.
 
@@ -18,7 +18,7 @@ Revisão feita por um subagente independente, que não escreveu a spec. Ele leu 
 
 | ID | Categoria | Impacto | Título | Status |
 |---|---|---|---|---|
-| PA-01-01 | A/C | 🔴 | Lista de mods obrigatórios do FIKA vira lista branca de todos os mods | Pendente (decisão do Guilherme) |
+| PA-01-01 | A/C | 🔴 | Lista de mods obrigatórios do FIKA vira lista branca de todos os mods | ✅ Resolvido em 2026-12-14 |
 | PA-01-02 | C | 🔴 | Guia: Stance 0 do StancesAndMobility ainda limita a velocidade a 80% | ✅ Resolvido em 2026-12-14 |
 | PA-01-03 | A | 🟡 | Guia: partes de arma com chave no F12 que ficaram de fora | ✅ Resolvido em 2026-12-14 |
 | PA-01-04 | C | 🟡 | `OnDestroy` roda depois de o mundo descartar os jogadores; no hideout nem roda | ✅ Resolvido em 2026-12-14 |
@@ -54,7 +54,7 @@ Revisão feita por um subagente independente, que não escreveu a spec. Ele leu 
 
 ## Pontos
 
-### PA-01-01 · A/C — Gap e erro de lógica · 🔴 Bloqueador
+### PA-01-01 · A/C — Gap e erro de lógica · 🔴 Bloqueador · ✅ Resolvido em 2026-12-14
 
 **Lista de mods obrigatórios do FIKA vira lista branca de todos os mods**
 
@@ -69,8 +69,8 @@ Revisão feita por um subagente independente, que não escreveu a spec. Ele leu 
 Recomendo **(a)**: o grupo já recebe os mods pelo launcher do TRL, então a lista e as DLLs idênticas já são o caso normal, e a proteção é completa. A mesma decisão vale para o TRL-Mobility (D10 dele).
 
 **Decisão:**
-- `[x]` Pendente
-- `[ ]` Aceitar sugestão
+- `[ ]` Pendente
+- `[x]` Aceitar sugestão (Guilherme, 22:02 de 14/12/2026: "Vamos usar a lista")
 - `[ ]` Caminho alternativo: _________________
 
 ### PA-01-02 · C — Erro de lógica · 🔴 Bloqueador

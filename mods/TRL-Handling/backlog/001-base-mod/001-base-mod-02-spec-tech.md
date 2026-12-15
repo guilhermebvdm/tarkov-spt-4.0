@@ -754,7 +754,7 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
   - Os números de linha de cada chave são conferidos ao escrever o guia (a revisão achou as linhas anteriores de 1 a 3 abaixo do nome).
   - Os nomes das seções (constantes `Settings`, `GeneralSection`, `ADSDefaults` etc.) são resolvidos para o texto exibido no F12 ao escrever o guia. Cada linha diz qual parte do Handling a substitui, para aplicar aos poucos.
 - **BodyCamera:** nenhum contato nesta base.
-- **FIKA:** nenhum pacote. **Pendente de decisão do Guilherme (PA-01-01):** como tornar o mod obrigatório. A lista `Required` do servidor FIKA (`references/fika-server/FikaServer/Services/ClientService.cs:23-37`) liga uma **lista branca**: todo mod de cliente fora de `Required` e `Optional` passa a ser recusado (`:113-118`), e o hash de cada DLL tem de ser igual ao do primeiro cliente que conectou (`:120-126`). A recusa é no boot do jogo, com o jogo fechando (`references/fika-plugin/Fika.Core/Main/Utils/FikaModHandler.cs:76-100`), não na entrada da raid.
+- **FIKA:** nenhum pacote. **Decidido (PA-01-01, Guilherme, 22:02 de 14/12/2026: "Vamos usar a lista"):** o mod é obrigatório pela lista do servidor FIKA. Quem hospeda põe `com.trl.handling` em `Required` e os demais mods de cliente do grupo em `Optional`; todos usam as mesmas DLLs (launcher do TRL). O README explica. Efeito da lista: A lista `Required` do servidor FIKA (`references/fika-server/FikaServer/Services/ClientService.cs:23-37`) liga uma **lista branca**: todo mod de cliente fora de `Required` e `Optional` passa a ser recusado (`:113-118`), e o hash de cada DLL tem de ser igual ao do primeiro cliente que conectou (`:120-126`). A recusa é no boot do jogo, com o jogo fechando (`references/fika-plugin/Fika.Core/Main/Utils/FikaModHandler.cs:76-100`), não na entrada da raid.
 
 ## 8. Checklist de implementação
 
@@ -765,7 +765,7 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 - [ ] `CostMeter`, `CostOverlayFeature`, `DevTestFeature`; compilar Release pelo `/compile-mod` (sem instalar) e Debug por `dotnet build -c Debug -o mods/TRL-Handling/builds/debug/` (PA-01-09). A build Debug é só para teste solo do Guilherme, nunca para amigos ou headless (hash diferente).
 - [ ] Conferir no `.cfg` da build Release que as chaves de desenvolvimento não aparecem.
 - [ ] Escrever o guia `docs/02-convivencia-stancesandmobility.md` com os nomes de seção resolvidos.
-- [ ] Teste do Guilherme em jogo, roteiro: menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid; ligar e desligar a chave geral, o cronômetro e o recurso de teste no meio da raid; recurso de teste com falha; config com defeito (arquivo `fail-config.flag` ao lado da DLL Debug, PA-01-08); raid FIKA com headless e um jogador com tudo desligado; transição entre raids do FIKA e entrada como espectador (PA-01-19); conferir no log que o jogador local aparece no início da sessão (raid, hideout) e que no headless não há; o teste de jogador sem o mod depende da PA-01-01.
+- [ ] Teste do Guilherme em jogo, roteiro: menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid; ligar e desligar a chave geral, o cronômetro e o recurso de teste no meio da raid; recurso de teste com falha; config com defeito (arquivo `fail-config.flag` ao lado da DLL Debug, PA-01-08); raid FIKA com headless e um jogador com tudo desligado; transição entre raids do FIKA e entrada como espectador (PA-01-19); conferir no log que o jogador local aparece no início da sessão (raid, hideout) e que no headless não há; com a lista configurada no servidor de teste, um jogador sem o mod é recusado no boot.
 
 ## 9. Conformidade com skills (auto-checklist)
 
@@ -789,4 +789,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec` |
 | 2026-12-14 | Chave geral renomeada para `Enable Mod (Global)` (Guilherme, 21:37) |
-| 2026-12-14 | Review 01 aplicada (PA-01-02 a PA-01-19); PA-01-01 pendente de decisão |
+| 2026-12-14 | Review 01 aplicada (PA-01-02 a PA-01-19); PA-01-01 decidido: lista Required/Optional do FIKA |
