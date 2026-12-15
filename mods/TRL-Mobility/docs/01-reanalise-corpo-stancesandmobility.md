@@ -177,7 +177,7 @@ Pontos de convivência a respeitar:
 | C3 andar/correr | multiplicadores em 1,0 | não |
 | C5 inércia | já não age no jogador local; deixar 1,0 | não |
 | C6/C7 correr agachado, rastejar rápido | `Enable Crouch Run` / `Enable Prone Run` = false | não (os postfixes continuam rodando, com custo) |
-| C8 bloqueio em prone | não existe chave | **sim** |
+| C8 bloqueio em prone | `Block Prone Movement While Hands Busy` = false (seção `Crouch & Prone Sprint`, a partir da 2.30.0; autorizada pelo Guilherme em 2026-12-14 22:33) | feito na 2.30.0 |
 | C9 agachar/inclinar | multiplicadores em 1,0 nos dois mods, ou só em um | não |
 | C10–C12 respiração | `Oxygen Drain / sec` = 0, `Enable Custom Breath Audio` = false, `Enable Oxygen UI Bar` = false | não |
 
@@ -198,7 +198,7 @@ Pontos de convivência a respeitar:
 
 **Ordem de construção** (escolhida pelo Claude em 2026-12-14 22:20, a pedido do Guilherme, que deixou a escolha técnica e quer testar tudo no fim): 001 → 010 → 009 → 008 → 002 → 003 → 004 → 005 → 006 → 007. Motivos: **009** primeiro porque é o menor, a causa já está achada (§5.5) e é a primeira mecânica a usar o caminho completo (valor do servidor + ajuste do F12), o que valida a base e o 010 com pouco risco; **008** em seguida, pequeno e isolado (porta o C8); **002 → 003 → 004 → 005** formam a fila da velocidade: o 002 só mede e decide como o 003 é feito, e o 004 e o 005 dependem do 003; **006** (inércia) depois da velocidade, porque a inércia muda a aceleração e a velocidade, e é o de maior risco (começa por prova de conceito); **007** por último, porque depende de conferir se a barra de oxigênio cabe no HUD nativo e não bloqueia nada. O 002 fica depois do 010 (pergunta ao Guilherme sobre andarem juntos sem resposta; como tudo é construído um por vez, a ordem resolve). Escolhas que mudam o comportamento do jogo voltam ao Guilherme antes de codar.
 
-Alterações no StancesAndMobility (chaves de C1 e C8) ficam fora deste backlog e só com sua autorização.
+Alterações no StancesAndMobility: a chave do C8 foi feita na 2.30.0 (autorizada em 2026-12-14 22:33); a do C1 continua fora deste backlog, com o H-025 do TRL-Handling.
 
 ## 9. Requisito futuro: bônus por mecânica difícil (não implementar agora)
 
@@ -230,3 +230,4 @@ No TRL-Mobility:
 | 2026-12-14 | Claude | Respostas D1, D3, D4, D5 do Guilherme; achados 5 e 6 (corrida e bots); item de medição; stamina de braço passa ao WeaponHandling |
 | 2026-12-14 | Claude | Regra 11 (log por item, M-NNN) e §9 requisito futuro do bônus |
 | 2026-12-14 | Claude | §9 passa a apontar para o padrão `docs/technical/trl-mechanic-usage-registry.md` |
+| 2026-12-14 | Claude | §7: chave do C8 no StancesAndMobility 2.30.0 |

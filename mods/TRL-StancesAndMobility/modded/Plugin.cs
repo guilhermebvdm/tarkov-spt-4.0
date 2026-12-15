@@ -20,7 +20,7 @@ public enum ScrollMode
     Linear,
 }
 
-[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.29.1")]
+[BepInPlugin("com.trl.stancesandmobility", "TRL-StancesAndMobility", "2.30.0")]
 public class Plugin : BaseUnityPlugin
 {
     public static Plugin Instance { get; private set; }
@@ -114,6 +114,7 @@ public class Plugin : BaseUnityPlugin
     // exatamente em PoseLevel==1. Abaixo do limiar → crouch-run; no limiar ou acima → sprint vanilla.
     public static ConfigEntry<float> _CrouchRunPoseThreshold;
     public static ConfigEntry<bool> _EnableProneRun;
+    public static ConfigEntry<bool> _EnableProneHandsBusyBlock;
     public static ConfigEntry<float> _ProneRunSpeedMultiplier;
     // Mantida: o prone-run NÃO aciona o dreno nativo de sprint (ProneMoveStateClass.EnableSprint
     // nunca chama Physical.Sprint()) — sem esta sobretaxa, o prone-run seria de graça.
@@ -743,6 +744,17 @@ public class Plugin : BaseUnityPlugin
 
         // Item 017 (F3) — compressão da velocidade de ADS: puxa os extremos (armas muito leves/rápidas e
         // pesadas/lentas) em direção a um pivô. Aplicada em UpdateWeaponVariables (AdsSpeedCompressionPatch).
+        // C8 switch (authorized by the user 2026-12-14 22:33, relayed by the BodyCamera session): lets the player
+        // turn off this block, e.g. to use TRL-Mobility's own version (item 008). Default ON = behavior unchanged.
+        _EnableProneHandsBusyBlock = Config.Bind(
+            CrouchProneRunSection,
+            "Block Prone Movement While Hands Busy",
+            true,
+            new ConfigDescription(
+                "While prone, the character does not move during a hand action (check magazine, check chamber, examine weapon). Standing and crouched are unchanged. Turn off when TRL-Mobility does the same (its key Block Movement While Hands Busy).\n\nDeitado (prone), o personagem não se move durante uma ação de mão (checar carregador, checar câmara, examinar a arma). Em pé e agachado, nada muda. Desligue quando o TRL-Mobility fizer o mesmo (chave Block Movement While Hands Busy dele).",
+                null,
+                new ConfigurationManagerAttributes { Order = 79 }));
+
         _AdsSpeedCompression = Config.Bind(
             GeneralSection,
             "ADS Speed Compression (%)",

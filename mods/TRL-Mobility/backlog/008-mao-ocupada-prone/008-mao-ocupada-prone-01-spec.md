@@ -34,7 +34,7 @@ Porta o C8 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo
 
 - [ ] Arma de mão diferente de arma de fogo (faca, granada, remédio): sem animador de arma, nada é bloqueado.
 - [ ] Mão ocupada ao deitar: o bloqueio começa assim que o personagem está deitado.
-- [ ] TRL-StancesAndMobility instalado junto, com o bloqueio dele: os dois zeram o mesmo movimento; resultado igual, sem conflito.
+- [ ] TRL-StancesAndMobility instalado junto, com o bloqueio dele: os dois zeram o mesmo movimento; resultado igual, sem conflito. A partir da 2.30.0, o dele desliga em `Block Prone Movement While Hands Busy`.
 - [ ] Morte durante a ação de mão: nada a fazer; a sessão termina pelo descarte do mundo.
 
 ## Bônus (registro de uso)
@@ -46,7 +46,7 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 
 ## Fora de escopo
 
-- [ ] Chave no StancesAndMobility para desligar o bloqueio dele (pendência registrada; exige autorização para mexer nele).
+- [x] Chave no StancesAndMobility para desligar o bloqueio dele: feita na 2.30.0 (autorizada em 2026-12-14 22:33), fora deste item.
 
 ## Referências
 
@@ -58,3 +58,4 @@ Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/techni
 |---|---|
 | 2026-12-14 | Spec funcional criada, com revisão inline (`/review-spec`): critérios Fika e entre raids, corner cases de arma não-de-fogo e convivência |
 | 2026-12-14 | Seção Bônus (padrão `trl-mechanic-usage-registry.md`); pergunta ao Guilherme pendente |
+| 2026-12-14 | Chave do C8 no StancesAndMobility 2.30.0 |

@@ -53,6 +53,7 @@ Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`
 | 008-1 | Deitado, checar o carregador e apertar W | Não sai do lugar até a animação terminar; depois rasteja |
 | 008-2 | Agachado e em pé, checar o carregador e andar | Anda (vanilla) |
 | 008-3 | Desligar `Block Movement While Hands Busy` (e depois a chave geral) no meio da raid e repetir o 008-1 | Rasteja durante a ação (vanilla) |
+| 008-5 | Com o StancesAndMobility 2.30.0 junto: `Block Movement While Hands Busy` (Mobility) desligada e `Block Prone Movement While Hands Busy` (StancesAndMobility) ligada, e depois o contrário; por fim as duas desligadas | Nos dois primeiros, o bloqueio acontece; com as duas desligadas, rasteja durante a ação |
 | 008-4 | FIKA com dois jogadores, um com a chave ligada e outro desligada | Cada um com o próprio comportamento; o outro vê o personagem parado; sem erro no log |
 
 ## 002 — Medir velocidade ([as-built](../backlog/002-medir-velocidade-bots-jogador/002-medir-velocidade-bots-jogador-05-asbuild.md))
@@ -89,3 +90,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | Itens 010 (0.3.0) e 008 |
 | 2026-12-14 | Claude | Item 002 |
 | 2026-12-14 | Claude | Como ler o log de cada item (M-NNN); item 009 |
+| 2026-12-14 | Claude | 008-5: chave do C8 no StancesAndMobility 2.30.0 |
