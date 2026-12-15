@@ -8,6 +8,7 @@ internal sealed class MobilityConfig
     internal const string GeneralSection = "1. General";
     internal const string PoseSection = "2. Crouch & Lean";
     internal const string ProneSection = "3. Prone";
+    internal const string WalkSection = "4. Walk & Sprint";
     internal const string DebugSection = "9. Debug";
 
     internal readonly ConfigEntry<bool> MasterEnabled;
@@ -17,6 +18,10 @@ internal sealed class MobilityConfig
     internal readonly ConfigEntry<float> LeanSpeedAdjust;
     internal readonly ConfigEntry<bool> PoseBotsToo;
     internal readonly ConfigEntry<bool> ProneHandsBusyBlock;
+    internal readonly ConfigEntry<bool> WalkSprint;
+    internal readonly ConfigEntry<float> WalkSpeedAdjust;
+    internal readonly ConfigEntry<float> SprintSpeedAdjust;
+    internal readonly ConfigEntry<bool> WalkSprintBotsToo;
     internal readonly ConfigEntry<bool> DebugOverlay;
     internal readonly ConfigEntry<bool> SpeedReadout;
     internal readonly ConfigEntry<bool> DevTest;
@@ -57,6 +62,23 @@ internal sealed class MobilityConfig
                 "Deitado (prone), o personagem não se move enquanto uma ação de mão acontece (checar carregador, checar câmara, examinar a arma). Em pé e agachado, nada muda. Vale só para o seu personagem.",
                 null, new ConfigurationManagerAttributes { Order = 10 }));
 
+        WalkSprint = cfg.Bind(WalkSection, "Walk & Sprint Speed", true,
+            new ConfigDescription(
+                "Muda a velocidade de andar e de correr do seu personagem. As velocidades base vêm da parte de servidor (andar ×0,9 e correr ×0,8 do jogo); os ajustes abaixo multiplicam a base. Vale só para o seu personagem.",
+                null, new ConfigurationManagerAttributes { Order = 50 }));
+        WalkSpeedAdjust = cfg.Bind(WalkSection, "Walk Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de andar enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 49 }));
+        SprintSpeedAdjust = cfg.Bind(WalkSection, "Sprint Speed Adjust", 1f,
+            new ConfigDescription(
+                "Multiplica a velocidade base de correr enviada pelo servidor. 1 = a base. O servidor limita o resultado.",
+                new AcceptableValueRange<float>(0.1f, 2.5f), new ConfigurationManagerAttributes { Order = 48 }));
+        WalkSprintBotsToo = cfg.Bind(WalkSection, "Bots Too (Host/Headless)", true,
+            new ConfigDescription(
+                "Só tem efeito na máquina que simula os bots (jogo solo, anfitrião do FIKA sem headless, ou o headless). Ligada, os bots dessa máquina andam e correm com as mesmas velocidades acima. Nunca muda o personagem de outro jogador; no convidado, não faz nada.",
+                null, new ConfigurationManagerAttributes { Order = 30 }));
+
         DebugOverlay = cfg.Bind(DebugSection, "Debug Overlay", false,
             new ConfigDescription(
                 "Mostra na tela o custo de cada recurso do TRL-Mobility em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout. Desligado, a tela não existe e nada é medido.",
@@ -79,6 +101,10 @@ internal sealed class MobilityConfig
 
         MasterEnabled.SettingChanged += OnToggleChanged;
         ProneHandsBusyBlock.SettingChanged += OnToggleChanged;
+        WalkSprint.SettingChanged += OnToggleChanged;
+        WalkSprintBotsToo.SettingChanged += OnToggleChanged;
+        WalkSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
+        SprintSpeedAdjust.SettingChanged += OnWalkAdjustChanged;
         FasterPose.SettingChanged += OnPoseKeyChanged;
         FasterLean.SettingChanged += OnPoseKeyChanged;
         PoseBotsToo.SettingChanged += OnToggleChanged;
@@ -98,6 +124,8 @@ internal sealed class MobilityConfig
     private void OnPoseAdjustChanged(object sender, EventArgs e) => PoseAdjustChanged?.Invoke();
     internal event Action? PoseKeysChanged;
     internal event Action? PoseAdjustChanged;
+    private void OnWalkAdjustChanged(object sender, EventArgs e) => WalkAdjustChanged?.Invoke();
+    internal event Action? WalkAdjustChanged;
 }
 
 /// <summary>Read by ConfigurationManager by type name (standard BepInEx pattern, no dependency).</summary>

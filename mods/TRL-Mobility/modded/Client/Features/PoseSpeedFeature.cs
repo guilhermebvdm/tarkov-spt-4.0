@@ -179,7 +179,7 @@ internal sealed class BotPoseSpeedFeature : Feature
 
     private void TryAdd(Player p)
     {
-        if (p == null || !IsSimulatedBotHere(p) || !_wrapped.Add(p)) return;
+        if (p == null || !SimulatedBots.IsHere(p) || !_wrapped.Add(p)) return;
         if (_handles.Count >= 64)
             _handles.RemoveAll(h =>
             {
@@ -190,16 +190,6 @@ internal sealed class BotPoseSpeedFeature : Feature
         _handles.Add(new PoseSpeed.Handle(p, Plugin.Cfg.FasterPose.Value, Plugin.Cfg.FasterLean.Value));
         if (Log.On) Log.Debug($"Bot {p.Profile?.Nickname ?? "?"} gets the speeds.");
     }
-
-    /// <summary>
-    /// A character this machine simulates that is not its own player: in solo SPT, on a FIKA host and on the
-    /// headless, that is a bot. Human players of other machines are network copies (FIKA's ObservedMovementContext,
-    /// Fika.Core/Main/Players/ObservedPlayer.cs:732-735) and are excluded. Player.IsAI is NOT used: when
-    /// OnPersonAdd fires, AIData is not set yet (Player.cs:28697 registers inside Init; LocalPlayer.cs:95 sets AIData
-    /// after; FikaBot.cs:74-86 same), so IsAI is still false for every new bot (review 01, R-01).
-    /// </summary>
-    private static bool IsSimulatedBotHere(Player p) =>
-        !p.IsYourPlayer && p.MovementContext != null && p.MovementContext.GetType().Name != "ObservedMovementContext";
 
     internal void Reapply()
     {

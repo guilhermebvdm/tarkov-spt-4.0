@@ -24,6 +24,15 @@ Chaves do F12 (BepInEx Configuration Manager). Arquivo: `BepInEx/config/com.trl.
 |---|---|---|---|
 | `Block Movement While Hands Busy` | bool | `true` | Deitado (prone), o personagem não se move enquanto uma ação de mão acontece (checar carregador, checar câmara, examinar a arma). Em pé e agachado, nada muda. Vale só para o seu personagem. Precisa da resposta da parte de servidor, como toda mecânica. |
 
+## 4. Walk & Sprint
+
+| Nome (EN) | Tipo | Padrão | Efeito |
+|---|---|---|---|
+| `Walk & Sprint Speed` | bool | `true` | Muda a velocidade de andar (base ×0,9) e de correr (base ×0,8) do seu personagem. |
+| `Walk Speed Adjust` | float | `1` | Multiplica a base de andar; o servidor limita o resultado a ×0,1 a ×2,0. |
+| `Sprint Speed Adjust` | float | `1` | Multiplica a base de correr; o servidor limita o resultado a ×0,1 a ×2,0. |
+| `Bots Too (Host/Headless)` | bool | `true` | Só na máquina que simula os bots: os bots dela andam e correm com as mesmas velocidades. No convidado, não faz nada. |
+
 ## 9. Debug
 
 | Nome (EN) | Tipo | Padrão | Efeito |

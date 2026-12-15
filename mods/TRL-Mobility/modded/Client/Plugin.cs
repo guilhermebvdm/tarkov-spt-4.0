@@ -13,7 +13,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.trl.mobility";
     public const string Name = "TRL-Mobility";
-    public const string Version = "0.6.1";
+    public const string Version = "0.7.0";
 
     internal static ManualLogSource Log = null!;
     internal static MobilityConfig Cfg = null!;
@@ -42,9 +42,12 @@ public sealed class Plugin : BaseUnityPlugin
         Features.Add(new SpeedReadoutFeature());
         Features.Add(new PoseSpeedFeature());
         Features.Add(new BotPoseSpeedFeature());
+        Features.Add(new WalkSprintFeature());
+        Features.Add(new BotWalkSprintFeature());
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;
         Cfg.PoseKeysChanged += OnPoseKeysChanged;
         Cfg.PoseAdjustChanged += OnPoseAdjustChanged;
+        Cfg.WalkAdjustChanged += OnWalkAdjustChanged;
 
         SessionPatches.EnableAll();
         Instance = this;
@@ -60,6 +63,14 @@ public sealed class Plugin : BaseUnityPlugin
         PoseSpeedFeature.Instance?.SetActive(false, s);
         BotPoseSpeedFeature.Instance?.SetActive(false, s);
         SessionLifecycle.Sync();
+    }
+
+    // Item 003: new multipliers; the walk postfix reads them on the next call, sprint needs a limits recompute.
+    private static void OnWalkAdjustChanged()
+    {
+        if (WalkSprintFeature.Instance?.IsActive != true && BotWalkSprintFeature.Instance?.IsActive != true) return;
+        WalkSprint.Refresh();
+        WalkSprint.MarkAllDirty();
     }
 
     private static void OnPoseAdjustChanged()

@@ -24,7 +24,7 @@ O log do jogo fica em `BepInEx/LogOutput.log`, na pasta do jogo. Cada linha do m
 Select-String -Path "BepInEx\LogOutput.log" -Pattern "\[M-009\]"
 ```
 
-Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
+Para ver todos os itens do mod em ordem, troque o padrão por `\[TRL-Mobility\]`. Erros e avisos aparecem sempre; as linhas de depuração só com a chave do item ou `Debug Log (All)`. A parte de servidor escreve no log do servidor SPT (`SPT/user/logs/`), com o mesmo prefixo `[TRL-Mobility][M-010]`. Itens: M-001 base, M-002 medir velocidade, M-003 andar e correr, M-008 mão ocupada em prone, M-009 agachar e inclinar, M-010 valores do servidor.
 
 ## 001 — Esqueleto ([as-built](../backlog/001-esqueleto-mod/001-esqueleto-mod-05-asbuild.md))
 
@@ -68,6 +68,19 @@ Este item mede; o resultado decide como o 003 é feito. Ligar `Debug Overlay` e 
 | 002-4 | Desligar `Speed Readout` | Linhas somem do overlay e do log |
 | 002-5 | Sair da raid e entrar em outra | Picos começam do zero |
 
+## 003 — Andar e correr ([as-built](../backlog/003-multiplicadores-andar-correr/003-multiplicadores-andar-correr-05-asbuild.md))
+
+Construído pela leitura do código, sem medição: este bloco confere a leitura. Ligar `Debug Overlay` e `Speed Readout` (item 002); StancesAndMobility fora ou com os multiplicadores dele em 1,0.
+
+| # | O que fazer | O que conferir |
+|---|---|---|
+| 003-1 | Raid solo, andar em linha reta com `Walk & Sprint Speed` desligada e depois ligada | Pico de Me andando ligado ≈ 90% do desligado |
+| 003-2 | O mesmo correndo | Pico de Me correndo ligado ≈ 80% do desligado. Se não mudar, a leitura do código estava errada: avisar |
+| 003-3 | `Walk Speed Adjust` e `Sprint Speed Adjust` em 0,5 e 2 no meio da raid | Velocidades mudam na hora; com `Debug Log M-003`, linha com os multiplicadores finais |
+| 003-4 | `Bots Too` ligada e desligada, perto de um bot correndo | Ligada, pico do bot menor; anotar os dois picos (se igual, a IA grava depois da rampa: avisar) |
+| 003-5 | FIKA com headless e um amigo: cada um com a própria chave; `Bots Too` só no headless | Cada um com a própria velocidade; bots pela escolha do headless |
+| 003-6 | Personagem pesado (mochila cheia) andando | Fica mais lento que sem o mod, na mesma proporção |
+
 ## 009 — Agachar e inclinar ([as-built](../backlog/009-agachar-inclinar/009-agachar-inclinar-05-asbuild.md))
 
 Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multiplier` e `Lean Speed Multiplier` dele em 1,0 (senão as velocidades se multiplicam).
@@ -94,3 +107,4 @@ Para comparar, rodar com o StancesAndMobility fora, ou com `Crouch Speed Multipl
 | 2026-12-14 | Claude | 008-5: chave do C8 no StancesAndMobility 2.30.0 |
 | 2026-12-14 | Claude | 008-5 refeito: trava do StancesAndMobility sem chave |
 | 2026-12-14 | Claude | 009-8: bots nascidos depois do início |
+| 2026-12-14 | Claude | Item 003 |

@@ -1,5 +1,9 @@
 # Changelog — TRL-Mobility
 
+## 0.7.0 — 2026-12-14
+
+- Item 003: andar (base ×0,9) e correr (base ×0,8) por personagem, com `Bots Too (Host/Headless)` para os bots de quem os simula. Construído pela leitura do código; falta medir.
+
 ## 0.6.1 — 2026-12-14
 
 - Item 009: correções da revisão independente (bots que nascem depois passam a ganhar as velocidades; aviso quando o StancesAndMobility está carregado).

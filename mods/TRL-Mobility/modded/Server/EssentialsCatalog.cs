@@ -15,7 +15,7 @@ public static class EssentialsCatalog
     {
         Schema = Schema,
         Mod = "com.trl.mobility",
-        Version = "0.6.0",
+        Version = "0.7.0",
         Values = new Dictionary<string, EssentialValue>
         {
             // Channel check used by the client "Dev Test Feature" (item 001). No game effect.
@@ -25,6 +25,9 @@ public static class EssentialsCatalog
             // Q/E lean: base x1.0, because the old mod's lean multiplier never had effect (reanalysis D11 / §5.5),
             // so x1.0 is what players have today; the player can raise it up to x5.
             ["lean.speed"] = new() { Base = 1.0, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 1.0, AdjustMax = 5.0 },
+            // Item 003. Old mod defaults (walk x0.9, sprint x0.8); final range x0.1..x2.0 like the old F12 range.
+            ["walk.speed"] = new() { Base = 0.9, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.1112, AdjustMax = 2.2222 },
+            ["sprint.speed"] = new() { Base = 0.8, Mode = AdjustMode.Multiplier, Factory = 1.0, AdjustMin = 0.125, AdjustMax = 2.5 },
         },
         Curves = new Dictionary<string, double[][]>
         {

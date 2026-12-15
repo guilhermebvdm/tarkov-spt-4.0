@@ -1,0 +1,31 @@
+# 003 — Multiplicadores de andar e correr · As-Built
+
+**Mod:** TRL-Mobility
+**Spec funcional:** [003-multiplicadores-andar-correr-01-spec.md](003-multiplicadores-andar-correr-01-spec.md)
+**Spec técnica:** [003-multiplicadores-andar-correr-02-spec-tech.md](003-multiplicadores-andar-correr-02-spec-tech.md)
+**Última review técnica:** [003-multiplicadores-andar-correr-03-spec-tech-review-01.md](003-multiplicadores-andar-correr-03-spec-tech-review-01.md)
+**Build inicial:** 2026-12-14
+
+Build: cliente 0.7.0 (51.712 bytes), servidor 0.7.0 (16.384 bytes), 0 avisos. **Não instalado. Não testado em jogo. Construído pela leitura do código, sem medição** (decisão do Guilherme). Roteiro: [docs/02-teste-em-jogo.md](../../docs/02-teste-em-jogo.md), linhas 003-1 a 003-6. Log: `[TRL-Mobility][M-003]`.
+
+## Arquivos alterados (build inicial)
+
+| Ação | Arquivo | O que faz |
+|---|---|---|
+| CRIADO | `modded/Client/Features/WalkSprintFeature.cs` | Andar e correr, próprio e bots |
+| CRIADO | `modded/Client/Core/SimulatedBots.cs` | Critério único de bot simulado aqui |
+| CRIADO | `modded/Client/Core/SharedPatchSet.cs` | Patch compartilhado entre recursos |
+| MODIFICADO | `modded/Client/Features/PoseSpeedFeature.cs` | Usa o critério único |
+| MODIFICADO | `modded/Client/Core/MobilityConfig.cs`, `Plugin.cs` | Seção `4. Walk & Sprint` |
+| MODIFICADO | `modded/Server/EssentialsCatalog.cs` | `walk.speed` ×0,9, `sprint.speed` ×0,8 |
+
+## Mudanças posteriores
+
+| Data | Mudança |
+|---|---|
+
+## Histórico
+
+| Data | Evento |
+|---|---|
+| 2026-12-14 | Build concluído via `/code-mod` |

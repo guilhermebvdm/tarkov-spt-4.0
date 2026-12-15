@@ -1,0 +1,65 @@
+# 003 — Multiplicadores de andar e correr
+
+**Mod:** TRL-Mobility
+**Status:** Em progresso
+**Criado:** 2026-12-14
+
+## Visão geral
+
+Refaz o C3 do TRL-StancesAndMobility ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) §4): velocidade máxima de andar (×0,9 do jogo) e de correr (×0,8 do jogo). Vale para o próprio personagem pela chave dele e, pelo mesmo desenho do item 009, para os bots de quem os simula, por uma chave própria.
+
+## Decisões do Guilherme
+
+- **Construir já, sem a medição do 002** (2026-12-14 22:41, por chamada de voz na sessão BodyCamera: "Construir já"). Construído pela leitura do código do jogo; a medição do 002 entra no teste final e, se contrariar a leitura, o 003 é ajustado depois. Ao decidir, ele sabia que a corrida passa a ficar de fato 20% mais lenta que hoje (o ×0,8 do mod antigo não agia).
+- **Bots:** não decidido por ele para o 003. Seguido o desenho do 009 (regra 8): próprio personagem pela chave dele; bots só pela chave `Bots Too` da máquina que os simula; personagem de outro jogador nunca. O jogo permite separar (ver spec técnica).
+
+## O que vem da leitura do código e não foi medido
+
+- O andar do jogo é limitado por um teto de velocidade de cada personagem; o mod antigo multiplicava esse teto para todos, e isso provavelmente agia.
+- O multiplicador de corrida do mod antigo **não agia** (achado 5 da reanálise): hoje, a corrida é a do jogo.
+- O novo ponto da corrida (o limite da rampa de corrida, por personagem) age no próprio personagem e, nos bots, depende da ordem em que o jogo e a IA gravam a velocidade de corrida no mesmo quadro.
+
+## Comportamento atual
+
+- StancesAndMobility: andar ×0,9 para todos os personagens que a máquina calcula; correr sem efeito.
+
+## Comportamento desejado
+
+- Seção `4. Walk & Sprint` no F12: `Walk & Sprint Speed` (ligada), `Walk Speed Adjust` e `Sprint Speed Adjust` (1 = a base do servidor), `Bots Too (Host/Headless)` (ligada).
+- Bases no servidor (regra 10): andar ×0,9 e correr ×0,8; resultado final limitado a ×0,1 a ×2,0 (a faixa do mod antigo).
+- O multiplicador de andar vale também para os limites que o jogo calcula sobre o andar (peso, armadura), como no mod antigo.
+- Ajustes valem na hora, também no meio da raid.
+
+## Critérios de aceite
+
+- [ ] Com `Speed Readout` (item 002), a velocidade real de andar do próprio personagem fica perto de 90% da medida com a chave desligada.
+- [ ] A velocidade real de correr fica perto de 80% da medida com a chave desligada.
+- [ ] Com `Bots Too` ligada no solo, os bots andam e correm mais devagar; desligada, voltam ao normal.
+- [ ] **Fika/multiplayer:** a chave do convidado só muda o personagem dele; a `Bots Too` do convidado não faz nada; com headless, decide o `.cfg` do headless. Os outros veem a velocidade real (a posição chega pela rede).
+- [ ] **Estado entre raids:** ao fim da sessão, os limites voltam ao do jogo; na raid seguinte, aplica de novo.
+- [ ] Debug Overlay: custo do `Walk & Sprint Speed` abaixo de 0,05 ms.
+
+## Corner cases
+
+- [ ] Personagem pesado ou com armadura: o multiplicador se aplica sobre o limite do jogo (fica ×0,9 do limite).
+- [ ] Bot que nasce no meio da raid recebe as velocidades.
+- [ ] Servidor sem `walk.speed`/`sprint.speed`: aviso único e o recurso fica desligado.
+- [ ] StancesAndMobility junto com os multiplicadores dele: os efeitos de andar se multiplicam; aviso no log; para trocar, pôr os dele em 1,0 (§7).
+
+## Bônus (registro de uso)
+
+Padrão: [docs/technical/trl-mechanic-usage-registry.md](../../../../docs/technical/trl-mechanic-usage-registry.md) §4.
+
+- **Entra no bônus?** <!-- review: pergunta enviada ao Guilherme em 2026-12-14 22:44; aguardando resposta --> Aguardando o Guilherme. Leitura do Claude: andar e correr mais devagar deixam o jogo mais difícil; candidatos. O ajuste até ×2 permite ficar mais rápido que o jogo, o que o mod de bônus precisaria considerar.
+- **`mechanics[].id` propostos, se entrarem:** `walk-speed` e `sprint-speed`.
+
+## Fora de escopo
+
+- [ ] Correr agachado e rastejar rápido (itens 004 e 005), que vão usar o mesmo ponto de andar.
+- [ ] Inércia (item 006).
+
+## Histórico
+
+| Data | Evento |
+|---|---|
+| 2026-12-14 | Spec funcional criada com a decisão "Construir já" (22:41), com revisão inline (`/review-spec`): FIKA, headless, peso/armadura, convivência |
