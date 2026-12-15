@@ -26,7 +26,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - **Mudança no F12 durante a raid** liga ou desliga o recurso na hora; mudança fora da raid fica guardada e vale na próxima raid.
 - **Isolamento de falhas:** um recurso que falha ao ligar registra um aviso único no log e não impede os demais.
 - **Tela de depuração única**, desligada por padrão. Ligada, mostra para cada recurso o custo médio e o pico em ms por quadro, o total do mod e a meta de 0,05 ms. Desligada, não existe na cena e não desenha nada.
-- **Independência:** carrega e funciona sozinho, sem TRL-StancesAndMobility, TRL-WeaponHandling, BodyCamera ou FIKA. Não envia nem recebe pacote de rede.
+- **Independência entre mods:** carrega e funciona sem TRL-StancesAndMobility, TRL-WeaponHandling e BodyCamera, e no solo sem FIKA. No FIKA, o mod é obrigatório para todos na raid (D10), mas cada mecânica é opcional por jogador.
 
 ## Critérios de aceite
 
@@ -35,7 +35,7 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 - [ ] Com a tela de depuração ligada em raid e no hideout, ela mostra custo médio e pico por recurso e o total em ms por quadro; com ela desligada, nada aparece na tela e ela não consta como objeto ativo da cena.
 - [ ] Desligar um recurso no F12 no meio da raid faz o log informar o desligamento no mesmo instante; religar informa o religamento.
 - [ ] Um recurso preparado para falhar ao ligar (teste de desenvolvimento) gera um único aviso no log, e os outros recursos ligam normalmente.
-- [ ] **Fika/multiplayer:** raid FIKA com um amigo que não tem o TRL-Mobility e com o headless sem ele roda sem erro no log de nenhum dos lados; o mod não registra nem envia pacote de rede.
+- [ ] **Fika/multiplayer:** o TRL-Mobility consta na lista de mods obrigatórios do FIKA ([reanálise](../../docs/01-reanalise-corpo-stancesandmobility.md) D10): raid FIKA com host/headless e todos os jogadores com o mod roda sem erro no log de nenhum lado, inclusive com um jogador de mecânicas todas desligadas no F12. O esqueleto ainda não registra nem envia pacote de rede (o primeiro pacote vem no item 005).
 - [ ] **Estado entre raids:** raid 1 → sair → raid 2 começa com 0 recursos ligados antes do início e nenhum valor guardado da raid 1 (log de início mostra o jogador novo). Repetir terminando a raid 1 por morte, por MIA e saindo pelo menu, e com hideout → raid e raid → hideout. Alt-F4 encerra o processo e não deixa estado para trás.
 
 ## Corner cases
@@ -66,3 +66,4 @@ Base do TRL-Mobility, sem nenhuma mecânica de jogo: identidade TRL, carregament
 | 2026-12-14 | Item criado via `/add-backlog-item` |
 | 2026-12-14 | Spec funcional criada via `/create-spec` |
 | 2026-12-14 | Hideout passa a contar como sessão de jogo (D9) |
+| 2026-12-14 | FIKA: mod obrigatório para todos na raid (D10) |
