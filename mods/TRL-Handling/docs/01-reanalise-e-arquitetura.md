@@ -312,7 +312,8 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
    menu. Os pontos de entrada e saída do hideout ficam para conferir no H-001.
 2. **Um dono da postura.** Uma classe guarda a postura; todo o resto pede a troca com um motivo (tecla, tiro,
    recarga, deitar, apoiar, escada, rede) e o dono decide pela prioridade do motivo. Quem precisa saber assina o
-   evento de troca. O TRL-Mobility lê pelo mesmo ponto público, sem depender do Handling estar instalado.
+   evento de troca. O ponto público serve ao CustomClasses e a mods futuros (o TRL-Mobility não lê nada do
+   Handling desde a D7 dele).
 3. **Reagir a eventos.** Teclas continuam sendo lidas por quadro (a Unity não avisa tecla), mas só a tecla: mira,
    troca de mãos, deitar, escada e corrida viram eventos ou patches nos métodos do jogo que mudam esses estados.
    Os ganchos exatos ficam para a spec técnica de cada item.

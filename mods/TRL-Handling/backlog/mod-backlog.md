@@ -1,0 +1,21 @@
+# Backlog — TRL-Handling
+
+> Índice de itens de backlog. Cada linha aponta para uma pasta `NNN-<slug>/` com a spec funcional, técnica e revisões.
+> Origem: [reanálise e arquitetura](../docs/01-reanalise-e-arquitetura.md) §6. O número do item é o do H-NNN do documento (001 = H-001).
+
+| # | Título | Resumo | Pasta | Status |
+|---|---|---|---|---|
+| 001 | Base do mod | Identidade TRL, patches ligados só na raid e no hideout, estado da raid num objeto só, cronômetro de custo e convivência com o F12 do StancesAndMobility. | [001-base-mod/](./001-base-mod/) | ⚪ |
+
+## Legenda
+
+- ⚪ Backlog · 🟡 Em progresso · 🟢 Entregue · 🔴 Cancelado
+
+## Fluxo
+
+1. `/add-backlog-item <mod> <descrição>` → cria entrada + invoca `/create-spec`
+2. `/create-spec <ref>` → spec funcional (critérios de aceite + corner cases)
+3. `/review-spec <ref>` → editor crítico da spec funcional
+4. `/create-technical-spec <ref>` → pré-código com refs ao Assembly
+5. `/review-technical-spec <ref>` → cria review-NN.md (incremental); resolver até zerar
+6. `/code-mod <ref>` → implementa em `modded/`
