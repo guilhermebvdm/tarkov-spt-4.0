@@ -398,8 +398,11 @@ jogador decide se aperta a próxima tecla. Inventário completo (MCI-01 a MCI-17
    - a fonte confiável é a **parte de servidor** (H-034), não a palavra do cliente: o cliente avisa ao servidor cada
      vez que liga ou desliga uma mecânica durante a raid, com o horário, e o servidor guarda por partida. Editar o
      arquivo de configuração só na hora de reportar não engana;
-   - a regra do bônus para quem liga e desliga no meio da partida está em aberto com o Guilherme; qualquer regra usa o
-     mesmo registro de liga e desliga com horário;
+   - **regra do bônus** (decidida às 22:26 de 14/12/2026, "Sim, concordo"): o bônus de cada mecânica é proporcional
+     ao tempo de uso na raid; abaixo de um mínimo de uso (por exemplo 50%), o bônus daquela mecânica é zero. O valor
+     exato do mínimo fica para o desenho do mod de bônus. A regra usa o registro de liga e desliga com horário;
+   - **anotado para depois:** quem desliga só nos momentos de combate não é pego pela regra do tempo; uma saída é dar
+     mais peso ao tempo em combate (exigiria registrar também quando o jogador está em combate);
    - **porta aberta desde já:** o estado de cada mecânica muda num ponto único, `Feature.TurnOn`/`TurnOff`
      (`modded/Core/Feature.cs`), que é onde o aviso ao servidor entra depois. Toda mecânica é um `Feature`; nenhuma
      liga ou desliga patch por fora dele. Nada do aviso nem do registro é implementado agora;
@@ -470,7 +473,7 @@ pelo fluxo do repositório (`/add-backlog-item`, spec, review, spec técnica, re
 |---|---|---|---|
 | H-001 | Base do mod: identidade, patches ligados só na raid, estado da raid num objeto só, cronômetro de custo, ajustes do F12 do StancesAndMobility para a convivência | PL-01, 02, 03, 04, 08, 11, 13; §5.1; §5.4 | — |
 | H-034 | Parte de servidor SPT própria: guarda e envia ao cliente as curvas de postura e os valores finais das posições; sem resposta, o mod fica desligado e o jogo segue normal; o editor do H-005 grava por ela. F12 e interruptores do jogador ficam no cliente; ajuste fino é deslocamento sobre a base, limitado pelo mínimo e máximo do servidor. | §5.1 item 8, D-17, D-18 | H-001 |
-| H-035 | (Futuro) Registro de uso das mecânicas por partida: aviso do cliente ao servidor a cada liga e desliga de mecânica na raid, com horário; o servidor guarda por partida para o mod de bônus. Regra do bônus em aberto | §5.1 item 10 | H-034 |
+| H-035 | (Futuro) Registro de uso das mecânicas por partida: aviso do cliente ao servidor a cada liga e desliga de mecânica na raid, com horário; o servidor guarda por partida para o mod de bônus. Regra decidida (22:26): bônus proporcional ao tempo de uso, zero abaixo de um mínimo (ex.: 50%); peso maior ao tempo em combate anotado para depois | §5.1 item 10 | H-034 |
 | H-002 | Dono da postura e teclas: estado único, pedidos com motivo e prioridade, roda do mouse, bloqueios por evento (deitar, apoiar, escada sem busca por nome, arma fixa), evento de troca e ponto público (CustomClasses e mods futuros) | ST-01 a ST-05, HS-01, PL-09, PM-07 | H-001 |
 | H-003 | Motor de pose: camadas, escrita relativa, prioridade antes do BodyCamera, ponto de giro, pose-alvo em eixos da câmera, proteções contra flip | MOV-01, 02, 08, 10, 11 | H-002, H-034 |
 | H-004 | Transição por curva por canal, incluindo a mira (substitui a mola e o waypoint); compressão da velocidade de mira só no jogador local; régua de transição | MOV-04 a MOV-07 | H-003, H-034 |
@@ -550,3 +553,4 @@ decisões que esperam o item em que aparecem.
 | 2026-12-14 | Claude | D-18 ✅: H-034 logo depois da base (Guilherme, 22:09); H-034 movido para depois do H-001 no backlog; H-003 e H-004 passam a depender dele |
 | 2026-12-14 | Claude | §5.1 item 9: log de depuração por item (Guilherme, 22:12); prefixo num arquivo só em vez de arquivo por item |
 | 2026-12-14 | Claude | §5.1 item 10: requisito futuro de registro de uso das mecânicas por partida (Guilherme, 22:24); item H-035 (futuro); ponto único de mudança em `Feature.TurnOn`/`TurnOff` |
+| 2026-12-14 | Claude | Regra do bônus do H-035 decidida (Guilherme, 22:26): proporcional ao tempo, zero abaixo de um mínimo; peso do combate anotado |
