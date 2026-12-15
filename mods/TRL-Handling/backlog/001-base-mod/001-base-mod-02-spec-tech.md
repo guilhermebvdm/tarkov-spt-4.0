@@ -20,12 +20,12 @@ Memória do mod: não existe (`mods/TRL-Handling/memory/` ainda não foi criada)
 O `Awake` registra a configuração primeiro (se falhar, o mod fica inerte, lição do incidente de 12/07/2026, `mods/TRL-StancesAndMobility/modded/Plugin.cs:286-306`) e depois liga **só os patches de ciclo**, que são baratos e disparam por evento:
 
 - **Início da raid:** postfix em `GameWorld.OnGameStarted` ([GameWorld.cs:2584](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2584)). É chamado pelo jogo na raid local ([TarkovApplication.cs:3066](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L3066)), na raid de rede (`:2945`, `:797`) e pelo FIKA (`references/fika-plugin/Fika.Core/Main/Patches/LocalGame/TarkovApplication_LocalGameCreator_Patch.cs:220`). Também é chamado nas cenas de comerciante ([TarkovApplication.cs:569](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L569), mundo `NarrateGameWorld`, [NarrateGameWorld.cs:1](../../../../references/eft-decompiled/Assembly-CSharp/NarrateGameWorld.cs#L1)), que o mod ignora pelo tipo do mundo.
-- **Fim da raid:** prefix em `GameWorld.OnDestroy` ([GameWorld.cs:2111](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111)); o override de `ClientGameWorld` chama a base ([ClientGameWorld.cs:219-223](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L219)). É o mesmo par que o StancesAndMobility usa em produção (`mods/TRL-StancesAndMobility/modded/Patches/RaidLifecyclePatches.cs:14-58`, reanálise PL-08).
-- **Hideout (✅ provado no código, sem teste):** o hideout **não** chama `OnGameStarted`. O mundo do hideout é criado uma vez ([TarkovApplication.cs:298-327](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L298)), pode ser pré-carregado no boot quando a opção do jogo `EnableHideoutPreload` está ligada (`:1822-1825`) e **continua carregado** quando o jogador volta ao menu: "esconder" só destrói a câmera e silencia o personagem (`:461-489`). Então a sessão do hideout segue a tela, não o mundo:
+- **Fim da sessão (PA-01-04):** prefix em `GameWorld.Dispose` ([GameWorld.cs:2115](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115)) como fim principal. Na raid, o fim chama `method_51` ([TarkovApplication.cs:3076-3078](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L3076)), que descarta primeiro o mundo (e com ele os jogadores, `GameWorld.cs:2179-2190`) e só depois destrói o objeto (`TarkovApplication.cs:2739`); no hideout só há descarte (`:309-313`, `:434`). Os overrides do FIKA chamam a base (`FikaClientGameWorld.cs:121-123`, `FikaHostGameWorld.cs:109-111`). Reserva: prefix em `GameWorld.OnDestroy` ([GameWorld.cs:2111](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111)); os overrides chamam a base ([ClientGameWorld.cs:219-223](../../../../references/eft-decompiled/Assembly-CSharp/EFT/ClientGameWorld.cs#L219), `ClientNetworkGameWorld.cs:61-65`). O fim é idempotente, então o segundo não faz nada. O StancesAndMobility usa `OnDestroy` em produção (`mods/TRL-StancesAndMobility/modded/Patches/RaidLifecyclePatches.cs:14-58`, reanálise PL-08).
+- **Hideout (✅ provado no código, sem teste):** o hideout **não** chama `OnGameStarted`. O mundo do hideout é criado na primeira abertura ([TarkovApplication.cs:298-327](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L298); o pré-carregamento do boot, `:1822-1825`, só carrega cenas e bundles, `:247-263`, `:2044`) e **continua carregado** quando o jogador volta ao menu: "esconder" só destrói a câmera e silencia o personagem (`:461-489`). Então a sessão do hideout segue a tela, não o mundo:
   - **Mostrar:** postfix em `GClass2301.method_10` ([TarkovApplication.cs:467-479](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467)), chamado ao abrir o hideout (`:213`); cria a câmera do jogador.
   - **Esconder:** postfix em `GClass2301.HideHideout` (`:461-465`), ao voltar ao menu ou ir a um comerciante (`:522`).
-  - **Descarregar:** prefix em `GClass2301.UnloadHideout` (`:415`), antes de ir para a raid (`:1503`, `:1517`, `:2717`) e no fim do jogo.
-  - `GClass2301` não está na tabela de nomes da 4.1 (`docs/files-from-4.1/consolidated-mappings.txt`); o conceito é "controle do hideout" (`TarkovApplication.HideoutControllerAccess`, `:1308`). Resolvido por assinatura: o tipo aninhado de `TarkovApplication` que tem os métodos públicos `HideHideout` e `UnloadHideout`.
+  - **Descarregar:** prefix em `GClass2301.UnloadHideout` (`:415`), antes de ir para a raid e em outras saídas (`:973`, `:1503`, `:1517`, `:1643`, `:2299`, `:2717`; `MainMenuControllerClass.cs:1006-1007`). Todo jeito de abrir o hideout passa por `HideoutSelectedHandler` → `method_10` (`MainMenuControllerClass.cs:1133`, `:1148`; visita em `OtherPlayerProfileScreen.cs:363`).
+  - `GClass2301` = HideoutController na tabela da 4.1 (`docs/files-from-4.1/consolidated-mappings.txt:4022`; nome 4.1, não pinar, AP-09); o conceito é "controle do hideout" (`TarkovApplication.HideoutControllerAccess`, `:1308`). Resolvido por assinatura: o tipo aninhado de `TarkovApplication` que tem os métodos públicos `HideHideout` e `UnloadHideout`.
 
 No início da sessão, o mod cria o estado da sessão (`HandlingSession`) e **sincroniza** os recursos. No fim, desliga todos e descarta o estado. Os recursos ligam e desligam os próprios patches com `ModulePatch.Enable()`/`Disable()`, no padrão do `SyncPatches` do BodyCamera (`mods/BodyCamera/modded-V2/Plugin.cs:563-620`, cada patch falha sozinho).
 
@@ -36,12 +36,13 @@ No início da sessão, o mod cria o estado da sessão (`HandlingSession`) e **si
 | Alvo (Assembly) | Tipo | Motivo |
 |---|---|---|
 | [`EFT/GameWorld.cs:2584`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2584) `GameWorld.OnGameStarted` | Postfix | Início da sessão de raid; ignora `NarrateGameWorld` e `HideoutGameWorld` |
-| [`EFT/GameWorld.cs:2111`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111) `GameWorld.OnDestroy` | Prefix | Fim da sessão (raid e hideout); roda antes de o mundo sumir |
+| [`EFT/GameWorld.cs:2115`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2115) `GameWorld.Dispose` | Prefix | Fim principal da sessão (raid e hideout), antes de descartar os jogadores |
+| [`EFT/GameWorld.cs:2111`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2111) `GameWorld.OnDestroy` | Prefix | Reserva do fim (idempotente) |
 | [`EFT/TarkovApplication.cs:467`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L467) `GClass2301.method_10` | Postfix | Início da sessão de hideout (tela aberta) |
 | [`EFT/TarkovApplication.cs:461`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L461) `GClass2301.HideHideout` | Postfix | Fim da sessão de hideout (tela fechada, mundo continua) |
 | [`EFT/TarkovApplication.cs:415`](../../../../references/eft-decompiled/Assembly-CSharp/EFT/TarkovApplication.cs#L415) `GClass2301.UnloadHideout` | Prefix | Fim da sessão de hideout antes de descarregar (método `async`; o prefix roda de forma síncrona antes do primeiro `await`) |
 
-Jogador local: `GameWorld.MainPlayer` ([GameWorld.cs:572](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L572)), atribuído em [GameWorld.cs:2277](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2277). No hideout, o jogador é um `HideoutPlayer` ([HideoutPlayer.cs:15](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutPlayer.cs#L15)) criado em [HideoutGame.cs:64](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutGame.cs#L64). **TODO confirmar em jogo:** que `MainPlayer` está atribuído no hideout quando `method_10` roda, e o que o headless do FIKA tem em `MainPlayer`. O código trata `null` nos dois casos (§5, `HandlingSession.TryResolvePlayer`).
+Jogador local: `GameWorld.MainPlayer` ([GameWorld.cs:572](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L572)), atribuído em [GameWorld.cs:2277](../../../../references/eft-decompiled/Assembly-CSharp/EFT/GameWorld.cs#L2277). No hideout, o jogador é um `HideoutPlayer` ([HideoutPlayer.cs:15](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutPlayer.cs#L15)) criado em [HideoutGame.cs:64](../../../../references/eft-decompiled/Assembly-CSharp/EFT/HideoutGame.cs#L64). O jogador local **já existe quando a sessão começa** (PA-01-05, leitura de código): solo, `localGame.method_4` termina antes de `OnGameStarted` (`TarkovApplication.cs:3061-3066`); FIKA, `CreateLocalPlayer` (`references/fika-plugin/.../CoopGame.cs:350`) roda antes (`TarkovApplication_LocalGameCreator_Patch.cs:216-220`), também na reconexão (`:345-348`); hideout, `RegisterPlayer` grava `MainPlayer` (`GameWorld.cs:2275-2277`) antes de `method_10` (`TarkovApplication.cs:184-213`). O headless não cria jogador local (`HeadlessGame.cs:271-330`). O código tolera `null` mesmo assim, e o roteiro de teste confere em jogo.
 
 ## 3. Novas propriedades F12 (BepInEx)
 
@@ -63,17 +64,18 @@ Nomes sem `=`, `\n`, `\t`, `\`, `"`, `'`, `[` ou `]` (restrição do BepInEx que
 | `mods/TRL-Handling/PROPRIEDADES.md` | CRIAR | As quatro chaves da §3 |
 | `mods/TRL-Handling/CHANGELOG.md` | CRIAR | 0.1.0 |
 | `mods/TRL-Handling/docs/02-convivencia-stancesandmobility.md` | CRIAR | Guia: chaves do F12 do StancesAndMobility e valores que desligam cada parte de arma dele (§7) |
-| `modded/TRL-Handling.csproj` | CRIAR | `netstandard2.1`, `AssemblyName` TRL-Handling, versão 0.1.0 nos três campos; referências como `mods/TRL-StancesAndMobility/modded/*.csproj:25-100` sem Fika.Core |
+| `modded/TRL-Handling.csproj` | CRIAR | `netstandard2.1`, `AssemblyName` TRL-Handling, versão 0.1.0 nos três campos; referências como `mods/TRL-StancesAndMobility/modded/*.csproj:25-100` sem Fika.Core, mais `<Nullable>enable</Nullable>` (PA-01-18) |
 | `modded/Plugin.cs` | CRIAR | `BepInPlugin`, configuração primeiro, registro dos recursos, ciclo |
 | `modded/Core/HandlingConfig.cs` | CRIAR | `Config.Bind` de todas as chaves |
 | `modded/Core/HandlingSession.cs` | CRIAR | Estado da sessão num objeto só: tipo (raid ou hideout), mundo, jogador local |
 | `modded/Core/SessionLifecycle.cs` | CRIAR | `Begin`/`End` idempotentes; `Sync` dos recursos |
+| `modded/Core/HandlingPatch.cs` | CRIAR | Base dos patches com ID do Harmony prefixado pelo GUID (PA-01-07) |
 | `modded/Core/Feature.cs` | CRIAR | Base dos recursos: patches próprios, liga e desliga com falha isolada |
 | `modded/Core/CostMeter.cs` | CRIAR | Medição por recurso sem alocação (`Stopwatch.GetTimestamp`) |
 | `modded/Core/ThrottledLog.cs` | CRIAR | Log de erro com limite de repetição (ideia do `mods/TRL-StancesAndMobility/modded/ThrottledLog.cs`, código próprio) |
 | `modded/Features/CostOverlayFeature.cs` | CRIAR | Recurso do cronômetro + componente de tela criado e destruído com ele |
 | `modded/Features/DevTestFeature.cs` | CRIAR | Recurso de teste, só com `DEBUG` |
-| `modded/Patches/SessionPatches.cs` | CRIAR | Os cinco patches de ciclo da §2 |
+| `modded/Patches/SessionPatches.cs` | CRIAR | Os seis patches de ciclo da §2 |
 
 ## 5. Stubs de código
 
@@ -81,6 +83,7 @@ Nomes sem `=`, `\n`, `\t`, `\`, `"`, `'`, `[` ou `]` (restrição do BepInEx que
 // modded/Plugin.cs
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BepInEx;
 using BepInEx.Logging;
 using TarkovRedLine.Handling.Core;
@@ -99,13 +102,21 @@ public sealed class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log = null!;
     internal static HandlingConfig Cfg = null!;
     internal static readonly List<Feature> Features = new List<Feature>();
+    internal static bool IsHeadless;
 
     private void Awake()
     {
         Log = Logger;
+        IsHeadless = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.headless"); // PA-01-06
         try
         {
-            Cfg = new HandlingConfig(Config);   // primeiro: se falhar, nada liga (PL-01)
+#if DEBUG
+            // PA-01-08: arquivo-sinal ao lado da DLL força a falha de config, para testar o critério "mod inerte".
+            bool forceFail = File.Exists(Path.Combine(Path.GetDirectoryName(Info.Location)!, "fail-config.flag"));
+#else
+            const bool forceFail = false;
+#endif
+            Cfg = new HandlingConfig(Config, forceFail);   // primeiro: se falhar, nada liga (PL-01)
         }
         catch (Exception ex)
         {
@@ -120,7 +131,7 @@ public sealed class Plugin : BaseUnityPlugin
 #endif
         Cfg.AnyToggleChanged += SessionLifecycle.Sync;   // F12 no meio da sessão liga ou desliga na hora
 
-        SessionPatches.EnableAll();   // só os cinco patches de ciclo; cada um falha sozinho
+        SessionPatches.EnableAll();   // só os patches de ciclo; cada um falha sozinho
         Log.LogInfo("[TRL-Handling] 0.1.0 carregado; 0 recursos ligados (fora da sessão).");
     }
 }
@@ -143,22 +154,27 @@ internal sealed class HandlingConfig
 #endif
     internal event Action? AnyToggleChanged;
 
-    internal HandlingConfig(ConfigFile cfg)
+    internal HandlingConfig(ConfigFile cfg, bool forceFail)
     {
+        if (forceFail) cfg.Bind("9. Debug", "Broken=Key", false, "teste: o BepInEx recusa '=' no nome");
+
         MasterEnabled = cfg.Bind("1. General", "Enable Mod (Global)", true,
             "Chave geral. Desligada, nenhuma mecânica do TRL-Handling age no seu personagem; você continua vendo os outros jogadores usarem as mecânicas. Vale na hora, também no meio da raid.");
         CostOverlay = cfg.Bind("9. Debug", "Cost Overlay", false,
             new ConfigDescription("Mostra na tela o custo de cada recurso do mod em ms por quadro (média e pico) e o total contra a meta de 0,05 ms. Só aparece na raid e no hideout.",
                 null, new ConfigurationManagerAttributes { IsAdvanced = true }));
-        MasterEnabled.SettingChanged += (_, _) => AnyToggleChanged?.Invoke();
-        CostOverlay.SettingChanged += (_, _) => AnyToggleChanged?.Invoke();
+        MasterEnabled.SettingChanged += OnChanged;
+        CostOverlay.SettingChanged += OnChanged;
 #if DEBUG
         DevTest = cfg.Bind("9. Debug", "Dev Test Resource", true, "Só na build de desenvolvimento: recurso de teste que liga e desliga sem efeito no jogo.");
         DevTestFails = cfg.Bind("9. Debug", "Dev Test Resource Fails", false, "Só na build de desenvolvimento: faz o recurso de teste falhar ao ligar.");
-        DevTest.SettingChanged += (_, _) => AnyToggleChanged?.Invoke();
-        DevTestFails.SettingChanged += (_, _) => AnyToggleChanged?.Invoke();
+        DevTest.SettingChanged += OnChanged;
+        DevTestFails.SettingChanged += OnChanged;
 #endif
     }
+
+    // Assinado uma vez por boot, em entradas que vivem o jogo todo: não acumula.
+    private void OnChanged(object sender, EventArgs e) => AnyToggleChanged?.Invoke();
 }
 
 // Classe mínima reconhecida pelo ConfigurationManager por nome (padrão do BepInEx; sem dependência).
@@ -192,8 +208,10 @@ internal sealed class HandlingSession
     }
 
     /// <summary>
-    /// ref: Assembly-CSharp/EFT/GameWorld.cs:572 (MainPlayer), :2277 (atribuição).
-    /// Pode ser null no headless do FIKA ou antes de o jogador existir (TODO confirmar em jogo).
+    /// ref: Assembly-CSharp/EFT/GameWorld.cs:572 (MainPlayer), :2275-2277 (gravado quando IsYourPlayer).
+    /// O jogador local já existe quando a sessão começa (PA-01-05): solo, TarkovApplication.cs:3061-3066;
+    /// FIKA, CoopGame.cs:350 antes de TarkovApplication_LocalGameCreator_Patch.cs:220; hideout, antes de
+    /// TarkovApplication.cs:213. No headless não há jogador local (HeadlessGame.cs:271-330): retorna false.
     /// </summary>
     internal bool TryResolvePlayer()
     {
@@ -203,6 +221,9 @@ internal sealed class HandlingSession
         LocalPlayer = p;
         return true;
     }
+
+    /// <summary>PA-01-15: recursos de mecânica não agem no personagem morto (no FIKA a raid continua para assistir).</summary>
+    internal bool IsLocalAlive => LocalPlayer != null && LocalPlayer.HealthController != null && LocalPlayer.HealthController.IsAlive;
 }
 ```
 
@@ -227,7 +248,7 @@ internal static class SessionLifecycle
         }
         Current = new HandlingSession(kind, world, ++_serial);
         bool hasPlayer = Current.TryResolvePlayer();
-        Plugin.Log.LogInfo($"[TRL-Handling] Sessão {Current.Serial} ({kind}) começou; jogador local: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "ainda não existe")}.");
+        Plugin.Log.LogInfo($"[TRL-Handling] Sessão {Current.Serial} ({kind}) começou; jogador local: {(hasPlayer ? Current.LocalPlayer!.ProfileId : "nenhum (headless)")}.");
         Sync();
     }
 
@@ -237,6 +258,8 @@ internal static class SessionLifecycle
         int serial = Current.Serial;
         Current = null;                              // Sync abaixo vê "sem sessão" e desliga tudo
         Sync();
+        List<Feature> features = Plugin.Features;
+        for (int i = 0; i < features.Count; i++) features[i].ClearSessionFailure(); // PA-01-10
         CostMeter.Reset();
         Plugin.Log.LogInfo($"[TRL-Handling] Sessão {serial} terminou ({reason}); 0 recursos ligados.");
     }
@@ -251,6 +274,7 @@ internal static class SessionLifecycle
         {
             Feature f = features[i];
             bool want = s != null
+                        && f.AllowedIn(s.Kind)
                         && f.ToggleOn
                         && (!f.IsMechanic || Plugin.Cfg.MasterEnabled.Value)
                         && (!f.NeedsLocalPlayer || s.TryResolvePlayer());
@@ -263,10 +287,29 @@ internal static class SessionLifecycle
 ```
 
 ```csharp
+// modded/Core/HandlingPatch.cs
+using SPT.Reflection.Patching;
+
+namespace TarkovRedLine.Handling.Core;
+
+/// <summary>
+/// PA-01-07: o ModulePatch do SPT usa como ID do Harmony o nome curto da classe, e Disable() remove todos os
+/// patches do alvo com esse ID. Prefixar com o GUID evita remover patch de outro mod com classe de mesmo nome.
+/// </summary>
+internal abstract class HandlingPatch : ModulePatch
+{
+    protected HandlingPatch() : base("com.trl.handling." + nameof(HandlingPatch)) { }
+    protected HandlingPatch(string name) : base("com.trl.handling." + name) { }
+}
+```
+
+> Cada patch concreto chama `: base(nameof(<Classe>))`, porque `GetType()` não pode ser usado no inicializador do construtor base.
+
+```csharp
 // modded/Core/Feature.cs
 using System;
 using System.Collections.Generic;
-using SPT.Reflection.Patching;
+using HarmonyLib;
 
 namespace TarkovRedLine.Handling.Core;
 
@@ -276,41 +319,59 @@ internal abstract class Feature
     internal abstract bool ToggleOn { get; }
     internal virtual bool IsMechanic => true;        // o cronômetro sobrescreve com false
     internal virtual bool NeedsLocalPlayer => true;
+    internal virtual bool AllowedIn(SessionKind kind) => true;   // PA-01-15: recurso que não roda no hideout sobrescreve
+    internal virtual bool Measured => true;                       // PA-01-16: o cronômetro não se mede
     internal bool IsActive { get; private set; }
-    internal readonly int CostSlot;                  // índice no CostMeter
-    private bool _broken;                            // falhou ao ligar: não tenta de novo nesta execução do jogo
-    protected readonly List<ModulePatch> Patches = new List<ModulePatch>();
+    internal readonly int CostSlot;                  // índice no CostMeter; -1 se não é medido
+    private bool _brokenForGame;                     // alvo de patch inexistente nesta build: não tenta de novo
+    private bool _brokenForSession;                  // OnEnable falhou: tenta de novo na próxima sessão
+    protected readonly List<HandlingPatch> Patches = new List<HandlingPatch>();
 
-    protected Feature() { CostSlot = CostMeter.Register(this); }
+    protected Feature() { CostSlot = Measured ? CostMeter.Register(this) : -1; }
+
+    internal void ClearSessionFailure() => _brokenForSession = false;
 
     internal void SetActive(bool want, HandlingSession? session)
     {
-        if (_broken || want == IsActive) return;
+        if (_brokenForGame || _brokenForSession || want == IsActive) return;
+        if (want) TurnOn(session!); else TurnOff();
+    }
+
+    private void TurnOn(HandlingSession session)
+    {
         try
         {
-            if (want)
-            {
-                OnEnable(session!);
-                for (int i = 0; i < Patches.Count; i++) if (!Patches[i].IsActive) Patches[i].Enable();
-                IsActive = true;
-                Plugin.Log.LogInfo($"[TRL-Handling] Ligou: {Id}.");
-            }
-            else
-            {
-                for (int i = 0; i < Patches.Count; i++) if (Patches[i].IsActive) Patches[i].Disable();
-                OnDisable();
-                IsActive = false;
-                Plugin.Log.LogInfo($"[TRL-Handling] Desligou: {Id}.");
-            }
+            OnEnable(session);
+            for (int i = 0; i < Patches.Count; i++) if (!Patches[i].IsActive) Patches[i].Enable();
+            IsActive = true;
+            Plugin.Log.LogInfo($"[TRL-Handling] Ligou: {Id}.");
         }
         catch (Exception ex)
         {
-            _broken = true;
-            for (int i = 0; i < Patches.Count; i++) { try { if (Patches[i].IsActive) Patches[i].Disable(); } catch { /* já registrado abaixo */ } }
+            // PA-01-10: Enable pode falhar no meio (prefix aplicado, postfix não) com IsActive ainda false;
+            // Disable() pelo próprio ID desfaz o que tiver sido aplicado.
+            for (int i = 0; i < Patches.Count; i++) { try { Patches[i].Disable(); } catch { } }
             try { OnDisable(); } catch { }
             IsActive = false;
-            Plugin.Log.LogWarning($"[TRL-Handling] Recurso {Id} falhou ao ligar e fica desligado até reiniciar o jogo: {ex.GetType().Name}: {ex.Message}");
+            bool missingTarget = ex is HarmonyException || ex is MissingMemberException;
+            if (missingTarget) _brokenForGame = true; else _brokenForSession = true;
+            Plugin.Log.LogWarning($"[TRL-Handling] Recurso {Id} falhou ao ligar ({(missingTarget ? "até reiniciar o jogo" : "nesta sessão")}): {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    private void TurnOff()
+    {
+        try
+        {
+            for (int i = 0; i < Patches.Count; i++) if (Patches[i].IsActive) Patches[i].Disable();
+            OnDisable();
+            Plugin.Log.LogInfo($"[TRL-Handling] Desligou: {Id}.");
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[TRL-Handling] Recurso {Id} falhou ao desligar: {ex.GetType().Name}: {ex.Message}");
+        }
+        IsActive = false;   // desligado de qualquer jeito: nunca fica marcado como ligado sem sessão
     }
 
     protected virtual void OnEnable(HandlingSession session) { }
@@ -362,7 +423,7 @@ internal static class CostMeter
         _frameTicks[slot] += Stopwatch.GetTimestamp() - started;
     }
 
-    /// <summary>Fecha o quadro: média móvel exponencial e pico com decaimento. Chamado uma vez por quadro pelo overlay.</summary>
+    /// <summary>Fecha o quadro: média móvel e pico com decaimento. Chamado no fim do quadro pelo overlay.</summary>
     internal static void CloseFrame()
     {
         double toMs = 1000.0 / Stopwatch.Frequency;
@@ -384,6 +445,7 @@ internal static class CostMeter
 
 ```csharp
 // modded/Features/CostOverlayFeature.cs
+using System.Collections;
 using TarkovRedLine.Handling.Core;
 using UnityEngine;
 
@@ -394,14 +456,16 @@ internal sealed class CostOverlayFeature : Feature
     private GameObject? _go;
 
     internal override string Id => "Cronômetro de custo";
-    internal override bool ToggleOn => Plugin.Cfg.CostOverlay.Value && !Application.isBatchMode; // headless sem tela
+    internal override bool ToggleOn => Plugin.Cfg.CostOverlay.Value && !Plugin.IsHeadless; // headless sem tela (PA-01-06)
     internal override bool IsMechanic => false;
     internal override bool NeedsLocalPlayer => false;
+    internal override bool Measured => false;
 
     protected override void OnEnable(HandlingSession session)
     {
+        CostMeter.Reset();                    // PA-01-16: nada de média velha ao religar
         _go = new GameObject("TRL-Handling.CostOverlay");
-        Object.DontDestroyOnLoad(_go);       // vida controlada por este recurso, não pela cena
+        UnityEngine.Object.DontDestroyOnLoad(_go);   // vida controlada por este recurso, não pela cena
         _go.AddComponent<CostOverlay>();
         CostMeter.Enabled = true;
     }
@@ -409,32 +473,42 @@ internal sealed class CostOverlayFeature : Feature
     protected override void OnDisable()
     {
         CostMeter.Enabled = false;
-        if (_go != null) Object.Destroy(_go);
+        if (_go != null) UnityEngine.Object.Destroy(_go);
         _go = null;
     }
 }
 
 internal sealed class CostOverlay : MonoBehaviour
 {
+    private static readonly WaitForEndOfFrame EndOfFrame = new WaitForEndOfFrame();
     private readonly System.Text.StringBuilder _sb = new System.Text.StringBuilder(256);
     private string _text = string.Empty;
     private float _nextText;
 
-    private void LateUpdate()
+    private void Awake() => useGUILayout = false;
+
+    private void OnEnable() => StartCoroutine(FrameCloser());
+
+    // PA-01-16: fecha o quadro depois de todo Update/LateUpdate, para não dividir o trabalho de um quadro em dois.
+    private IEnumerator FrameCloser()
     {
-        CostMeter.CloseFrame();
-        if (Time.unscaledTime < _nextText) return;   // texto refeito 4 vezes por segundo, não por quadro
-        _nextText = Time.unscaledTime + 0.25f;
-        _sb.Length = 0;
-        double total = 0;
-        for (int i = 0; i < CostMeter.Count; i++)
+        while (true)
         {
-            total += CostMeter.AvgMs[i];
-            _sb.Append(CostMeter.NameOf(i)).Append(": ").Append(CostMeter.AvgMs[i].ToString("F4"))
-               .Append(" ms (pico ").Append(CostMeter.PeakMs[i].ToString("F4")).Append(")\n");
+            yield return EndOfFrame;
+            CostMeter.CloseFrame();
+            if (Time.unscaledTime < _nextText) continue;   // texto refeito 4 vezes por segundo, não por quadro
+            _nextText = Time.unscaledTime + 0.25f;
+            _sb.Length = 0;
+            double total = 0;
+            for (int i = 0; i < CostMeter.Count; i++)
+            {
+                total += CostMeter.AvgMs[i];
+                _sb.Append(CostMeter.NameOf(i)).Append(": ").Append(CostMeter.AvgMs[i].ToString("F4"))
+                   .Append(" ms (pico ").Append(CostMeter.PeakMs[i].ToString("F4")).Append(")\n");
+            }
+            _sb.Append("Total: ").Append(total.ToString("F4")).Append(" ms / meta ").Append(CostMeter.BudgetMs.ToString("F2")).Append(" ms");
+            _text = _sb.ToString();
         }
-        _sb.Append("Total: ").Append(total.ToString("F4")).Append(" ms / meta ").Append(CostMeter.BudgetMs.ToString("F2")).Append(" ms");
-        _text = _sb.ToString();
     }
 
     private void OnGUI() => GUI.Label(new Rect(10, 10, 420, 200), _text);
@@ -453,6 +527,7 @@ internal sealed class DevTestFeature : Feature
 {
     internal override string Id => "Recurso de teste";
     internal override bool ToggleOn => Plugin.Cfg.DevTest.Value;
+    internal override bool NeedsLocalPlayer => false;   // liga também no headless, para conferir o ciclo lá
 
     protected override void OnEnable(HandlingSession session)
     {
@@ -468,7 +543,6 @@ using System;
 using System.Reflection;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
 using TarkovRedLine.Handling.Core;
 
 namespace TarkovRedLine.Handling.Patches;
@@ -478,20 +552,22 @@ internal static class SessionPatches
     internal static void EnableAll()
     {
         TryEnable(new RaidStartPatch());
+        TryEnable(new WorldDisposePatch());
         TryEnable(new WorldDestroyPatch());
         TryEnable(new HideoutShowPatch());
         TryEnable(new HideoutHidePatch());
         TryEnable(new HideoutUnloadPatch());
     }
 
-    private static void TryEnable(ModulePatch p)
+    private static void TryEnable(HandlingPatch p)
     {
         try { p.Enable(); }
         catch (Exception ex) { Plugin.Log.LogError($"[TRL-Handling] Patch de ciclo {p.GetType().Name} indisponível: {ex.Message}"); }
     }
 
     /// <summary>
-    /// Tipo aninhado de TarkovApplication que controla o hideout (GClass2301 nesta build; sem entrada na tabela 4.1).
+    /// Controle do hideout: tipo aninhado de TarkovApplication (GClass2301 nesta build; HideoutController na
+    /// tabela 4.1, consolidated-mappings.txt:4022). Resolvido pelos métodos públicos HideHideout e UnloadHideout.
     /// ref: Assembly-CSharp/EFT/TarkovApplication.cs:1308 (HideoutControllerAccess), :415, :461.
     /// </summary>
     internal static Type HideoutController()
@@ -504,11 +580,19 @@ internal static class SessionPatches
         }
         throw new MissingMemberException("TarkovApplication", "controle do hideout");
     }
+
+    internal static void EndIfWorld(GameWorld world, string reason)
+    {
+        HandlingSession? s = SessionLifecycle.Current;
+        if (s != null && ReferenceEquals(s.World, world)) SessionLifecycle.End(reason);
+    }
 }
 
-internal sealed class RaidStartPatch : ModulePatch
+internal sealed class RaidStartPatch : HandlingPatch
 {
-    // ref: Assembly-CSharp/EFT/GameWorld.cs:2584
+    public RaidStartPatch() : base(nameof(RaidStartPatch)) { }
+
+    // ref: Assembly-CSharp/EFT/GameWorld.cs:2584 (sem override no Assembly nem no FIKA)
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted));
 
     [PatchPostfix]
@@ -523,42 +607,61 @@ internal sealed class RaidStartPatch : ModulePatch
     }
 }
 
-internal sealed class WorldDestroyPatch : ModulePatch
+/// <summary>
+/// PA-01-04: fim principal. Na raid o Dispose roda antes do Destroy (TarkovApplication.cs:3076-3078 → GameWorld.cs:2179-2190
+/// descarta os jogadores); no hideout só há Dispose (TarkovApplication.cs:309-313, :434).
+/// Overrides do FIKA chamam a base: FikaClientGameWorld.cs:121-123, FikaHostGameWorld.cs:109-111.
+/// </summary>
+internal sealed class WorldDisposePatch : HandlingPatch
 {
-    // ref: Assembly-CSharp/EFT/GameWorld.cs:2111; ClientGameWorld.cs:219-223 chama a base
+    public WorldDisposePatch() : base(nameof(WorldDisposePatch)) { }
+
+    // ref: Assembly-CSharp/EFT/GameWorld.cs:2115
+    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.Dispose));
+
+    [PatchPrefix]
+    private static void Prefix(GameWorld __instance)
+    {
+        try { SessionPatches.EndIfWorld(__instance, "mundo descartado"); }
+        catch (Exception ex) { ThrottledLog.Error("fim da sessão (descarte)", ex); }
+    }
+}
+
+internal sealed class WorldDestroyPatch : HandlingPatch
+{
+    public WorldDestroyPatch() : base(nameof(WorldDestroyPatch)) { }
+
+    // Reserva. ref: Assembly-CSharp/EFT/GameWorld.cs:2111; overrides chamam a base: ClientGameWorld.cs:219-223,
+    // ClientNetworkGameWorld.cs:61-65.
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnDestroy));
 
     [PatchPrefix]
     private static void Prefix(GameWorld __instance)
     {
-        try
-        {
-            HandlingSession? s = SessionLifecycle.Current;
-            if (s != null && ReferenceEquals(s.World, __instance)) SessionLifecycle.End("mundo destruído");
-        }
-        catch (Exception ex) { ThrottledLog.Error("fim da raid", ex); }
+        try { SessionPatches.EndIfWorld(__instance, "mundo destruído"); }
+        catch (Exception ex) { ThrottledLog.Error("fim da sessão (destruição)", ex); }
     }
 }
 
-internal sealed class HideoutShowPatch : ModulePatch
+internal sealed class HideoutShowPatch : HandlingPatch
 {
+    public HideoutShowPatch() : base(nameof(HideoutShowPatch)) { }
+
     // ref: Assembly-CSharp/EFT/TarkovApplication.cs:467 (method_10: recria o singleton do mundo e a câmera)
     protected override MethodBase GetTargetMethod() => AccessTools.Method(SessionPatches.HideoutController(), "method_10");
 
     [PatchPostfix]
-    private static void Postfix()
+    private static void Postfix(GameWorld ___GameWorld_0)   // PA-01-14: campo público GameWorld_0, TarkovApplication.cs:166
     {
-        try
-        {
-            GameWorld? world = Comfort.Common.Singleton<GameWorld>.Instance;   // recriado em :469
-            if (world != null) SessionLifecycle.Begin(SessionKind.Hideout, world);
-        }
+        try { if (___GameWorld_0 != null) SessionLifecycle.Begin(SessionKind.Hideout, ___GameWorld_0); }
         catch (Exception ex) { ThrottledLog.Error("hideout aberto", ex); }
     }
 }
 
-internal sealed class HideoutHidePatch : ModulePatch
+internal sealed class HideoutHidePatch : HandlingPatch
 {
+    public HideoutHidePatch() : base(nameof(HideoutHidePatch)) { }
+
     // ref: Assembly-CSharp/EFT/TarkovApplication.cs:461
     protected override MethodBase GetTargetMethod() => AccessTools.Method(SessionPatches.HideoutController(), "HideHideout");
 
@@ -570,8 +673,10 @@ internal sealed class HideoutHidePatch : ModulePatch
     }
 }
 
-internal sealed class HideoutUnloadPatch : ModulePatch
+internal sealed class HideoutUnloadPatch : HandlingPatch
 {
+    public HideoutUnloadPatch() : base(nameof(HideoutUnloadPatch)) { }
+
     // ref: Assembly-CSharp/EFT/TarkovApplication.cs:415 (async; prefix roda antes do primeiro await)
     protected override MethodBase GetTargetMethod() => AccessTools.Method(SessionPatches.HideoutController(), "UnloadHideout");
 
@@ -583,6 +688,8 @@ internal sealed class HideoutUnloadPatch : ModulePatch
     }
 }
 ```
+
+> `[PatchPrefix]`/`[PatchPostfix]` vêm de `SPT.Reflection.Patching` (mesmo namespace do `ModulePatch`), importado em `HandlingPatch.cs`; cada arquivo de patch acrescenta `using SPT.Reflection.Patching;`.
 
 ```csharp
 // modded/Core/ThrottledLog.cs
@@ -619,7 +726,7 @@ Boot: Plugin.Awake → HandlingConfig (falhou? mod inerte) → registra recursos
 Raid:    TarkovApplication.cs:3066 / :2945 / FIKA :220 → GameWorld.OnGameStarted (GameWorld.cs:2584)
            → RaidStartPatch → SessionLifecycle.Begin(Raid) → HandlingSession (jogador: GameWorld.cs:572)
            → Sync → cada recurso: sessão? chave própria? chave geral (se mecânica)? jogador? → SetActive
-         fim (sair, morte, MIA, menu, FIKA): mundo destruído → GameWorld.OnDestroy (:2111) → End → Sync desliga tudo
+         fim (sair, morte, MIA, menu, FIKA): mundo descartado → GameWorld.Dispose (:2115) → End → Sync desliga tudo; OnDestroy (:2111) é reserva
 
 Hideout: abrir → GClass2301.method_10 (TarkovApplication.cs:467, chamado em :213) → Begin(Hideout) → Sync
          fechar → HideHideout (:461) → End           |  ir para a raid → UnloadHideout (:415) → End (se ainda ativa)
@@ -633,35 +740,40 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 ## 7. Riscos e dependências
 
 - **Nomes gerados do hideout:** `method_10` e `GClass2301` mudam entre versões do jogo; o SPT 4.0 está preso ao EFT 0.16.9, então valem nesta build. A resolução do tipo é por assinatura (`HideHideout` + `UnloadHideout`); o método `method_10` é por nome, com falha isolada: se não existir, o hideout fica sem sessão e a raid segue funcionando (log de erro único no boot).
-- **`MainPlayer` no hideout e no headless:** TODO confirmar em jogo (§2). Com `null`, recursos que precisam do jogador ficam desligados e o log diz "ainda não existe". **Gap conhecido:** o jogador pode surgir depois do `Begin` (entrada tardia no FIKA); esta base não tem gatilho para religar quando ele aparece. Proposta para a revisão: assinar `GameWorld.OnPersonAdd` (`GameWorld.cs:991`, `IPlayer`) só enquanto houver recurso esperando jogador, e chamar `Sync` quando chegar o jogador local.
+- **`MainPlayer`:** existe no início da sessão (§2); no headless é `null`, e recursos que precisam do jogador ficam desligados, sem erro.
 - **Ordem início × destruição:** o hideout continua carregado no menu; se o jogador vai do hideout direto para a raid, `UnloadHideout` encerra a sessão do hideout antes de `OnGameStarted` abrir a da raid. Se a ordem falhar, `Begin` encerra a anterior (§6).
 - **TRL-StancesAndMobility:** os patches de ciclo dele (`RaidLifecyclePatches.cs:14-58`) usam os mesmos alvos; postfix e prefix de mods diferentes convivem no Harmony. Esta base não muda mecânica nenhuma. **Guia de convivência** (`docs/02-convivencia-stancesandmobility.md`), levantado de `mods/TRL-StancesAndMobility/modded/Plugin.cs`:
-  - **postura:** `Include Stance 0 - Vanilla in Cycle` = true (`:540`); `Enable Stance 1 - High Ready in Cycle`, `Enable Stance 2 - Low Ready in Cycle`, `Enable Stance 3 - Custom in Cycle` = false (`:551`, `:559`, `:567`); `Stance Toggle Hotkey` e `Stance 0` a `3 Hotkey` = None (`:575`, `:772-808`); `Enable Mouse Wheel Stance Cycle` = false (`:583`); `Start In Low Ready On Raid Begin` = false (`:843`);
-  - **movimento:** `Stance Kick Intensity (Toward the Chest)` = 0 (`:629`); demais itens do movimento a confirmar ao escrever o guia (waypoint da mira, `:613-657`);
-  - **mira:** `ADS Speed Compression (%)` = 0 (`:749`); `Reset Positions When Aiming` (`:856`) e os seis valores de `ADS ...` = 0 (`:864-904`);
-  - **câmera:** `Enable Camera Position` (`:502`) fica fora da troca (não é parte do Handling).
+  - **postura:** `Include Stance 0 - Vanilla in Cycle` = true; `Enable Stance 1 - High Ready in Cycle`, `Enable Stance 2 - Low Ready in Cycle`, `Enable Stance 3 - Custom in Cycle` = false; `Stance Toggle Hotkey` e `Stance 0` a `3 Hotkey` = None; `Enable Mouse Wheel Stance Cycle` = false; `Start In Low Ready On Raid Begin` = false;
+  - **limite de velocidade (PA-01-02):** `Stance 0 Modifies Movement Speed` = false (a Stance 0 limita a 80%: `Plugin.cs:54`, `:1847-1856`; `StanceManager.cs:1300-1305`). Substituído pelo H-026;
+  - **movimento:** `Stance Kick Intensity (Toward the Chest)` = 0 (impulso 0, `ApplyKick`); `Straighten Weapon On Canted Sights` = false. O waypoint da mira é por postura (`Plugin.cs:1863-1876`) e não age sem as Stances 1 a 3;
+  - **mira:** `ADS Speed Compression (%)` = 0 (sem efeito, `AdsSpeedCompressionPatch.cs:98`); `Reset Positions When Aiming` e os seis valores de `ADS ...` = 0;
+  - **outras partes de arma (PA-01-03):** `Enable Passive Mount` = false (H-010); `Enable Magazine Check Delay` = false (H-011); `Enable Manual Chambering` = false (H-012 em diante). Cada uma só se desliga quando o Handling assumir a parte;
+  - **stamina de braço:** continua alterada (Stance 0 com multiplicador 0,5) até o H-025, que precisa de chave nova no código do StancesAndMobility;
+  - **câmera:** `Enable Camera Position` fica fora da troca (não é parte do Handling);
+  - **o que o guia não resolve (PA-01-17):** o postfix de pose do StancesAndMobility continua rodando a cada quadro com reflexão (`ApplyComplexRotationPatch.cs:198-218`), mas escreve a mesma pose do jogo (`:343-396` × `ProceduralWeaponAnimation.cs:1774-1775`, leitura de código). O guia anula o comportamento, não o custo. A mola dele não zera entre raids: pode haver um retorno breve se a raid anterior terminou fora da Stance 0.
+  - Os números de linha de cada chave são conferidos ao escrever o guia (a revisão achou as linhas anteriores de 1 a 3 abaixo do nome).
   - Os nomes das seções (constantes `Settings`, `GeneralSection`, `ADSDefaults` etc.) são resolvidos para o texto exibido no F12 ao escrever o guia. Cada linha diz qual parte do Handling a substitui, para aplicar aos poucos.
 - **BodyCamera:** nenhum contato nesta base.
-- **FIKA:** nenhum pacote. O mod entra na lista de mods obrigatórios **pela configuração do servidor FIKA** (`config.Client.Mods.Required`, lida em `references/fika-server/FikaServer/Services/ClientService.cs:23-33`), com o GUID `com.trl.handling`; o cliente envia a lista de plugins carregados por GUID e o servidor devolve os que faltam (`references/fika-plugin/Fika.Core/Main/Utils/FikaModHandler.cs:35-60`). É configuração de quem hospeda o servidor; o README do mod diz como.
+- **FIKA:** nenhum pacote. **Pendente de decisão do Guilherme (PA-01-01):** como tornar o mod obrigatório. A lista `Required` do servidor FIKA (`references/fika-server/FikaServer/Services/ClientService.cs:23-37`) liga uma **lista branca**: todo mod de cliente fora de `Required` e `Optional` passa a ser recusado (`:113-118`), e o hash de cada DLL tem de ser igual ao do primeiro cliente que conectou (`:120-126`). A recusa é no boot do jogo, com o jogo fechando (`references/fika-plugin/Fika.Core/Main/Utils/FikaModHandler.cs:76-100`), não na entrada da raid.
 
 ## 8. Checklist de implementação
 
 - [ ] Criar `mod.json`, `README.md`, `CHANGELOG.md`, `PROPRIEDADES.md` e o `.csproj` (versão 0.1.0 nos três lugares).
 - [ ] `Plugin.cs` + `HandlingConfig.cs`; compilar (`/compile-mod TRL-Handling`, sem instalar).
 - [ ] `HandlingSession`, `SessionLifecycle`, `Feature`, `ThrottledLog`; compilar.
-- [ ] `SessionPatches` (cinco patches); compilar.
-- [ ] `CostMeter`, `CostOverlayFeature`, `DevTestFeature`; compilar nas duas builds (Release sem `DEBUG`, Debug com).
+- [ ] `HandlingPatch` e `SessionPatches` (seis patches); compilar.
+- [ ] `CostMeter`, `CostOverlayFeature`, `DevTestFeature`; compilar Release pelo `/compile-mod` (sem instalar) e Debug por `dotnet build -c Debug -o mods/TRL-Handling/builds/debug/` (PA-01-09). A build Debug é só para teste solo do Guilherme, nunca para amigos ou headless (hash diferente).
 - [ ] Conferir no `.cfg` da build Release que as chaves de desenvolvimento não aparecem.
 - [ ] Escrever o guia `docs/02-convivencia-stancesandmobility.md` com os nomes de seção resolvidos.
-- [ ] Teste do Guilherme em jogo, roteiro: menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid; ligar e desligar a chave geral, o cronômetro e o recurso de teste no meio da raid; recurso de teste com falha; raid FIKA com headless e um jogador com tudo desligado; um jogador sem o mod tentando entrar.
+- [ ] Teste do Guilherme em jogo, roteiro: menu → hideout → menu → raid (sair) → raid (morrer) → hideout → raid; ligar e desligar a chave geral, o cronômetro e o recurso de teste no meio da raid; recurso de teste com falha; config com defeito (arquivo `fail-config.flag` ao lado da DLL Debug, PA-01-08); raid FIKA com headless e um jogador com tudo desligado; transição entre raids do FIKA e entrada como espectador (PA-01-19); conferir no log que o jogador local aparece no início da sessão (raid, hideout) e que no headless não há; o teste de jogador sem o mod depende da PA-01-01.
 
 ## 9. Conformidade com skills (auto-checklist)
 
 | # | Check | Status | Evidência / razão |
 |---|---|---|---|
-| 1 | Lifecycle de raid: start hook + stop hooks idempotentes (`GameWorld.OnDestroy` + `BaseLocalGame.Stop`) — AP-01 | ✅ | Início: §2 `GameWorld.cs:2584` + hideout `:467`. Fim: `GameWorld.cs:2111`, `HideHideout :461`, `UnloadHideout :415`; `End` idempotente (§5 `SessionLifecycle.End`). `BaseLocalGame.Stop` não é usado de propósito: na morte o FIKA mantém a raid para assistir (spec funcional, corner case), e o fim da sessão é a destruição do mundo, que ocorre em todos os jeitos de terminar |
+| 1 | Lifecycle de raid: start hook + stop hooks idempotentes (`GameWorld.OnDestroy` + `BaseLocalGame.Stop`) — AP-01 | ✅ | Início: §2 `GameWorld.cs:2584` + hideout `:467`. Fim: `GameWorld.Dispose` `:2115` (principal) e `OnDestroy` `:2111` (reserva), `HideHideout :461`, `UnloadHideout :415`; `End` idempotente (§5 `SessionLifecycle.End`). `BaseLocalGame.Stop` não é usado de propósito: na morte o FIKA mantém a raid para assistir (spec funcional, corner case), e o fim da sessão é a destruição do mundo, que ocorre em todos os jeitos de terminar |
 | 2 | Filtro MainPlayer/Fika em todo patch que reage a ação de player — AP-02 | ✅ | Nenhum patch reage a ação de jogador nesta base; o jogador local é resolvido por `MainPlayer` + `IsYourPlayer` (§5 `TryResolvePlayer`) |
-| 3 | Alvos ofuscados/virtuais resolvidos por assinatura; TODOS os overrides auditados — AP-03 | ✅ | `OnGameStarted`: nenhum override no Assembly (grep `override void OnGameStarted` vazio, conferido nos 4 chamadores, §1). `OnDestroy`: o override em `ClientGameWorld.cs:219-223` chama a base. Controle do hideout resolvido por assinatura; `method_10` por nome com falha isolada (§7) |
+| 3 | Alvos ofuscados/virtuais resolvidos por assinatura; TODOS os overrides auditados — AP-03 | ✅ | `OnGameStarted`: nenhum override no Assembly (grep `override void OnGameStarted` vazio, conferido nos 4 chamadores, §1). `Dispose` e `OnDestroy`: todos os overrides chamam a base (`FikaClientGameWorld.cs:121-123`, `FikaHostGameWorld.cs:109-111`, `ClientGameWorld.cs:219-223`, `ClientNetworkGameWorld.cs:61-65`). Controle do hideout resolvido por assinatura; `method_10` por nome com falha isolada (§7) |
 | 4 | Mudança de estado via API canônica do EFT; side-effects mapeados — AP-04 | N/A | A base não muda estado do jogo |
 | 5 | Estado entre raids: raid1→exit→raid2 e alt-F4/morte/MIA cobertos | ✅ | Estado da sessão num objeto só, descartado em `End` (§5); `CostMeter.Reset`; `Begin` encerra sessão anterior não terminada (§6) |
 | 6 | Semântica/defaults/faixas de cada ConfigEntry sem ambiguidade (incl. estado neutro) — AP-05 | ✅ | §3: quatro bools com padrão e efeito descritos; chaves de desenvolvimento só com `DEBUG` |
@@ -677,3 +789,4 @@ Custo:   recurso: t = CostMeter.Begin(); trabalho; CostMeter.End(slot, t)  → C
 |---|---|
 | 2026-12-14 | Spec técnica criada via `/create-technical-spec` |
 | 2026-12-14 | Chave geral renomeada para `Enable Mod (Global)` (Guilherme, 21:37) |
+| 2026-12-14 | Review 01 aplicada (PA-01-02 a PA-01-19); PA-01-01 pendente de decisão |
